@@ -49,13 +49,11 @@ jobs:
         run: |
           mkdir -p /tmp/edutrack-pages/updates
           (cd dist && zip -qr "/tmp/edutrack-pages/updates/bundle-${BUILD_VERSION}.zip" .)
-          cat > /tmp/edutrack-pages/updates/latest.json <<EOF
-          {
-            "version": "${BUILD_VERSION}",
-            "url": "https://mrtzttes001-creator.github.io/EduTrack/updates/bundle-${BUILD_VERSION}.zip",
-            "comment": "${COMMIT_MESSAGE//\"/}"
-          }
-          EOF
+          jq -n --arg version "$BUILD_VERSION" \
+            --arg url "https://mrtzttes001-creator.github.io/EduTrack/updates/bundle-${BUILD_VERSION}.zip" \
+            --arg comment "$COMMIT_MESSAGE" \
+            '{version: $version, url: $url, comment: $comment, requiresNative: false}' \
+            > /tmp/edutrack-pages/updates/latest.json
           rm -rf dist
           mv /tmp/edutrack-pages dist
 
