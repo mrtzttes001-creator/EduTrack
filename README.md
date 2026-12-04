@@ -131,6 +131,25 @@ EduTrack ليست نظام إدارة مدرسة متكاملاً لإدارة �
 - **مستودع GitHub:** https://github.com/mrtzttes001-creator/EduTrack
 - **ملف تعريف المشروع:** https://github.com/mrtzttes001-creator/EduTrack/blob/main/README.md
 
+## تنزيل تطبيق Android | Android APK
+
+يمكن تنزيل نسخة Android المنشورة مباشرة من صفحة الإصدارات العامة على GitHub:
+
+- **تنزيل مباشر:** [EduTrack.apk](https://github.com/mrtzttes001-creator/EduTrack/releases/download/android-latest/EduTrack.apk)
+- **صفحة الإصدارات:** https://github.com/mrtzttes001-creator/EduTrack/releases
+
+### طريقة التثبيت
+1. افتح رابط التنزيل المباشر من هاتف Android.
+2. نزّل ملف `EduTrack.apk`.
+3. افتح الملف من مجلد التنزيلات.
+4. إذا طلب Android الإذن، اسمح بالتثبيت من هذا المصدر الذي استخدمته لتنزيل الملف.
+5. أكمل التثبيت ثم افتح EduTrack.
+
+إذا منع الهاتف التثبيت، راجع إعدادات Android الخاصة بتثبيت التطبيقات من المصدر المستخدم، ولا تمنح هذا الإذن لمصادر غير موثوقة.
+
+### ملاحظة حول نوع الإصدار
+الملف المنشور حالياً يُبنى بواسطة مهمة Android في GitHub Actions باستخدام `assembleDebug`. لذلك فهو **APK قابل للتثبيت والاختبار**، وليس إصدار إنتاج (Production) موقّعاً بمفتاح نشر خاص. قبل التوزيع الرسمي واسع النطاق، ينبغي إعداد توقيع إصدار Release، وحفظ مفاتيح التوقيع خارج المستودع، واختبار النسخة الموقعة.
+
 ## تشغيل المشروع محلياً | Local Setup
 
 ### المتطلبات
