@@ -121,7 +121,7 @@ export default function AuthGate({ children }: Props) {
     return (
       <main className="auth-screen" dir="rtl">
         <section className="auth-card">
-          <div className="auth-brand"><span>E.</span><div><b>EduTrack</b><small>منصة التعليم المتكاملة</small></div></div>
+          <div className="auth-brand"><span className="auth-brand-mark"><svg viewBox="0 0 48 48" role="img" aria-label="EduTrack"><path d="M8 12.5c6.2-3.1 12-2.5 16 1.4v24c-4-3.9-9.8-4.5-16-1.4zM40 12.5c-6.2-3.1-12-2.5-16 1.4v24c4-3.9 9.8-4.5 16-1.4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11.5 19.5c3.5-1.1 6.7-.7 9.5 1.2M36.5 19.5c-3.5-1.1-6.7-.7-9.5 1.2M18 10.5 24 5l6 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>EduTrack</b><small>منصة التعليم المتكاملة</small></div></div>
           <div className="auth-heading">
             <span className="section-kicker">خطوة أمان مطلوبة</span>
             <h1>أثبت ملكية بريدك الإلكتروني</h1>
@@ -147,7 +147,7 @@ export default function AuthGate({ children }: Props) {
   return (
     <main className="auth-screen" dir="rtl">
       <section className="auth-card">
-        <div className="auth-brand"><span>E.</span><div><b>EduTrack</b><small>منصة التعليم المتكاملة</small></div></div>
+        <div className="auth-brand"><span className="auth-brand-mark"><svg viewBox="0 0 48 48" role="img" aria-label="EduTrack"><path d="M8 12.5c6.2-3.1 12-2.5 16 1.4v24c-4-3.9-9.8-4.5-16-1.4zM40 12.5c-6.2-3.1-12-2.5-16 1.4v24c4-3.9 9.8-4.5 16-1.4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11.5 19.5c3.5-1.1 6.7-.7 9.5 1.2M36.5 19.5c-3.5-1.1-6.7-.7-9.5 1.2M18 10.5 24 5l6 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>EduTrack</b><small>منصة التعليم المتكاملة</small></div></div>
         <div className="auth-heading">
           <span className="section-kicker">مساحة الطالب الخاصة</span>
           <h1>{mode === 'login' ? 'مرحباً بعودتك' : 'أنشئ حسابك'}</h1>
