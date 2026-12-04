@@ -1,0 +1,64 @@
+name: Publish EduTrack Live Updates
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'index.html'
+      - 'public/**'
+      - 'vite.config.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-configuration:
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - name: Check Capgo secret
+        id: check
+        env:
+          CAPGO_TOKEN: ${{ secrets.CAPGO_TOKEN }}
+        run: |
+          if [ -n "$CAPGO_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::CAPGO_TOKEN is not configured. Add it in repository Settings > Secrets and variables > Actions."
+          fi
+
+  publish:
+    needs: check-configuration
+    if: needs.check-configuration.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build mobile web bundle
+        run: npm run build:mobile
+
+      - name: Publish web bundle to EduTrack production channel
+        env:
+          CAPGO_TOKEN: ${{ secrets.CAPGO_TOKEN }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          npx @capgo/cli@latest bundle upload \
+            --apikey "$CAPGO_TOKEN" \
+            --channel production \
+            --auto-bump \
+            --fail-on-incompatible \
+            --comment "EduTrack live update: $COMMIT_SHA"
