@@ -15,6 +15,16 @@ const config: CapacitorConfig = {
       backgroundColor: '#09151d',
       showSpinner: false,
     },
+    CapacitorUpdater: {
+      appId: 'com.mohammedaziz.edutrack',
+      defaultChannel: 'production',
+      autoUpdate: 'off',
+      keepUrlPathAfterReload: true,
+      appReadyTimeout: 15000,
+      responseTimeout: 30,
+      autoDeleteFailed: true,
+      autoDeletePrevious: true,
+    },
   },
 };
 
