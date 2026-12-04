@@ -61,12 +61,22 @@ jobs:
           overwrite_files: true
           make_latest: false
 
+      - name: Verify release OTA archive
+        env:
+          BUILD_VERSION: ${{ github.sha }}
+        run: |
+          OTA_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-${BUILD_VERSION}/bundle-${BUILD_VERSION}.zip"
+          curl --fail --location --retry 4 --retry-all-errors --retry-delay 2 "$OTA_URL" -o /tmp/edutrack-ota-check.zip
+          unzip -tq /tmp/edutrack-ota-check.zip
+          unzip -Z1 /tmp/edutrack-ota-check.zip | grep -qx 'index.html'
+          echo "OTA archive verified: $(stat -c%s /tmp/edutrack-ota-check.zip) bytes"
+
       - name: Create update manifest
         env:
           BUILD_VERSION: ${{ github.sha }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          OTA_URL="https://${GITHUB_REPOSITORY%/*}.github.io/${GITHUB_REPOSITORY#*/}/updates/bundle-${BUILD_VERSION}.zip"
+          OTA_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-${BUILD_VERSION}/bundle-${BUILD_VERSION}.zip"
           jq -n --arg version "$BUILD_VERSION" \
             --arg url "$OTA_URL" \
             --arg comment "$COMMIT_MESSAGE" \
@@ -93,3 +103,15 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Verify deployed OTA manifest and bundle
+        env:
+          PAGES_BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 "$PAGES_BASE/updates/latest.json" -o /tmp/latest.json
+          OTA_URL="$(jq -r '.url' /tmp/latest.json)"
+          echo "Published bundle URL: $OTA_URL"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 "$OTA_URL" -o /tmp/edutrack-deployed-ota.zip
+          unzip -tq /tmp/edutrack-deployed-ota.zip
+          unzip -Z1 /tmp/edutrack-deployed-ota.zip | grep -qx 'index.html'
+          echo "Published OTA bundle verified: $(stat -c%s /tmp/edutrack-deployed-ota.zip) bytes"
