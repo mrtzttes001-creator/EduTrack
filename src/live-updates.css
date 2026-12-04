@@ -1,0 +1,132 @@
+.edu-update-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(2, 8, 13, 0.76);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+}
+
+.edu-update-dialog {
+  width: min(100%, 420px);
+  padding: 28px 24px 22px;
+  border: 1px solid rgba(148, 191, 208, 0.2);
+  border-radius: 24px;
+  background: #0d1d27;
+  color: #edf5f7;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
+  text-align: right;
+  font-family: inherit;
+}
+
+.edu-update-mark {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 18px;
+  border-radius: 17px;
+  background: rgba(68, 194, 165, 0.13);
+  color: #65d9bb;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.edu-update-eyebrow {
+  margin: 0 0 8px;
+  color: #78cbb8;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.edu-update-dialog h2 {
+  margin: 0 0 10px;
+  color: #f4f8f9;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.edu-update-description {
+  margin: 0;
+  color: #b9cbd1;
+  font-size: 14px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+.edu-update-version {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 20px 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(148, 191, 208, 0.14);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.035);
+  color: #b9cbd1;
+  font-size: 13px;
+}
+
+.edu-update-version strong {
+  color: #f4f8f9;
+  direction: ltr;
+  font-variant-numeric: tabular-nums;
+}
+
+.edu-update-actions {
+  display: grid;
+  gap: 9px;
+}
+
+.edu-update-actions button {
+  min-height: 46px;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 16px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.edu-update-primary {
+  background: #5bd1b1;
+  color: #06221c;
+}
+
+.edu-update-primary:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+.edu-update-secondary {
+  background: transparent;
+  color: #bed0d5;
+}
+
+.edu-update-secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.edu-update-error {
+  margin: 12px 0;
+  color: #ff9d9d;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.edu-update-footnote {
+  margin: 16px 0 0;
+  color: #8198a0;
+  font-size: 11px;
+  line-height: 1.7;
+  text-align: center;
+}
