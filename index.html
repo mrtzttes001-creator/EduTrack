@@ -61,10 +61,10 @@ table{width:100%;border-collapse:collapse;background:#fff;font-size:13.5px} th{b
 <button class="btn btn-light back" onclick="openPage('dashboard')">رجوع إلى لوحة التحكم</button>
 <h2>الكتب المدرسية - الصف الحادي عشر</h2><p class="desc">الكتب الرسمية المعتمدة للصف الحادي عشر.</p>
 <div class="grid g2">
-<div class="card"><h3>التربية الإسلامية</h3><p>الصف الحادي عشر | المعلم: الأستاذ وليد</p><button class="btn" style="margin-top:10px" onclick="openBook('islamic11.pdf','التربية الإسلامية')">قراءة داخل المنصة</button> <a href="islamic11.pdf" download><button class="btn btn-light" style="margin-top:10px">تحميل</button></a></div>
-<div class="card"><h3>اللغة العربية</h3><p>الصف الحادي عشر | المعلم: الأستاذ محمد الشطي</p><button class="btn" style="margin-top:10px" onclick="openBook('arabic11.pdf','اللغة العربية')">قراءة داخل المنصة</button> <a href="arabic11.pdf" download><button class="btn btn-light" style="margin-top:10px">تحميل</button></a></div>
-<div class="card"><h3>اللغة الإنجليزية</h3><p>الصف الحادي عشر | المعلم: الأستاذ موسى</p><button class="btn" style="margin-top:10px" onclick="openBook('english11.pdf','اللغة الإنجليزية')">قراءة داخل المنصة</button> <a href="english11.pdf" download><button class="btn btn-light" style="margin-top:10px">تحميل</button></a></div>
-<div class="card"><h3>تاريخ الأردن</h3><p>الصف الحادي عشر</p><button class="btn" style="margin-top:10px" onclick="openBook('history11.pdf','تاريخ الأردن')">قراءة داخل المنصة</button> <a href="history11.pdf" download><button class="btn btn-light" style="margin-top:10px">تحميل</button></a></div>
+<div class="card"><h3>التربية الإسلامية</h3><p>الصف الحادي عشر | المعلم: الأستاذ وليد</p><button class="btn" style="margin-top:10px" onclick="openBookLink('https://moecontent.blob.core.windows.net/Books/Islamic_11.pdf','التربية الإسلامية')">قراءة داخل المنصة</button></div>
+<div class="card"><h3>اللغة العربية</h3><p>الصف الحادي عشر | المعلم: الأستاذ محمد الشطي</p><button class="btn" style="margin-top:10px" onclick="openBookLink('https://moecontent.blob.core.windows.net/Books/Arabic_11.pdf','اللغة العربية')">قراءة داخل المنصة</button></div>
+<div class="card"><h3>اللغة الإنجليزية</h3><p>الصف الحادي عشر | المعلم: الأستاذ موسى</p><button class="btn" style="margin-top:10px" onclick="openBookLink('https://moecontent.blob.core.windows.net/Books/English_11.pdf','اللغة الإنجليزية')">قراءة داخل المنصة</button></div>
+<div class="card"><h3>تاريخ الأردن</h3><p>الصف الحادي عشر</p><button class="btn" style="margin-top:10px" onclick="openBookLink('https://moecontent.blob.core.windows.net/Books/History_11.pdf','تاريخ الأردن')">قراءة داخل المنصة</button></div>
 </div>
 <div id="bookViewer" style="display:none;margin-top:14px;background:#fff;border:1px solid #E8DCC0;border-radius:16px;padding:14px">
 <div style="display:flex;justify-content:space-between;align-items:center"><h3 id="bookTitle" style="margin:0">قراءة الكتاب</h3><button class="btn btn-light" onclick="closeBook()">إغلاق القارئ</button></div>
@@ -137,10 +137,11 @@ function openPage(page){
   if(page==='grades') renderGrades();
   if(page==='performance') renderPerf();
 }
-function openBook(file,title){
-  document.getElementById('bookTitle').textContent='قراءة: '+title;
-  document.getElementById('bookFrame').src=file;
-  document.getElementById('bookViewer').style.display='block';
+function openBookLink(pdfUrl, title){
+  var viewer = 'https://docs.google.com/gview?embedded=1&url=' + encodeURIComponent(pdfUrl);
+  document.getElementById('bookTitle').textContent = 'قراءة: ' + title;
+  document.getElementById('bookFrame').src = viewer;
+  document.getElementById('bookViewer').style.display = 'block';
   document.getElementById('bookViewer').scrollIntoView();
 }
 function closeBook(){ document.getElementById('bookViewer').style.display='none'; document.getElementById('bookFrame').src=''; }
@@ -190,4 +191,4 @@ document.getElementById('todayLine').textContent='اليوم: '+new Date().toLoc
 renderTasks(); renderGrades(); renderPerf(); openPage('dashboard');
 </script>
 </body>
-  </html>
+                                                                                                                                                                                                                                                 </html>
