@@ -4,32 +4,49 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EduTrack | الصف الحادي عشر - الإدارة</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
-*{box-sizing:border-box} body{margin:0;font-family:'Segoe UI',Tahoma,sans-serif;background:#F7F4EB;color:#1A2332}
-header{background:#0F2A4D;color:#fff;padding:20px 16px 0;position:sticky;top:0;z-index:10}
+*{box-sizing:border-box} 
+body{margin:0;font-family:'Segoe UI',Tahoma,sans-serif;background:linear-gradient(180deg,#F7F4EB 0%,#EEF0E8 100%);color:#1A2332;overflow-x:hidden}
+header{background:linear-gradient(135deg,#0F2A4D 0%,#123F6B 60%,#0E7A5A 100%);color:#fff;padding:20px 16px 0;position:sticky;top:0;z-index:20;box-shadow:0 8px 30px rgba(15,42,77,.35)}
 .top{max-width:1100px;margin:0 auto} .logo{font-size:28px;font-weight:900} .logo b{color:#C9A227} .sub{font-size:13px;opacity:.85;margin-top:4px}
-nav{max-width:1100px;margin:16px auto 0;display:flex;gap:8px;overflow-x:auto;padding-bottom:14px}
-nav button{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;padding:10px 18px;border-radius:999px;cursor:pointer;font-weight:800;font-family:inherit;white-space:nowrap}
+nav{max-width:1100px;margin:16px auto 0;display:flex;gap:8px;overflow-x:auto;padding-bottom:14px;scrollbar-width:none}
+nav button{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;padding:10px 18px;border-radius:999px;cursor:pointer;font-weight:800;font-family:inherit;white-space:nowrap;transition:.25s}
 nav button.active{background:#C9A227;color:#0F2A4D;border-color:#C9A227}
 main{max-width:1100px;margin:0 auto;padding:18px 14px 50px}
-.hero{background:#fff;border-radius:20px;padding:24px;border:1px solid #E8DCC0;border-top:6px solid #C9A227}
-.hero h1{margin:0;color:#0F2A4D;font-size:27px} .hero p{line-height:1.8;color:#5A6577}
+.hero{position:relative;background:#fff;border-radius:24px;padding:0;border:1px solid #E8DCC0;overflow:hidden;box-shadow:0 15px 35px rgba(0,0,0,.08)}
+.hero-content{position:relative;z-index:2;padding:26px;background:linear-gradient(90deg,rgba(255,255,255,.96) 0%,rgba(255,255,255,.85) 55%,rgba(255,255,255,.35) 100%)}
+.hero h1{margin:0;color:#0F2A4D;font-size:29px} .hero p{line-height:1.8;color:#4A5568}
+#three-bg{position:absolute;inset:0;width:100%;height:100%;z-index:1}
 .grid{display:grid;gap:14px} .g3{grid-template-columns:repeat(3,1fr)} .g2{grid-template-columns:repeat(2,1fr)}
-@media(max-width:750px){.g3,.g2{grid-template-columns:1fr}}
-.card{background:#fff;border:1px solid #E8DCC0;border-radius:18px;padding:18px} .card h3{margin:0 0 8px;color:#0F2A4D} .card p{margin:0;line-height:1.8;color:#5A6577;font-size:14px}
+@media(max-width:750px){.g3,.g2{grid-template-columns:1fr}.hero-content{padding:20px}.logo{font-size:22px}}
+.card{background:rgba(255,255,255,.95);border:1px solid #E8DCC0;border-radius:20px;padding:18px;box-shadow:0 8px 20px rgba(0,0,0,.05);transition:.25s}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(15,42,77,.12);border-color:#C9A227}
+.card h3{margin:0 0 8px;color:#0F2A4D} .card p{margin:0;line-height:1.8;color:#5A6577;font-size:14px}
 .big{font-size:28px;font-weight:900;color:#0F2A4D} .label{font-size:12px;font-weight:800;color:#7A8699}
-.btn{background:#0F2A4D;color:#fff;border:0;padding:11px 20px;border-radius:999px;cursor:pointer;font-weight:800;font-family:inherit}
-.btn-gold{background:#C9A227;color:#0F2A4D} .btn-light{background:#fff;color:#0F2A4D;border:1px solid #D9D0B0}
+.btn{background:linear-gradient(135deg,#0F2A4D,#1A4A7A);color:#fff;border:0;padding:11px 20px;border-radius:999px;cursor:pointer;font-weight:800;font-family:inherit;box-shadow:0 4px 12px rgba(15,42,77,.25);transition:.2s}
+.btn-gold{background:linear-gradient(135deg,#C9A227,#E6C94A);color:#0F2A4D} .btn-light{background:#fff;color:#0F2A4D;border:1px solid #D9D0B0;box-shadow:none}
 .back{margin-bottom:14px} h2{color:#0F2A4D} .desc{color:#5A6577;line-height:1.8;margin-top:0}
 table{width:100%;border-collapse:collapse;background:#fff;font-size:13.5px} th{background:#0F2A4D;color:#fff;padding:12px;text-align:right} td{padding:12px;border-bottom:1px solid #EEE8D6;line-height:1.7;vertical-align:top}
-.wrap{overflow-x:auto;border:1px solid #E8DCC0;border-radius:16px;background:#fff}
+.wrap{overflow-x:auto;border:1px solid #E8DCC0;border-radius:16px;background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.05)}
 .pill{display:inline-block;background:#EAF4EF;color:#0E7A5A;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800}
 .pill2{background:#FFF6D6;color:#7A5A00} .pill3{background:#EEF0F3;color:#5A6577}
 .t{font-weight:800;color:#0F2A4D}
-.form{background:#fff;border:1px solid #E8DCC0;border-radius:16px;padding:14px;display:flex;flex-wrap:wrap;gap:8px}
-.form input,.form select{padding:11px;border:1px solid #D9D0B0;border-radius:12px;font-family:inherit;flex:1;min-width:140px}
+.form{background:#fff;border:1px solid #E8DCC0;border-radius:16px;padding:14px;display:flex;flex-wrap:wrap;gap:8px;box-shadow:0 8px 20px rgba(0,0,0,.05)}
+.form input,.form select{padding:11px;border:1px solid #D9D0B0;border-radius:12px;font-family:inherit;flex:1;min-width:140px;background:#FFFDF6}
+.form input:focus{outline:2px solid #C9A227}
 .pattern{height:8px;border-radius:999px;background:repeating-linear-gradient(45deg,#C9A227 0 14px,#0E7A5A 14px 28px,#0F2A4D 28px 42px)}
 .bar{height:10px;background:#EEE8D6;border-radius:999px;overflow:hidden} .bar i{display:block;height:100%;background:linear-gradient(90deg,#0E7A5A,#C9A227)}
+.badge3d{display:inline-block;background:linear-gradient(135deg,#0E7A5A,#C9A227);color:#fff;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:800;margin-top:10px}
+/* عارض الكتب - متجاوب مع الهاتف */
+.book-viewer{display:none;margin-top:14px;background:#fff;border:1px solid #E8DCC0;border-radius:16px;padding:12px}
+.book-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.book-frame{width:100%;height:75vh;min-height:500px;border:1px solid #D9D0B0;border-radius:12px;margin-top:12px;background:#f1f1f1}
+@media(max-width:750px){
+  .book-viewer{padding:10px;margin-left:-8px;margin-right:-8px;border-radius:12px}
+  .book-frame{height:78vh;min-height:520px;border-radius:8px}
+  .book-top .btn{flex:1;text-align:center;padding:12px 10px;font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -49,7 +66,7 @@ table{width:100%;border-collapse:collapse;background:#fff;font-size:13.5px} th{b
 
 <main>
 <div id="page-dashboard">
-<div class="hero"><div class="pattern"></div><h1 style="margin-top:14px">لوحة التحكم الرئيسية</h1><p id="todayLine"></p><p>منصة متكاملة لإدارة العملية التعليمية للصف الحادي عشر - مسار الإدارة - BTEC.</p></div>
+<div class="hero"><div id="three-bg"></div><div class="hero-content"><div class="pattern" style="max-width:220px"></div><h1 style="margin-top:14px">لوحة التحكم الرئيسية</h1><p id="todayLine"></p><p>منصة متكاملة لإدارة العملية التعليمية للصف الحادي عشر - مسار الإدارة - BTEC.</p><span class="badge3d">رسوم ثلاثية الأبعاد - JavaScript + Three.js - CSS3</span></div></div>
 <div class="grid g3" style="margin-top:14px">
 <div class="card"><div class="label">الوحدة الحالية - BTEC</div><h3>الوحدة الأولى: استكشاف الأعمال</h3><p>المعلم: <span class="t">الأستاذ يزيد البلاونة</span><br>التقييم: داخلي | التمارين: 3 تمارين تقييمية</p><button class="btn" style="margin-top:12px" onclick="openPage('btec')">فتح صفحة الوحدة</button></div>
 <div class="card"><div class="label">الجدول المدرسي</div><h3>الجدول الأسبوعي</h3><p>1. اللغة العربية - الأستاذ محمد الشطي<br>2. اللغة الإنجليزية - الأستاذ موسى<br>3 - 5. استكشاف الأعمال - الأستاذ يزيد البلاونة</p><button class="btn btn-light" style="margin-top:12px" onclick="openPage('timetable')">فتح الجدول الكامل</button></div>
@@ -61,14 +78,18 @@ table{width:100%;border-collapse:collapse;background:#fff;font-size:13.5px} th{b
 <button class="btn btn-light back" onclick="openPage('dashboard')">رجوع إلى لوحة التحكم</button>
 <h2>الكتب المدرسية - الصف الحادي عشر</h2><p class="desc">الكتب الرسمية المعتمدة للصف الحادي عشر.</p>
 <div class="grid g2">
-<div class="card"><h3>التربية الإسلامية</h3><p>الصف الحادي عشر | المعلم: الأستاذ وليد</p><button class="btn" style="margin-top:10px" onclick="openBookLink('https://moecontent.blob.core.windows.net/Books/Islamic_11.pdf','التربية الإسلامية')">قراءة داخل المنصة</button></div>
-<div class="card"><h3>اللغة العربية</h3><p>الصف الحادي عشر | المعلم: الأستاذ محمد الشطي</p><button class="btn" style="margin-top:10px" onclick="openBookLink('https://moecontent.blob.core.windows.net/Books/Arabic_11.pdf','اللغة العربية')">قراءة داخل المنصة</button></div>
-<div class="card"><h3>اللغة الإنجليزية</h3><p>الصف الحادي عشر | المعلم: الأستاذ موسى</p><button class="btn" style="margin-top:10px" onclick="openBookLink('https://moecontent.blob.core.windows.net/Books/English_11.pdf','اللغة الإنجليزية')">قراءة داخل المنصة</button></div>
-<div class="card"><h3>تاريخ الأردن</h3><p>الصف الحادي عشر</p><button class="btn" style="margin-top:10px" onclick="openBookLink('https://moecontent.blob.core.windows.net/Books/History_11.pdf','تاريخ الأردن')">قراءة داخل المنصة</button></div>
+<div class="card"><h3>التربية الإسلامية</h3><p>الصف الحادي عشر | المعلم: الأستاذ وليد</p><button class="btn" style="margin-top:10px" onclick="openBookLink('islamic11.pdf','التربية الإسلامية')">قراءة داخل المنصة</button></div>
+<div class="card"><h3>اللغة العربية</h3><p>الصف الحادي عشر | المعلم: الأستاذ محمد الشطي</p><button class="btn" style="margin-top:10px" onclick="openBookLink('arabic11.pdf','اللغة العربية')">قراءة داخل المنصة</button></div>
+<div class="card"><h3>اللغة الإنجليزية</h3><p>الصف الحادي عشر | المعلم: الأستاذ موسى</p><button class="btn" style="margin-top:10px" onclick="openBookLink('english11.pdf','اللغة الإنجليزية')">قراءة داخل المنصة</button></div>
+<div class="card"><h3>تاريخ الأردن</h3><p>الصف الحادي عشر</p><button class="btn" style="margin-top:10px" onclick="openBookLink('history11.pdf','تاريخ الأردن')">قراءة داخل المنصة</button></div>
 </div>
-<div id="bookViewer" style="display:none;margin-top:14px;background:#fff;border:1px solid #E8DCC0;border-radius:16px;padding:14px">
-<div style="display:flex;justify-content:space-between;align-items:center"><h3 id="bookTitle" style="margin:0">قراءة الكتاب</h3><button class="btn btn-light" onclick="closeBook()">إغلاق القارئ</button></div>
-<iframe id="bookFrame" src="" style="width:100%;height:700px;border:1px solid #D9D0B0;border-radius:12px;margin-top:12px"></iframe>
+
+<div id="bookViewer" class="book-viewer">
+<div class="book-top"><h3 id="bookTitle" style="margin:0">قراءة الكتاب</h3><div style="display:flex;gap:8px"><a id="bookOpenNew" href="#" target="_blank"><button class="btn btn-gold" type="button">فتح بملء الشاشة</button></a><button class="btn btn-light" onclick="closeBook()">إغلاق القارئ</button></div></div>
+<object id="bookObject" data="" type="application/pdf" class="book-frame">
+<iframe id="bookFrame" src="" class="book-frame" style="border:0;margin:0"></iframe>
+</object>
+<p style="font-size:13px;color:#5A6577;margin:10px 0 0">اذا لم يظهر الكتاب على هاتفك، اضغط على زر فتح بملء الشاشة، وسيفتح بعارض الهاتف نفسه.</p>
 </div>
 </div>
 
@@ -137,14 +158,17 @@ function openPage(page){
   if(page==='grades') renderGrades();
   if(page==='performance') renderPerf();
 }
-function openBookLink(pdfUrl, title){
-  var viewer = 'https://docs.google.com/gview?embedded=1&url=' + encodeURIComponent(pdfUrl);
+var currentBook = '';
+function openBookLink(file, title){
+  currentBook = file;
   document.getElementById('bookTitle').textContent = 'قراءة: ' + title;
-  document.getElementById('bookFrame').src = viewer;
+  document.getElementById('bookObject').data = file;
+  document.getElementById('bookFrame').src = file;
+  document.getElementById('bookOpenNew').href = file;
   document.getElementById('bookViewer').style.display = 'block';
   document.getElementById('bookViewer').scrollIntoView();
 }
-function closeBook(){ document.getElementById('bookViewer').style.display='none'; document.getElementById('bookFrame').src=''; }
+function closeBook(){ document.getElementById('bookViewer').style.display='none'; document.getElementById('bookFrame').src=''; document.getElementById('bookObject').data=''; }
 var tasks=[
 {title:'تمرين 1.1: تقرير مقارنة مؤسستي أعمال',crit:'A.P1, A.P2, A.M1, B.P3, B.M2, AB.D1',desc:'قارن بين شركتين: السمات والغايات والأهداف، أصحاب المصلحة وتأثيرهم، الهيكل التنظيمي، وتقييم أسباب نجاح كل شركة.'},
 {title:'تمرين 1.2: تقرير تحليل بيئة الأعمال والسوق',crit:'C.P4, C.P5, C.M3',desc:'تحليل شامل باستخدام SWOT و PESTLE، هيكل السوق، العرض والطلب، وتقييم تأثير العوامل على الشركة.'},
@@ -187,8 +211,4 @@ function renderPerf(){
   if(avgEl)avgEl.textContent=total+'%';
   if(rep)rep.textContent='المتوسط العام '+total+'% من '+grades.length+' تقييم.';
 }
-document.getElementById('todayLine').textContent='اليوم: '+new Date().toLocaleDateString('ar-JO',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
-renderTasks(); renderGrades(); renderPerf(); openPage('dashboard');
-</script>
-</body>
-                                                                                                                                                                                                                                                 </html>
+document.getElementById('todayLine').textContent='اليو
