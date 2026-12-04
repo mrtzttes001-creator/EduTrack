@@ -53,6 +53,9 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug
 
+      - name: Rename APK for simple download
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk EduTrack.apk
+
       - name: Publish standalone APK for everyone
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -60,7 +63,7 @@ jobs:
           tag_name: android-latest
           name: EduTrack Android
           body: "التنزيل المباشر لتطبيق EduTrack لأجهزة Android. حمّل ملف EduTrack.apk وثبّته على هاتفك."
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: EduTrack.apk
           overwrite_files: true
           fail_on_unmatched_files: true
           make_latest: true
