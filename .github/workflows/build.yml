@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - refactor/react-typescript-vite
+      - main
   pull_request:
     branches:
       - refactor/react-typescript-vite
