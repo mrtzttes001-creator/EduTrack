@@ -10,6 +10,7 @@ on:
     paths:
       - 'package.json'
       - 'capacitor.config.ts'
+      - 'src/vite-env.d.ts'
       - 'android/**'
       - '.github/workflows/android-apk.yml'
       - '.github/workflows/android-release.yml'
