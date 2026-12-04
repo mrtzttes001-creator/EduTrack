@@ -75,16 +75,16 @@ jobs:
           VERSION_NAME: ${{ inputs.version_name }}
           VERSION_CODE: ${{ inputs.version_code }}
         run: |
-          mkdir -p "$HOME/.android"
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/edutrack-release.jks"
-          test -s "$HOME/.android/edutrack-release.jks"
-          export SIGNING_STORE_FILE="$HOME/.android/edutrack-release.jks"
+          mkdir -p "$RUNNER_TEMP"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/edutrack-release.jks"
+          test -s "$RUNNER_TEMP/edutrack-release.jks"
+          export SIGNING_STORE_FILE="$RUNNER_TEMP/edutrack-release.jks"
           python3 - <<'PY'
           import os, re
           path = "android/app/build.gradle"
           with open(path, encoding="utf-8") as f:
               s = f.read()
-          s = re.sub(r'versionCode\\s+\\d+', 'versionCode ' + os.environ["VERSION_CODE"], s, count=1)
+          s = re.sub(r'versionCode\s+\d+', 'versionCode ' + os.environ["VERSION_CODE"], s, count=1)
           s = re.sub(r'versionName\\s+"[^"]+"', 'versionName "' + os.environ["VERSION_NAME"] + '"', s, count=1)
           marker = "    buildTypes {"
           if marker not in s:
@@ -114,6 +114,7 @@ jobs:
       - name: Build signed release APK
         working-directory: android
         env:
+          SIGNING_STORE_FILE: ${{ runner.temp }}/edutrack-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
