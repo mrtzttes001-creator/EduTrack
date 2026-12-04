@@ -1,214 +1,114 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EduTrack - كل ما تحتاجه في رحلتك التعليمية</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduTrack - الصف الحادي عشر | الإدارة - BTEC</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<style>body{font-family:'Segoe UI',Tahoma,sans-serif;background:#f6f7fb} .nav-active{background:#171334!important;color:white!important}</style>
+<style>body{font-family:'Segoe UI',Tahoma,sans-serif;background:#f6f7fb}</style>
 </head>
 <body>
-<header class="bg-[#171334] text-white p-4 sticky top-0 z-20">
-  <div class="max-w-6xl mx-auto flex justify-between items-center">
-    <div><h1 class="text-2xl font-black">EduTrack 🎓</h1><p class="text-white/60 text-xs">كل ما تحتاجه في رحلتك التعليمية، في منصة واحدة</p></div>
-    <select id="role" onchange="localStorage.setItem('edu_role',this.value)" class="text-black rounded-lg px-2 py-1 text-sm">
-      <option>طالب</option><option>معلم</option><option>مدير</option>
-    </select>
-  </div>
-  <nav class="max-w-6xl mx-auto flex gap-2 mt-3 overflow-x-auto pb-1">
-    <button onclick="show('dashboard')" id="btn-dashboard" class="bg-white text-[#171334] px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap">🏠 لوحة التحكم</button>
-    <button onclick="show('library')" id="btn-library" class="bg-white/20 px-4 py-2 rounded-full text-sm whitespace-nowrap">📚 المكتبة</button>
-    <button onclick="show('btec')" id="btn-btec" class="bg-white/20 px-4 py-2 rounded-full text-sm whitespace-nowrap">💼 مواد BTEC</button>
-    <button onclick="show('timetable')" id="btn-timetable" class="bg-white/20 px-4 py-2 rounded-full text-sm whitespace-nowrap">🗓️ الجدول</button>
-    <button onclick="show('teachers')" id="btn-teachers" class="bg-white/20 px-4 py-2 rounded-full text-sm whitespace-nowrap">👨‍🏫 المعلمون</button>
-    <button onclick="show('grades')" id="btn-grades" class="bg-white/20 px-4 py-2 rounded-full text-sm whitespace-nowrap">📝 العلامات</button>
-    <button onclick="show('performance')" id="btn-performance" class="bg-white/20 px-4 py-2 rounded-full text-sm whitespace-nowrap">📊 التحصيل</button>
-  </nav>
+<header class="bg-[#0a2a6b] text-white p-4 sticky top-0 z-20">
+<div class="max-w-6xl mx-auto"><h1 class="text-2xl font-black">EduTrack 🎓</h1><p class="text-white/70 text-sm">الصف الحادي عشر - الإدارة | مسار الأعمال BTEC</p></div>
+<nav class="max-w-6xl mx-auto flex gap-2 mt-3 overflow-x-auto pb-1">
+<button onclick="show('dashboard')" id="btn-dashboard" class="bg-white text-[#0a2a6b] px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap">🏠 لوحة التحكم</button>
+<button onclick="show('library')" id="btn-library" class="bg-white/20 px-4 py-2 rounded-full text-sm whitespace-nowrap">📚 الكتب</button>
+<button onclick="show('btec')" id="btn-btec" class="bg-white/20 px-4 py-2 rounded-full text-sm whitespace-nowrap">💼 استكشاف الأعمال</button>
+<button onclick="show('timetable')" id="btn-timetable" class="bg-white/20 px-4 py-2 rounded-full text-sm whitespace-nowrap">🗓️ الجدول الأسبوعي</button>
+<button onclick="show('teachers')" id="btn-teachers" class="bg-white/20 px-4 py-2 rounded-full text-sm whitespace-nowrap">👨‍🏫 المعلمون</button>
+<button onclick="show('grades')" id="btn-grades" class="bg-white/20 px-4 py-2 rounded-full text-sm whitespace-nowrap">📝 العلامات</button>
+<button onclick="show('performance')" id="btn-performance" class="bg-white/20 px-4 py-2 rounded-full text-sm whitespace-nowrap">📊 التحصيل</button>
+</nav>
 </header>
-
 <main class="max-w-6xl mx-auto p-4">
 
-<!-- DASHBOARD -->
 <section id="page-dashboard">
-  <h2 class="text-2xl font-black">أهلاً محمد 👋</h2>
-  <p class="text-gray-500">الصف الحادي عشر | مسار الأعمال BTEC | الجمعة 4 ديسمبر</p>
-  <div class="grid md:grid-cols-3 gap-4 mt-4">
-    <div class="bg-white p-5 rounded-2xl"><p class="text-gray-500">الحصة الحالية</p><p class="font-bold text-xl">استكشاف الأعمال</p><p class="text-sm text-gray-400">8:30 - 9:15 | أ. أحمد</p></div>
-    <div class="bg-white p-5 rounded-2xl"><p class="text-gray-500">الحصة القادمة</p><p class="font-bold text-xl">اللغة الإنجليزية</p><p class="text-sm text-gray-400">9:15 - 10:00 | أ. سارة</p></div>
-    <div class="bg-[#171334] text-white p-5 rounded-2xl"><p class="text-white/60">متوسط التحصيل</p><p class="font-black text-3xl" id="avgTop">87%</p><p class="text-sm">ممتاز، كمّل هيك 🔥</p></div>
-  </div>
-  <h3 class="font-bold text-xl mt-6 mb-3">موادي الدراسية</h3>
-  <div id="subjectsList" class="grid md:grid-cols-2 gap-4"></div>
+<h2 class="text-2xl font-black">لوحة التحكم</h2>
+<p class="text-gray-500">الصف الحادي عشر - الإدارة | الدوام 7:45 - 14:15</p>
+<div class="grid md:grid-cols-3 gap-4 mt-4">
+<div class="bg-white p-5 rounded-2xl"><p class="text-gray-500">معلم استكشاف الأعمال</p><p class="font-bold text-xl">يزيد البلاونة</p><p class="text-sm text-gray-400">Unit 1: Exploring Business</p></div>
+<div class="bg-white p-5 rounded-2xl"><p class="text-gray-500">معلم تمويل الأعمال</p><p class="font-bold text-xl">أستاذ عامر</p><p class="text-sm text-gray-400">تمويل الأعمال</p></div>
+<div class="bg-[#0a2a6b] text-white p-5 rounded-2xl"><p class="text-white/60">متوسط التحصيل</p><p class="font-black text-3xl" id="avgTop">--</p><p class="text-sm">من علاماتك الحقيقية</p></div>
+</div>
 </section>
 
-<!-- LIBRARY -->
 <section id="page-library" class="hidden">
-  <h2 class="text-2xl font-black mb-4">📚 الكتب المدرسية المشتركة</h2>
-  <div class="grid md:grid-cols-2 gap-4" id="booksList"></div>
-  <div class="bg-yellow-50 border border-yellow-200 p-4 rounded-2xl mt-4 text-sm">⚠️ يتم عرض روابط رسمية ومسموحة فقط. ضع رابط الكتاب الرسمي من وزارة التربية.</div>
+<h2 class="text-2xl font-black mb-4">📚 الكتب المشتركة - الصف 11</h2>
+<div class="grid md:grid-cols-2 gap-4">
+<div class="bg-white p-5 rounded-2xl flex justify-between"><p class="font-bold">🕌 التربية الإسلامية</p><a href="https://books.moe.gov.jo" target="_blank" class="bg-[#0a2a6b] text-white px-4 py-2 rounded-lg text-sm">الموقع الرسمي ↗</a></div>
+<div class="bg-white p-5 rounded-2xl flex justify-between"><p class="font-bold">📖 اللغة العربية</p><a href="https://books.moe.gov.jo" target="_blank" class="bg-[#0a2a6b] text-white px-4 py-2 rounded-lg text-sm">الموقع الرسمي ↗</a></div>
+<div class="bg-white p-5 rounded-2xl flex justify-between"><p class="font-bold">🔤 اللغة الإنجليزية</p><a href="https://books.moe.gov.jo" target="_blank" class="bg-[#0a2a6b] text-white px-4 py-2 rounded-lg text-sm">الموقع الرسمي ↗</a></div>
+<div class="bg-white p-5 rounded-2xl flex justify-between"><p class="font-bold">🇯🇴 تاريخ الأردن</p><a href="https://books.moe.gov.jo" target="_blank" class="bg-[#0a2a6b] text-white px-4 py-2 rounded-lg text-sm">الموقع الرسمي ↗</a></div>
+</div>
 </section>
 
-<!-- BTEC -->
 <section id="page-btec" class="hidden">
-  <h2 class="text-2xl font-black mb-4">💼 مواد مسار الأعمال BTEC</h2>
-  <div class="flex gap-2 flex-wrap mb-4" id="btecTabs"></div>
-  <div id="btecContent" class="bg-white p-5 rounded-2xl"></div>
-  <p class="text-gray-500 text-sm mt-2">الترتيب: المادة ← الوحدة ← معيار التقييم ← النشاط. اضغط على النشاط لتغيير حالته، ويتم حفظه تلقائياً.</p>
+<h2 class="text-2xl font-black">💼 الوحدة الأولى - استكشاف الأعمال</h2>
+<p class="text-gray-500 mb-4">Exploring Business - Unit 1 | المعلم: يزيد البلاونة | التقييم: داخلي</p>
+<div class="bg-white p-5 rounded-2xl mb-4">
+<h3 class="font-bold text-lg mb-3">أولاً: جدول معايير التقييم المعتمدة - كبيانات</h3>
+<div class="overflow-x-auto"><table class="w-full text-sm text-right border"><thead><tr class="bg-[#0a2a6b] text-white"><th class="p-2 border">ناتج التعلم</th><th class="p-2 border">Pass - نجاح</th><th class="p-2 border">Merit - تفوق</th><th class="p-2 border">Distinction - امتياز</th></tr></thead><tbody>
+<tr><td class="p-2 border font-bold">(A) استكشاف سمات مؤسسات الأعمال</td><td class="p-2 border">A.P1: شرح سمات مؤسستي أعمال<br><br>A.P2: شرح كيفية تأثير أصحاب المصلحة على شركتين</td><td class="p-2 border">A.M1: تحليل العلاقة بين الهيكل والثقافة والأهداف في شركتين</td><td class="p-2 border" rowspan="2">AB.D1: تقييم أهمية نجاح مؤسستي أعمال، مع التفكير في الرابط بين الهيكل والهدف والثقافة</td></tr>
+<tr><td class="p-2 border font-bold">(B) دراسة كيفية تنظيم مؤسسات الأعمال</td><td class="p-2 border">B.P3: دراسة الهياكل التنظيمية والوظائف في شركتين</td><td class="p-2 border">B.M2: تحليل الكيفية التي يسمح بها الهيكل التنظيمي للشركة بتحقيق أهدافها</td></tr>
+<tr><td class="p-2 border font-bold">(C) دراسة بيئة عمل مؤسسات الأعمال</td><td class="p-2 border">C.P4: مناقشة البيئة الداخلية والخارجية<br><br>C.P5: تحديد مجموعة متنوعة من العوامل التي تؤثر على شركة</td><td class="p-2 border">C.M3: تقييم مدى تأثير بيئة الأعمال في شركة</td><td class="p-2 border">C.D2: تقييم مدى تأثير بيئة الأعمال في شركة معينة باستخدام معلومات من تحليل الحالة التنافسية</td></tr>
+</tbody></table></div>
+</div>
+<div class="bg-white p-5 rounded-2xl">
+<h3 class="font-bold text-lg mb-3">ثانياً: التمارين التقييمية المطلوبة - كبيانات</h3>
+<div class="space-y-3" id="btecTasks"></div>
+</div>
 </section>
 
-<!-- TIMETABLE -->
 <section id="page-timetable" class="hidden">
-  <h2 class="text-2xl font-black mb-2">🗓️ الجدول المدرسي</h2>
-  <p class="text-gray-500 mb-4">الدوام: 7:45 - 14:15 | الحصة 45 دقيقة | الاستراحة 10:00 - 10:20</p>
-  <div class="bg-white rounded-2xl overflow-x-auto"><table class="w-full text-sm text-center min-w-[600px]"><thead><tr class="bg-[#171334] text-white"><th class="p-3">اليوم</th><th class="p-3">1<br>7:45</th><th class="p-3">2<br>8:30</th><th class="p-3">استراحة</th><th class="p-3">3<br>10:20</th><th class="p-3">4<br>11:05</th><th class="p-3">5<br>11:50</th></tr></thead><tbody id="timeBody"></tbody></table></div>
-  <p class="text-sm text-gray-500 mt-2">اضغط على أي حصة لتعديل اسم المادة.</p>
+<h2 class="text-2xl font-black mb-4">🗓️ الجدول المدرسي الأسبوعي - كبيانات</h2>
+<div class="bg-white rounded-2xl overflow-x-auto"><table class="w-full text-sm text-center min-w-[650px]"><thead><tr class="bg-[#0a2a6b] text-white"><th class="p-3">اليوم</th><th class="p-3">الحصة 1</th><th class="p-3">الحصة 2</th><th class="p-3">الحصة 3</th><th class="p-3">الحصة 4</th><th class="p-3">الحصة 5</th></tr></thead><tbody>
+<tr class="border-b"><td class="p-3 font-bold">الأحد</td><td>عربي<br><span class="text-xs text-gray-500">محمد الشطي</span></td><td>انجليزي<br><span class="text-xs text-gray-500">موسى</span></td><td>استكشاف الأعمال<br><span class="text-xs text-gray-500">يزيد البلاونة</span></td><td>استكشاف الأعمال<br><span class="text-xs text-gray-500">يزيد البلاونة</span></td><td>استكشاف الأعمال<br><span class="text-xs text-gray-500">يزيد البلاونة</span></td></tr>
+<tr class="border-b"><td class="p-3 font-bold">الاثنين</td><td>تاريخ</td><td>انجليزي<br><span class="text-xs text-gray-500">موسى</span></td><td>دين<br><span class="text-xs text-gray-500">وليد</span></td><td>تمويل الأعمال<br><span class="text-xs text-gray-500">أستاذ عامر</span></td><td>تمويل الأعمال<br><span class="text-xs text-gray-500">أستاذ عامر</span></td></tr>
+<tr class="border-b"><td class="p-3 font-bold">الثلاثاء</td><td>استكشاف الأعمال<br><span class="text-xs text-gray-500">يزيد البلاونة</span></td><td>استكشاف الأعمال<br><span class="text-xs text-gray-500">يزيد البلاونة</span></td><td>استكشاف الأعمال<br><span class="text-xs text-gray-500">يزيد البلاونة</span></td><td>عربي<br><span class="text-xs text-gray-500">محمد الشطي</span></td><td>دين<br><span class="text-xs text-gray-500">وليد</span></td></tr>
+<tr class="border-b"><td class="p-3 font-bold">الأربعاء</td><td>تمويل الأعمال<br><span class="text-xs text-gray-500">أستاذ عامر</span></td><td>تمويل الأعمال<br><span class="text-xs text-gray-500">أستاذ عامر</span></td><td>عربي<br><span class="text-xs text-gray-500">محمد الشطي</span></td><td>تاريخ</td><td>انجليزي<br><span class="text-xs text-gray-500">موسى</span></td></tr>
+<tr><td class="p-3 font-bold">الخميس</td><td>انجليزي<br><span class="text-xs text-gray-500">موسى</span></td><td>دين<br><span class="text-xs text-gray-500">وليد</span></td><td>حاسوب<br><span class="text-xs text-gray-500">مروان</span></td><td>حاسوب<br><span class="text-xs text-gray-500">مروان</span></td><td>تمويل الأعمال<br><span class="text-xs text-gray-500">أستاذ عامر</span></td></tr>
+</tbody></table></div>
+<p class="text-sm text-gray-500 mt-2">الجدول مأخوذ من جدولك الحقيقي، ومكتوب كبيانات قابلة للبحث والنسخ، مش صورة.</p>
 </section>
 
-<!-- TEACHERS -->
 <section id="page-teachers" class="hidden">
-  <h2 class="text-2xl font-black mb-4">👨‍🏫 دليل المعلمين</h2>
-  <input oninput="renderTeachers(this.value)" placeholder="ابحث عن معلم أو مادة..." class="w-full p-3 rounded-xl border mb-4">
-  <div id="teachersList" class="grid md:grid-cols-2 gap-4"></div>
+<h2 class="text-2xl font-black mb-4">👨‍🏫 أسماء الأساتذة - كبيانات</h2>
+<div class="grid md:grid-cols-2 gap-4">
+<div class="bg-white p-5 rounded-2xl"><p class="font-bold">استكشاف الأعمال</p><p>يزيد البلاونة</p><p class="text-sm text-gray-500">Unit 1: Exploring Business</p></div>
+<div class="bg-white p-5 rounded-2xl"><p class="font-bold">التربية الإسلامية</p><p>وليد</p><p class="text-sm text-gray-500">دين</p></div>
+<div class="bg-white p-5 rounded-2xl"><p class="font-bold">العربية</p><p>محمد الشطي</p><p class="text-sm text-gray-500">اللغة العربية</p></div>
+<div class="bg-white p-5 rounded-2xl"><p class="font-bold">الحاسوب</p><p>مروان</p><p class="text-sm text-gray-500">الحاسوب</p></div>
+<div class="bg-white p-5 rounded-2xl"><p class="font-bold">الانجليزي</p><p>موسى</p><p class="text-sm text-gray-500">اللغة الإنجليزية</p></div>
+<div class="bg-white p-5 rounded-2xl"><p class="font-bold">تمويل الأعمال</p><p>أستاذ عامر</p><p class="text-sm text-gray-500">تمويل الأعمال</p></div>
+</div>
 </section>
 
-<!-- GRADES -->
 <section id="page-grades" class="hidden">
-  <h2 class="text-2xl font-black mb-4">📝 سجل العلامات</h2>
-  <div class="bg-white p-4 rounded-2xl mb-4 flex flex-wrap gap-2">
-    <input id="gSub" placeholder="المادة" class="border p-2 rounded-lg flex-1">
-    <input id="gName" placeholder="اسم الامتحان" class="border p-2 rounded-lg flex-1">
-    <input id="gMark" type="number" placeholder="علامتك" class="border p-2 rounded-lg w-24">
-    <input id="gTotal" type="number" value="100" class="border p-2 rounded-lg w-24">
-    <select id="gType" class="border p-2 rounded-lg"><option>شخصية</option><option>رسمية</option></select>
-    <button onclick="addGrade()" class="bg-[#171334] text-white px-5 py-2 rounded-lg font-bold">+ إضافة</button>
-  </div>
-  <div class="bg-white rounded-2xl overflow-x-auto"><table class="w-full text-sm text-center"><thead><tr class="bg-gray-100"><th class="p-3">المادة</th><th class="p-3">الامتحان</th><th class="p-3">العلامة</th><th class="p-3">النوع</th><th class="p-3">حذف</th></tr></thead><tbody id="gradesBody"></tbody></table></div>
+<h2 class="text-2xl font-black mb-4">📝 سجل العلامات</h2>
+<div class="bg-white p-4 rounded-2xl mb-4 flex flex-wrap gap-2"><input id="gSub" placeholder="المادة" class="border p-2 rounded-lg flex-1"><input id="gName" placeholder="اسم التقييم - مثلاً 1.1" class="border p-2 rounded-lg flex-1"><input id="gDate" type="date" class="border p-2 rounded-lg"><input id="gMark" type="number" placeholder="علامتك" class="border p-2 rounded-lg w-24"><input id="gTotal" type="number" value="100" class="border p-2 rounded-lg w-24"><input id="gNote" placeholder="ملاحظاتك" class="border p-2 rounded-lg flex-1"><select id="gType" class="border p-2 rounded-lg"><option>شخصية - سجلها الطالب</option><option>رسمية - من المعلم</option></select><button onclick="addGrade()" class="bg-[#0a2a6b] text-white px-5 py-2 rounded-lg font-bold">+ إضافة</button></div>
+<div class="bg-white rounded-2xl overflow-x-auto"><table class="w-full text-sm text-center"><thead><tr class="bg-gray-100"><th class="p-3">المادة</th><th>التقييم</th><th>التاريخ</th><th>العلامة</th><th>ملاحظات</th><th>النوع</th><th>حذف</th></tr></thead><tbody id="gradesBody"></tbody></table></div>
 </section>
 
-<!-- PERFORMANCE -->
 <section id="page-performance" class="hidden">
-  <h2 class="text-2xl font-black mb-4">📊 التحصيل الأكاديمي</h2>
-  <div id="perfList" class="space-y-4"></div>
-  <div class="bg-white p-5 rounded-2xl mt-4"><h3 class="font-bold">تقرير شامل</h3><p id="perfReport" class="text-gray-600 mt-2"></p></div>
+<h2 class="text-2xl font-black mb-4">📊 التحصيل</h2>
+<div id="perfList" class="space-y-4"></div>
+<div class="bg-white p-5 rounded-2xl mt-4"><p id="perfReport" class="text-gray-600"></p></div>
 </section>
-
 </main>
-
 <script>
-const subjects=[
- {name:"استكشاف الأعمال",teacher:"أ. أحمد",progress:65},
- {name:"التسويق",teacher:"أ. سارة",progress:40},
- {name:"التمويل",teacher:"أ. محمد",progress:80},
- {name:"الموارد البشرية",teacher:"أ. ليان",progress:25},
+let tasksData=[
+{title:"تمرين تقييمي 1.1: تقرير مقارنة مؤسستي أعمال",crit:"المعايير: A.P1, A.P2, A.M1, B.P3, B.M2, AB.D1",desc:"السياق: قُدّمت إليك فرصة لبدء مشروعك الخاص، وتريد مقارنة شركتين. المطلوب: تحديد السمات والغايات والأهداف لكل شركة، تحديد أصحاب المصلحة وتأثيرهم، تحليل كيفية تمكن الهيكل التنظيمي من تحقيق الأهداف، وتقييم أسباب نجاح كل شركة."},
+{title:"تمرين تقييمي 1.2: تقرير تحليل بيئة الأعمال والسوق",crit:"المعايير: C.P4, C.P5, C.M3",desc:"المطلوب: إجراء تحليل شامل للبيئة باستخدام SWOT و PESTLE، هيكل السوق، العرض والطلب، وتقييم كيفية تأثير العوامل على الشركة."},
+{title:"تمرين تقييمي 1.3: عرض تقييمي حول الابتكار والتطوير",crit:"المعايير: C.P4, C.M3, C.D2",desc:"المطلوب: إظهار دور الابتكار في استمرارية الشركة، تقييم نجاح حالات الابتكار، وتوضيح كيف استخدمت الشركة الابتكار لمراجعة تقلبات السوق."}
 ];
-const books=[
- {name:"التربية الإسلامية",color:"bg-emerald-100",emoji:"🕌"},
- {name:"اللغة العربية",color:"bg-amber-100",emoji:"📖"},
- {name:"اللغة الإنجليزية",color:"bg-blue-100",emoji:"🔤"},
- {name:"تاريخ الأردن",color:"bg-red-100",emoji:"🇯🇴"},
-];
-const teachers=[
- {name:"أ. أحمد",sub:"استكشاف الأعمال",grades:"11 - 12",units:"Unit 1, Unit 2"},
- {name:"أ. سارة",sub:"اللغة الإنجليزية / التسويق",grades:"11",units:"Unit 3"},
- {name:"أ. محمد",sub:"التمويل",grades:"11",units:"Unit 4"},
- {name:"أ. ليان",sub:"الموارد البشرية",grades:"11 - 12",units:"Unit 5"},
-];
-const btecData={
- "استكشاف الأعمال":{teacher:"أ. أحمد",units:[{u:"Unit 1: استكشاف الأعمال",criteria:[{c:"P1 - وصف أنواع الأعمال",task:"نشاط: قارن بين شركتين"},{c:"M1 - تحليل بيئة الأعمال",task:"نشاط: تحليل SWOT"},{c:"D1 - تقييم تأثير العوامل",task:"نشاط: تقرير تقييمي"}]}]},
- "التسويق":{teacher:"أ. سارة",units:[{u:"Unit 2: التسويق",criteria:[{c:"P2 - شرح المزيج التسويقي",task:"نشاط: 4Ps لمنتج"},{c:"M2 - تحليل حملة",task:"نشاط: تحليل إعلان"}]}]},
- "التمويل":{teacher:"أ. أحمد",units:[{u:"Unit 3: التمويل",criteria:[{c:"P3 - حساب التكاليف",task:"نشاط: ميزانية مشروع"}]}]},
- "الموارد البشرية":{teacher:"أ. ليان",units:[{u:"Unit 4: الموارد البشرية",criteria:[{c:"P4 - وصف التوظيف",task:"نشاط: مقابلة وهمية"}]}]},
-};
-let currentBtec="استكشاف الأعمال";
-let tasks=JSON.parse(localStorage.getItem('edu_tasks')||'{}');
-let grades=JSON.parse(localStorage.getItem('edu_grades')||'[{"sub":"استكشاف الأعمال","name":"اختبار الوحدة 1","mark":85,"total":100,"type":"رسمية"},{"sub":"التسويق","name":"نشاط التسويق","mark":90,"total":100,"type":"شخصية"}]');
-let timetableData=JSON.parse(localStorage.getItem('edu_time')||'null')||{
- "الأحد":["استكشاف الأعمال","عربي","استراحة","إنجليزي","تمويل","رياضة"],
- "الاثنين":["تسويق","إسلامية","استراحة","أعمال","تاريخ","إنجليزي"],
- "الثلاثاء":["تمويل","أعمال","استراحة","تسويق","عربي","موارد"],
- "الأربعاء":["إنجليزي","تمويل","استراحة","إسلامية","أعمال","تسويق"],
- "الخميس":["موارد","تاريخ","استراحة","عربي","أعمال","إنجليزي"]
-};
-
-function show(page){
- document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
- document.getElementById('page-'+page).classList.remove('hidden');
- document.querySelectorAll('nav button').forEach(b=>b.classList.remove('nav-active'));
- let btn=document.getElementById('btn-'+page); if(btn) btn.classList.add('nav-active');
- localStorage.setItem('edu_page',page);
- if(page==='grades') renderGrades();
- if(page==='performance') renderPerf();
-}
-function renderSubjects(){
- document.getElementById('subjectsList').innerHTML=subjects.map(s=>`<div class="bg-white p-5 rounded-2xl"><div class="flex justify-between"><p class="font-bold">${s.name}</p><span class="text-sm text-gray-400">${s.teacher}</span></div><div class="bg-gray-100 h-2.5 rounded-full mt-3 overflow-hidden"><div class="bg-violet-600 h-full" style="width:${s.progress}%"></div></div><p class="text-sm text-gray-500 mt-2">${s.progress}% مكتمل</p></div>`).join('');
-}
-function renderBooks(){
- document.getElementById('booksList').innerHTML=books.map(b=>`<div class="bg-white p-5 rounded-2xl flex justify-between items-center"><div class="flex gap-3 items-center"><span class="text-3xl">${b.emoji}</span><div><p class="font-bold">${b.name}</p><p class="text-sm text-gray-400">الصف الحادي عشر</p></div></div><button onclick="alert('هون بتحط رابط الكتاب الرسمي من الوزارة')" class="bg-[#171334] text-white px-4 py-2 rounded-lg text-sm">📖 فتح الكتاب</button></div>`).join('');
-}
-function renderBtec(){
- document.getElementById('btecTabs').innerHTML=Object.keys(btecData).map(k=>`<button onclick="currentBtec='${k}';renderBtec()" class="px-4 py-2 rounded-full text-sm font-bold ${k===currentBtec?'bg-[#171334] text-white':'bg-white'}">${k}</button>`).join('');
- let d=btecData[currentBtec];
- let html=`<p class="font-bold text-xl">${currentBtec}</p><p class="text-gray-500 mb-4">المعلم: ${d.teacher}</p>`;
- d.units.forEach((unit,ui)=>{
-  html+=`<div class="border rounded-xl p-4 mb-3"><p class="font-bold">${unit.u}</p>`;
-  unit.criteria.forEach((cr,ci)=>{
-   let key=currentBtec+'-'+ui+'-'+ci;
-   let st=tasks[key]||'لم يبدأ';
-   let col=st==='مكتمل'?'bg-green-100 text-green-700':st==='قيد العمل'?'bg-yellow-100 text-yellow-700':'bg-gray-100';
-   html+=`<div class="flex justify-between items-center mt-3 bg-gray-50 p-3 rounded-lg"><div><p class="font-bold text-sm">${cr.c}</p><p class="text-sm text-gray-500">${cr.task}</p></div><button onclick="toggleTask('${key}')" class="${col} px-3 py-1 rounded-full text-xs font-bold">${st} - اضغط للتغيير</button></div>`;
-  });
-  html+=`</div>`;
- });
- document.getElementById('btecContent').innerHTML=html;
-}
-function toggleTask(key){
- let order=['لم يبدأ','قيد العمل','مكتمل'];
- let cur=tasks[key]||'لم يبدأ';
- tasks[key]=order[(order.indexOf(cur)+1)%3];
- localStorage.setItem('edu_tasks',JSON.stringify(tasks));
- renderBtec();
-}
-function renderTimetable(){
- document.getElementById('timeBody').innerHTML=Object.keys(timetableData).map(day=>{
-  return `<tr class="border-b"><td class="p-3 font-bold">${day}</td>`+timetableData[day].map((cell,i)=>{
-   if(cell==='استراحة') return `<td class="p-3 bg-yellow-100">☕ استراحة</td>`;
-   return `<td class="p-3 cursor-pointer hover:bg-violet-50" onclick="editCell('${day}',${i})">${cell}</td>`;
-  }).join('')+`</tr>`;
- }).join('');
-}
-function editCell(day,i){
- let v=prompt('عدّل اسم المادة:',timetableData[day][i]);
- if(v){ timetableData[day][i]=v; localStorage.setItem('edu_time',JSON.stringify(timetableData)); renderTimetable(); }
-}
-function renderTeachers(q=''){
- let list=teachers.filter(t=>!q||t.name.includes(q)||t.sub.includes(q));
- document.getElementById('teachersList').innerHTML=list.map(t=>`<div class="bg-white p-5 rounded-2xl"><p class="font-bold text-lg">${t.name}</p><p class="text-gray-500">${t.sub}</p><p class="text-sm mt-2">الصفوف: ${t.grades} | الوحدات: ${t.units}</p></div>`).join('')||'<p>لا يوجد نتائج</p>';
-}
-function renderGrades(){
- document.getElementById('gradesBody').innerHTML=grades.map((g,i)=>`<tr class="border-b"><td class="p-3">${g.sub}</td><td class="p-3">${g.name}</td><td class="p-3 font-bold">${g.mark} / ${g.total}</td><td class="p-3"><span class="px-2 py-1 rounded-full text-xs ${g.type==='رسمية'?'bg-blue-100 text-blue-700':'bg-gray-100'}">${g.type}</span></td><td class="p-3"><button onclick="grades.splice(${i},1);saveGrades()" class="text-red-500">🗑️</button></td></tr>`).join('');
- let avg=grades.length?Math.round(grades.reduce((a,g)=>a+g.mark/g.total*100,0)/grades.length):0;
- document.getElementById('avgTop').innerText=avg+'%';
-}
-function saveGrades(){ localStorage.setItem('edu_grades',JSON.stringify(grades)); renderGrades(); renderPerf(); }
-function addGrade(){
- let sub=document.getElementById('gSub').value||'مادة', name=document.getElementById('gName').value||'امتحان', mark=+document.getElementById('gMark').value||0, total=+document.getElementById('gTotal').value||100, type=document.getElementById('gType').value;
- grades.push({sub,name,mark,total,type}); saveGrades();
-}
-function renderPerf(){
- let by={};
- grades.forEach(g=>{ if(!by[g.sub]) by[g.sub]=[]; by[g.sub].push(g.mark/g.total*100); });
- let html='';
- for(let k in by){
-  let avg=Math.round(by[k].reduce((a,b)=>a+b,0)/by[k].length);
-  html+=`<div class="bg-white p-4 rounded-2xl"><div class="flex justify-between"><p class="font-bold">${k}</p><span>${avg}%</span></div><div class="bg-gray-100 h-3 rounded-full mt-2 overflow-hidden"><div class="bg-violet-600 h-full" style="width:${avg}%"></div></div></div>`;
- }
- document.getElementById('perfList').innerHTML=html||'<p>ضيف علامات عشان يطلع التحصيل</p>';
- let totalAvg=grades.length?Math.round(grades.reduce((a,g)=>a+g.mark/g.total*100,0)/grades.length):0;
- document.getElementById('perfReport').innerText=`متوسطك العام ${totalAvg}% من ${grades.length} تقييم. ${totalAvg>=85?'ممتاز، استمر! 🔥':totalAvg>=70?'جيد جداً، قربت توصل للممتاز':'ركز على المواد الضعيفة، بتقدر ترفعها'}`;
-}
-renderSubjects(); renderBooks(); renderBtec(); renderTimetable(); renderTeachers(); renderGrades(); renderPerf();
-document.getElementById('role').value=localStorage.getItem('edu_role')||'طالب';
-show(localStorage.getItem('edu_page')||'dashboard');
+let tasksState=JSON.parse(localStorage.getItem('edu_tasks')||'{}');
+let grades=JSON.parse(localStorage.getItem('edu_grades')||'[]');
+function show(p){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById('page-'+p).classList.remove('hidden');localStorage.setItem('edu_page',p);if(p==='grades')renderGrades();if(p==='performance')renderPerf();}
+function renderTasks(){document.getElementById('btecTasks').innerHTML=tasksData.map((t,i)=>{let st=tasksState[i]||'لم يبدأ';let col=st==='مكتمل'?'bg-green-100 text-green-700':st==='قيد العمل'?'bg-yellow-100 text-yellow-700':'bg-gray-100';return `<div class="border rounded-xl p-4"><div class="flex justify-between gap-3"><div><p class="font-bold">${t.title}</p><p class="text-xs text-blue-600 font-bold">${t.crit}</p><p class="text-sm text-gray-600 mt-1">${t.desc}</p></div><button onclick="let o=['لم يبدأ','قيد العمل','مكتمل'];tasksState[${i}]=o[(o.indexOf(tasksState[${i}]||'لم يبدأ')+1)%3];localStorage.setItem('edu_tasks',JSON.stringify(tasksState));renderTasks()" class="${col} px-3 py-1 rounded-full text-xs font-bold shrink-0 h-fit">${st}</button></div></div>`}).join('');}
+function renderGrades(){document.getElementById('gradesBody').innerHTML=grades.map((g,i)=>`<tr class="border-b"><td class="p-3">${g.sub}</td><td class="p-3">${g.name}</td><td class="p-3">${g.date||'-'}</td><td class="p-3 font-bold">${g.mark} / ${g.total}</td><td class="p-3">${g.note||''}</td><td class="p-3">${g.type}</td><td class="p-3"><button onclick="grades.splice(${i},1);saveGrades()" class="text-red-500">🗑️</button></td></tr>`).join('');let avg=grades.length?Math.round(grades.reduce((a,g)=>a+g.mark/g.total*100,0)/grades.length):0;document.getElementById('avgTop').innerText=grades.length?avg+'%':'--';}
+function saveGrades(){localStorage.setItem('edu_grades',JSON.stringify(grades));renderGrades();renderPerf();}
+function addGrade(){grades.push({sub:document.getElementById('gSub').value||'استكشاف الأعمال',name:document.getElementById('gName').value||'تقييم',date:document.getElementById('gDate').value,mark:+document.getElementById('gMark').value||0,total:+document.getElementById('gTotal').value||100,note:document.getElementById('gNote').value,type:document.getElementById('gType').value});saveGrades();}
+function renderPerf(){let by={};grades.forEach(g=>{if(!by[g.sub])by[g.sub]=[];by[g.sub].push(g.mark/g.total*100);});let h='';for(let k in by){let avg=Math.round(by[k].reduce((a,b)=>a+b,0)/by[k].length);h+=`<div class="bg-white p-4 rounded-2xl"><div class="flex justify-between"><p class="font-bold">${k}</p><span>${avg}%</span></div><div class="bg-gray-100 h-3 rounded-full mt-2 overflow-hidden"><div class="bg-violet-600 h-full" style="width:${avg}%"></div></div></div>`;}document.getElementById('perfList').innerHTML=h||'<p>ضيف علاماتك عشان يطلع التحصيل.</p>';let t=grades.length?Math.round(grades.reduce((a,g)=>a+g.mark/g.total*100,0)/grades.length):0;document.getElementById('perfReport').innerText=grades.length?`متوسطك ${t}% من ${grades.length} تقييم.`:'لسا ما في علامات.';}
+renderTasks();renderGrades();renderPerf();show(localStorage.getItem('edu_page')||'dashboard');
 </script>
 </body>
-    </html>
+                                                                                 </html>
