@@ -3,8 +3,11 @@ import type { FormEvent, ReactNode } from 'react';
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  reload,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signOut,
 } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import { auth } from './firebase';
@@ -22,6 +25,7 @@ const friendlyError = (code: string) => {
     'auth/too-many-requests': 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.',
     'auth/network-request-failed': 'تعذر الاتصال بالإنترنت. تحقق من الاتصال وحاول مجدداً.',
     'auth/operation-not-allowed': 'تسجيل البريد وكلمة المرور غير مفعّل في Firebase Authentication.',
+    'auth/unauthorized-continue-uri': 'تعذر إرسال رسالة التحقق بسبب إعداد رابط المتابعة في Firebase.',
   };
   return messages[code] || 'تعذّر إتمام العملية. تحقق من البيانات وحاول مجدداً.';
 };
@@ -45,11 +49,49 @@ export default function AuthGate({ children }: Props) {
     setNotice('');
     setBusy(true);
     try {
-      if (mode === 'signup') await createUserWithEmailAndPassword(auth, email.trim(), password);
-      else await signInWithEmailAndPassword(auth, email.trim(), password);
+      if (mode === 'signup') {
+        const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        await sendEmailVerification(credential.user);
+        setNotice('أنشأنا حسابك وأرسلنا رابط إثبات الملكية إلى بريدك الإلكتروني. افتح الرسالة ثم اضغط رابط التحقق.');
+      } else {
+        await signInWithEmailAndPassword(auth, email.trim(), password);
+      }
     } catch (error) {
       const code = (error as { code?: string }).code || '';
       setNotice(friendlyError(code));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resendVerification() {
+    if (!user) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      await sendEmailVerification(user);
+      setNotice('أعدنا إرسال رابط إثبات الملكية. افحص البريد الوارد ومجلد الرسائل غير المرغوب فيها.');
+    } catch (error) {
+      setNotice(friendlyError((error as { code?: string }).code || ''));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function refreshVerification() {
+    if (!user) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      await reload(user);
+      await user.getIdToken(true);
+      const refreshedUser = auth.currentUser;
+      setUser(refreshedUser);
+      setNotice(refreshedUser?.emailVerified
+        ? 'تم إثبات ملكية بريدك الإلكتروني. يمكنك الآن الدخول إلى المنصة.'
+        : 'لم يتم رصد إثبات البريد بعد. افتح رسالة التحقق أولاً ثم حاول مجدداً.');
+    } catch (error) {
+      setNotice(friendlyError((error as { code?: string }).code || ''));
     } finally {
       setBusy(false);
     }
@@ -73,7 +115,34 @@ export default function AuthGate({ children }: Props) {
   }
 
   if (checking) return <div className="auth-loading" dir="rtl">جارٍ التحقق من تسجيل الدخول…</div>;
-  if (user) return <>{children(user)}</>;
+  if (user?.emailVerified) return <>{children(user)}</>;
+
+  if (user && !user.emailVerified) {
+    return (
+      <main className="auth-screen" dir="rtl">
+        <section className="auth-card">
+          <div className="auth-brand"><span>E.</span><div><b>EduTrack</b><small>منصة التعليم المتكاملة</small></div></div>
+          <div className="auth-heading">
+            <span className="section-kicker">خطوة أمان مطلوبة</span>
+            <h1>أثبت ملكية بريدك الإلكتروني</h1>
+            <p>لن تتمكن من استخدام المنصة أو الوصول إلى بياناتك الدراسية قبل تأكيد ملكية البريد المرتبط بحسابك.</p>
+          </div>
+          <p className="auth-notice" role="status">الحساب: {user.email || 'بريد إلكتروني غير معروف'}</p>
+          {notice && <p className="auth-notice" role="status">{notice}</p>}
+          <button className="primary-btn auth-submit" type="button" onClick={resendVerification} disabled={busy}>
+            {busy ? 'يرجى الانتظار…' : 'إعادة إرسال رابط التحقق'}
+          </button>
+          <button className="auth-text-btn" type="button" onClick={refreshVerification} disabled={busy}>
+            تحققت من البريد — تحديث الحالة
+          </button>
+          <div className="auth-switch">
+            <button type="button" onClick={() => signOut(auth)} disabled={busy}>تسجيل الخروج</button>
+          </div>
+          <p className="auth-privacy">افحص البريد الوارد ومجلد الرسائل غير المرغوب فيها.</p>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="auth-screen" dir="rtl">
