@@ -57,7 +57,8 @@ table{width:100%;border-collapse:collapse;background:#fff;font-size:13.5px} th{b
 <button id="nav-dashboard" class="active" onclick="openPage('dashboard')">لوحة التحكم</button>
 <button id="nav-library" onclick="openPage('library')">الكتب المدرسية</button>
 <button id="nav-btec" onclick="openPage('btec')">استكشاف الأعمال</button>
-<button id="nav-timetable" onclick="openPage('timetable')">الجدول المدرسي</button><button id="nav-teachers" onclick="openPage('teachers')">دليل المعلمين</button>
+<button id="nav-timetable" onclick="openPage('timetable')">الجدول المدرسي</button>
+<button id="nav-teachers" onclick="openPage('teachers')">دليل المعلمين</button>
 <button id="nav-grades" onclick="openPage('grades')">سجل العلامات</button>
 <button id="nav-performance" onclick="openPage('performance')">التحصيل الأكاديمي</button>
 </nav>
@@ -116,7 +117,8 @@ table{width:100%;border-collapse:collapse;background:#fff;font-size:13.5px} th{b
 </div>
 
 <div id="page-teachers" style="display:none">
-<button class="btn btn-light back" onclick="openPage('dashboard')">رجوع إلى لوحة التحكم</button><h2>دليل المعلمين - الصف الحادي عشر - الإدارة</h2><p class="desc">معلمو الصف الحادي عشر - الإدارة.</p>
+<button class="btn btn-light back" onclick="openPage('dashboard')">رجوع إلى لوحة التحكم</button>
+<h2>دليل المعلمين - الصف الحادي عشر - الإدارة</h2><p class="desc">معلمو الصف الحادي عشر - الإدارة.</p>
 <div class="grid g2">
 <div class="card"><h3>الأستاذ يزيد البلاونة</h3><p>المادة: استكشاف الأعمال<br>الوحدة: الوحدة الأولى - Exploring Business</p></div>
 <div class="card"><h3>الأستاذ وليد</h3><p>المادة: التربية الإسلامية</p></div>
@@ -175,7 +177,8 @@ var tasks=[
 var taskState={}; try{taskState=JSON.parse(localStorage.getItem('edu_tasks')||'{}')}catch(e){taskState={}}
 function renderTasks(){
   var box=document.getElementById('btecTasks'); if(!box) return; var h='';
-  for(var i=0;i<tasks.length;i++){    var st=taskState[i]||'لم يبدأ'; var cls=st==='مكتمل'?'pill':st==='قيد العمل'?'pill pill2':'pill pill3';
+  for(var i=0;i<tasks.length;i++){
+    var st=taskState[i]||'لم يبدأ'; var cls=st==='مكتمل'?'pill':st==='قيد العمل'?'pill pill2':'pill pill3';
     h+='<div class="card" style="margin-top:10px"><h3>'+tasks[i].title+'</h3><p><b>'+tasks[i].crit+'</b></p><p style="margin-top:6px">'+tasks[i].desc+'</p><div style="margin-top:10px"><span class="'+cls+'">'+st+'</span> <button class="btn btn-light" onclick="toggleTask('+i+')">تغيير الحالة</button></div></div>';
   } box.innerHTML=h;
 }
