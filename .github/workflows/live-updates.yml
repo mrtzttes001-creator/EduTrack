@@ -56,8 +56,9 @@ jobs:
           CAPGO_TOKEN: ${{ secrets.CAPGO_TOKEN }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
-          npx @capgo/cli@latest bundle upload \
-            --apikey "$CAPGO_TOKEN" \
+          npx @capgo/cli@latest bundle upload com.mohammedaziz.edutrack \
+            --path ./dist \
+            -a "$CAPGO_TOKEN" \
             --channel production \
             --auto-bump \
             --fail-on-incompatible \
