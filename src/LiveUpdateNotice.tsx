@@ -1,13 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { App as NativeApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import {
-  CapacitorUpdater,
-  type LatestVersion,
-} from '@capgo/capacitor-updater';
+import { CapacitorUpdater } from '@capgo/capacitor-updater';
+
+const UPDATE_MANIFEST_URL =
+  'https://mrtzttes001-creator.github.io/EduTrack/updates/latest.json';
+const CURRENT_BUILD_VERSION = import.meta.env.VITE_BUILD_VERSION || 'unknown';
+
+type LiveUpdate = {
+  version: string;
+  url: string;
+  comment?: string;
+  requiresNative?: boolean;
+};
 
 type NoticeState = {
-  update: LatestVersion;
+  update: LiveUpdate;
   error?: string;
 };
 
@@ -27,18 +35,40 @@ export default function LiveUpdateNotice() {
       checkingRef.current = true;
 
       try {
-        const latest = await CapacitorUpdater.getLatest();
+        const response = await fetch(UPDATE_MANIFEST_URL, {
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const latest = (await response.json()) as LiveUpdate;
+        if (
+          !latest.version ||
+          !latest.url ||
+          !/^https:\/\//i.test(latest.url)
+        ) {
+          throw new Error('ملف التحديث غير صالح.');
+        }
+
+        const bundleUrl = new URL(latest.url);
+        if (
+          bundleUrl.hostname !== 'mrtzttes001-creator.github.io' ||
+          !bundleUrl.pathname.startsWith('/EduTrack/updates/')
+        ) {
+          throw new Error('مصدر التحديث غير موثوق.');
+        }
+
         if (!active) return;
 
-        if (latest.kind === 'up_to_date' || !latest.url) {
+        if (latest.version === CURRENT_BUILD_VERSION) {
           setNotice(null);
           return;
         }
 
         setNotice({ update: latest });
       } catch (error) {
-        // A failed check must not interrupt normal use of the app.
-        console.warn('[EduTrack] Live update check failed:', error);
+        // Update checks are optional; never block app startup or sign-in.
+        console.warn('[EduTrack] GitHub update check failed:', error);
       } finally {
         checkingRef.current = false;
       }
@@ -49,11 +79,8 @@ export default function LiveUpdateNotice() {
     void NativeApp.addListener('appStateChange', ({ isActive }) => {
       if (isActive) void checkForUpdate();
     }).then(handle => {
-      if (active) {
-        listener = handle;
-      } else {
-        void handle.remove();
-      }
+      if (active) listener = handle;
+      else void handle.remove();
     }).catch(error => {
       console.warn('[EduTrack] Could not attach app resume listener:', error);
     });
@@ -65,23 +92,16 @@ export default function LiveUpdateNotice() {
   }, []);
 
   const applyUpdate = async () => {
-    if (!notice?.update.url || notice.update.breaking || downloading) return;
+    if (!notice || notice.update.requiresNative || downloading) return;
 
     setDownloading(true);
-    setNotice(current => current ? { update: current.update } : current);
-
     try {
-      const update = notice.update;
       const bundle = await CapacitorUpdater.download({
-        url: update.url as string,
-        version: update.version,
-        ...(update.checksum ? { checksum: update.checksum } : {}),
-        ...(update.sessionKey ? { sessionKey: update.sessionKey } : {}),
-        ...(update.manifest ? { manifest: update.manifest } : {}),
+        url: notice.update.url,
+        version: notice.update.version,
       });
 
-      // set() switches to the verified bundle and reloads the app.
-      // Do not add code after this operation; the JavaScript context is replaced.
+      // Switch to the downloaded, locally stored web bundle.
       void CapacitorUpdater.set({ id: bundle.id });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'تعذر تنزيل التحديث.';
@@ -93,7 +113,7 @@ export default function LiveUpdateNotice() {
   if (!notice) return null;
 
   const { update, error } = notice;
-  const needsNativeRelease = Boolean(update.breaking);
+  const requiresNative = Boolean(update.requiresNative);
 
   return (
     <div className="edu-update-backdrop" role="presentation">
@@ -107,23 +127,23 @@ export default function LiveUpdateNotice() {
         <div className="edu-update-mark" aria-hidden="true">↻</div>
         <p className="edu-update-eyebrow">EDUTRACK · التحديثات</p>
         <h2 id="edu-update-title">
-          {needsNativeRelease ? 'يتطلب هذا التحديث إصدار تطبيق جديداً' : 'تحديث جديد متاح'}
+          {requiresNative ? 'يتطلب هذا التحديث إصدار تطبيق جديداً' : 'تحديث جديد متاح'}
         </h2>
         <p className="edu-update-description">
-          {update.comment || update.message || (
-            needsNativeRelease
-              ? 'يتضمن هذا التغيير تعديلات لا يمكن تطبيقها كتحديث مباشر.'
-              : 'يتوفر إصدار أحدث من المنصة. يمكنك تنزيله وتطبيقه الآن دون إعادة تثبيت التطبيق.'
+          {update.comment || (
+            requiresNative
+              ? 'يتضمن هذا التغيير تعديلات على مكونات Android الأصلية.'
+              : 'يتوفر تحديث جديد للمنصة. يمكنك تنزيله وتطبيقه دون إعادة تثبيت التطبيق.'
           )}
         </p>
         <div className="edu-update-version">
           <span>الإصدار المتاح</span>
-          <strong>{update.version}</strong>
+          <strong>{update.version.slice(0, 12)}</strong>
         </div>
 
         {error && <p className="edu-update-error" role="alert">{error}</p>}
 
-        {needsNativeRelease ? (
+        {requiresNative ? (
           <div className="edu-update-actions">
             <button className="edu-update-secondary" onClick={() => setNotice(null)}>
               إغلاق
@@ -136,7 +156,7 @@ export default function LiveUpdateNotice() {
               onClick={() => void applyUpdate()}
               disabled={downloading}
             >
-              {downloading ? 'جارٍ تنزيل التحديث والتحقق منه…' : 'تنزيل التحديث وتطبيقه'}
+              {downloading ? 'جارٍ تنزيل التحديث…' : 'تنزيل التحديث وتطبيقه'}
             </button>
             <button
               className="edu-update-secondary"
