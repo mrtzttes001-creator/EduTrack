@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -8,7 +9,7 @@ import {
 } from 'firebase/auth';
 import { auth } from './firebase';
 
-type Props = { children: (user: User) => React.ReactNode };
+type Props = { children: (user: User) => ReactNode };
 
 const friendlyError = (code: string) => {
   const messages: Record<string, string> = {
