@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { App as NativeApp } from '@capacitor/app';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 
 const UPDATE_MANIFEST_URL =
@@ -19,6 +19,36 @@ type NoticeState = {
   error?: string;
 };
 
+async function readLatestManifest(): Promise<LiveUpdate> {
+  // Use Android's native HTTP client in the installed app. This avoids
+  // WebView CORS/origin restrictions when requesting GitHub Pages from
+  // Capacitor's local app origin.
+  if (Capacitor.isNativePlatform()) {
+    const response = await CapacitorHttp.get({
+      url: UPDATE_MANIFEST_URL,
+      params: { _check: String(Date.now()) },
+      headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
+      connectTimeout: 15000,
+      readTimeout: 15000,
+      responseType: 'json',
+    });
+
+    if (response.status < 200 || response.status >= 300) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const data = response.data;
+    return (typeof data === 'string' ? JSON.parse(data) : data) as LiveUpdate;
+  }
+
+  const response = await fetch(`${UPDATE_MANIFEST_URL}?_check=${Date.now()}`, {
+    cache: 'no-store',
+    headers: { Accept: 'application/json' },
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return (await response.json()) as LiveUpdate;
+}
+
 export default function LiveUpdateNotice() {
   const [notice, setNotice] = useState<NoticeState | null>(null);
   const [downloading, setDownloading] = useState(false);
@@ -29,22 +59,19 @@ export default function LiveUpdateNotice() {
 
     let active = true;
     let listener: { remove: () => Promise<void> } | undefined;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
     const checkForUpdate = async () => {
-      if (checkingRef.current) return;
+      if (!active || checkingRef.current) return;
       checkingRef.current = true;
 
       try {
-        const response = await fetch(UPDATE_MANIFEST_URL, {
-          cache: 'no-store',
-          headers: { Accept: 'application/json' },
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-        const latest = (await response.json()) as LiveUpdate;
+        const latest = await readLatestManifest();
         if (
+          !latest ||
+          typeof latest.version !== 'string' ||
           !latest.version ||
-          !latest.url ||
+          typeof latest.url !== 'string' ||
           !/^https:\/\//i.test(latest.url)
         ) {
           throw new Error('ملف التحديث غير صالح.');
@@ -53,7 +80,8 @@ export default function LiveUpdateNotice() {
         const bundleUrl = new URL(latest.url);
         if (
           bundleUrl.hostname !== 'mrtzttes001-creator.github.io' ||
-          !bundleUrl.pathname.startsWith('/EduTrack/updates/')
+          !bundleUrl.pathname.startsWith('/EduTrack/updates/bundle-') ||
+          !bundleUrl.pathname.endsWith('.zip')
         ) {
           throw new Error('مصدر التحديث غير موثوق.');
         }
@@ -67,8 +95,15 @@ export default function LiveUpdateNotice() {
 
         setNotice({ update: latest });
       } catch (error) {
-        // Update checks are optional; never block app startup or sign-in.
         console.warn('[EduTrack] GitHub update check failed:', error);
+        // Retry shortly after startup; a temporary network delay must not
+        // permanently suppress the update prompt for this app session.
+        if (active && !retryTimer) {
+          retryTimer = setTimeout(() => {
+            retryTimer = undefined;
+            void checkForUpdate();
+          }, 4000);
+        }
       } finally {
         checkingRef.current = false;
       }
@@ -85,8 +120,18 @@ export default function LiveUpdateNotice() {
       console.warn('[EduTrack] Could not attach app resume listener:', error);
     });
 
+    const handleOnline = () => void checkForUpdate();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') void checkForUpdate();
+    };
+    window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibility);
+
     return () => {
       active = false;
+      if (retryTimer) clearTimeout(retryTimer);
+      window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibility);
       if (listener) void listener.remove();
     };
   }, []);
@@ -101,8 +146,7 @@ export default function LiveUpdateNotice() {
         version: notice.update.version,
       });
 
-      // Switch to the downloaded, locally stored web bundle.
-      void CapacitorUpdater.set({ id: bundle.id });
+      await CapacitorUpdater.set({ id: bundle.id });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'تعذر تنزيل التحديث.';
       setNotice(current => current ? { update: current.update, error: message } : current);
