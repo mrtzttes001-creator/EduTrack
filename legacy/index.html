@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduTrack | الصف الحادي عشر - الإدارة</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*{box-sizing:border-box} 
+body{margin:0;font-family:'Segoe UI',Tahoma,sans-serif;background:linear-gradient(180deg,#F7F4EB 0%,#EEF0E8 100%);color:#1A2332;overflow-x:hidden}
+header{background:linear-gradient(135deg,#0F2A4D 0%,#123F6B 60%,#0E7A5A 100%);color:#fff;padding:20px 16px 0;position:sticky;top:0;z-index:20;box-shadow:0 8px 30px rgba(15,42,77,.35)}
+.top{max-width:1100px;margin:0 auto} .logo{font-size:28px;font-weight:900} .logo b{color:#C9A227} .sub{font-size:13px;opacity:.85;margin-top:4px}
+nav{max-width:1100px;margin:16px auto 0;display:flex;gap:8px;overflow-x:auto;padding-bottom:14px;scrollbar-width:none}
+nav button{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;padding:10px 18px;border-radius:999px;cursor:pointer;font-weight:800;font-family:inherit;white-space:nowrap;transition:.25s}
+nav button.active{background:#C9A227;color:#0F2A4D;border-color:#C9A227}
+main{max-width:1100px;margin:0 auto;padding:18px 14px 50px}
+.hero{position:relative;background:#fff;border-radius:24px;padding:0;border:1px solid #E8DCC0;overflow:hidden;box-shadow:0 15px 35px rgba(0,0,0,.08)}
+.hero-content{position:relative;z-index:2;padding:26px;background:linear-gradient(90deg,rgba(255,255,255,.96) 0%,rgba(255,255,255,.85) 55%,rgba(255,255,255,.35) 100%)}
+.hero h1{margin:0;color:#0F2A4D;font-size:29px} .hero p{line-height:1.8;color:#4A5568}
+#three-bg{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.grid{display:grid;gap:14px} .g3{grid-template-columns:repeat(3,1fr)} .g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:750px){.g3,.g2{grid-template-columns:1fr}.hero-content{padding:20px}.logo{font-size:22px}}
+.card{background:rgba(255,255,255,.95);border:1px solid #E8DCC0;border-radius:20px;padding:18px;box-shadow:0 8px 20px rgba(0,0,0,.05);transition:.25s}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(15,42,77,.12);border-color:#C9A227}
+.card h3{margin:0 0 8px;color:#0F2A4D} .card p{margin:0;line-height:1.8;color:#5A6577;font-size:14px}
+.big{font-size:28px;font-weight:900;color:#0F2A4D} .label{font-size:12px;font-weight:800;color:#7A8699}
+.btn{background:linear-gradient(135deg,#0F2A4D,#1A4A7A);color:#fff;border:0;padding:11px 20px;border-radius:999px;cursor:pointer;font-weight:800;font-family:inherit;box-shadow:0 4px 12px rgba(15,42,77,.25);transition:.2s}
+.btn-gold{background:linear-gradient(135deg,#C9A227,#E6C94A);color:#0F2A4D} .btn-light{background:#fff;color:#0F2A4D;border:1px solid #D9D0B0;box-shadow:none}
+.back{margin-bottom:14px} h2{color:#0F2A4D} .desc{color:#5A6577;line-height:1.8;margin-top:0}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:13.5px} th{background:#0F2A4D;color:#fff;padding:12px;text-align:right} td{padding:12px;border-bottom:1px solid #EEE8D6;line-height:1.7;vertical-align:top}
+.wrap{overflow-x:auto;border:1px solid #E8DCC0;border-radius:16px;background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.05)}
+.pill{display:inline-block;background:#EAF4EF;color:#0E7A5A;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800}
+.pill2{background:#FFF6D6;color:#7A5A00} .pill3{background:#EEF0F3;color:#5A6577}
+.t{font-weight:800;color:#0F2A4D}
+.form{background:#fff;border:1px solid #E8DCC0;border-radius:16px;padding:14px;display:flex;flex-wrap:wrap;gap:8px;box-shadow:0 8px 20px rgba(0,0,0,.05)}
+.form input,.form select{padding:11px;border:1px solid #D9D0B0;border-radius:12px;font-family:inherit;flex:1;min-width:140px;background:#FFFDF6}
+.form input:focus{outline:2px solid #C9A227}
+.pattern{height:8px;border-radius:999px;background:repeating-linear-gradient(45deg,#C9A227 0 14px,#0E7A5A 14px 28px,#0F2A4D 28px 42px)}
+.bar{height:10px;background:#EEE8D6;border-radius:999px;overflow:hidden} .bar i{display:block;height:100%;background:linear-gradient(90deg,#0E7A5A,#C9A227)}
+.badge3d{display:inline-block;background:linear-gradient(135deg,#0E7A5A,#C9A227);color:#fff;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:800;margin-top:10px}
+/* عارض الكتب - متجاوب مع الهاتف */
+.book-viewer{display:none;margin-top:14px;background:#fff;border:1px solid #E8DCC0;border-radius:16px;padding:12px}
+.book-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.book-frame{width:100%;height:75vh;min-height:500px;border:1px solid #D9D0B0;border-radius:12px;margin-top:12px;background:#f1f1f1}
+@media(max-width:750px){
+  .book-viewer{padding:10px;margin-left:-8px;margin-right:-8px;border-radius:12px}
+  .book-frame{height:78vh;min-height:520px;border-radius:8px}
+  .book-top .btn{flex:1;text-align:center;padding:12px 10px;font-size:14px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<div class="top"><div class="logo">EduTrack <b>|</b> منصة التعليم المتكاملة</div><div class="sub">الصف الحادي عشر - الإدارة | مسار الأعمال BTEC</div></div>
+<nav>
+<button id="nav-dashboard" class="active" onclick="openPage('dashboard')">لوحة التحكم</button>
+<button id="nav-library" onclick="openPage('library')">الكتب المدرسية</button>
+<button id="nav-btec" onclick="openPage('btec')">استكشاف الأعمال</button>
+<button id="nav-timetable" onclick="openPage('timetable')">الجدول المدرسي</button><button id="nav-teachers" onclick="openPage('teachers')">دليل المعلمين</button>
+<button id="nav-grades" onclick="openPage('grades')">سجل العلامات</button>
+<button id="nav-performance" onclick="openPage('performance')">التحصيل الأكاديمي</button>
+</nav>
+</header>
+
+<main>
+<div id="page-dashboard">
+<div class="hero"><div id="three-bg"></div><div class="hero-content"><div class="pattern" style="max-width:220px"></div><h1 style="margin-top:14px">لوحة التحكم الرئيسية</h1><p id="todayLine"></p><p>منصة متكاملة لإدارة العملية التعليمية للصف الحادي عشر - مسار الإدارة - BTEC.</p><span class="badge3d">رسوم ثلاثية الأبعاد - JavaScript + Three.js - CSS3</span></div></div>
+<div class="grid g3" style="margin-top:14px">
+<div class="card"><div class="label">الوحدة الحالية - BTEC</div><h3>الوحدة الأولى: استكشاف الأعمال</h3><p>المعلم: <span class="t">الأستاذ يزيد البلاونة</span><br>التقييم: داخلي | التمارين: 3 تمارين تقييمية</p><button class="btn" style="margin-top:12px" onclick="openPage('btec')">فتح صفحة الوحدة</button></div>
+<div class="card"><div class="label">الجدول المدرسي</div><h3>الجدول الأسبوعي</h3><p>1. اللغة العربية - الأستاذ محمد الشطي<br>2. اللغة الإنجليزية - الأستاذ موسى<br>3 - 5. استكشاف الأعمال - الأستاذ يزيد البلاونة</p><button class="btn btn-light" style="margin-top:12px" onclick="openPage('timetable')">فتح الجدول الكامل</button></div>
+<div class="card"><div class="label">التحصيل الأكاديمي</div><div class="big" id="avgTop">لا توجد بيانات مسجلة</div><p>يتم احتساب المتوسط من العلامات المسجلة في سجل العلامات.</p><button class="btn btn-gold" style="margin-top:12px" onclick="openPage('grades')">فتح سجل العلامات</button></div>
+</div>
+</div>
+
+<div id="page-library" style="display:none">
+<button class="btn btn-light back" onclick="openPage('dashboard')">رجوع إلى لوحة التحكم</button>
+<h2>الكتب المدرسية - الصف الحادي عشر</h2><p class="desc">الكتب الرسمية المعتمدة للصف الحادي عشر.</p>
+<div class="grid g2">
+<div class="card"><h3>التربية الإسلامية</h3><p>الصف الحادي عشر | المعلم: الأستاذ وليد</p><button class="btn" style="margin-top:10px" onclick="openBookLink('islamic11.pdf','التربية الإسلامية')">قراءة داخل المنصة</button></div>
+<div class="card"><h3>اللغة العربية</h3><p>الصف الحادي عشر | المعلم: الأستاذ محمد الشطي</p><button class="btn" style="margin-top:10px" onclick="openBookLink('arabic11.pdf','اللغة العربية')">قراءة داخل المنصة</button></div>
+<div class="card"><h3>اللغة الإنجليزية</h3><p>الصف الحادي عشر | المعلم: الأستاذ موسى</p><button class="btn" style="margin-top:10px" onclick="openBookLink('english11.pdf','اللغة الإنجليزية')">قراءة داخل المنصة</button></div>
+<div class="card"><h3>تاريخ الأردن</h3><p>الصف الحادي عشر</p><button class="btn" style="margin-top:10px" onclick="openBookLink('history11.pdf','تاريخ الأردن')">قراءة داخل المنصة</button></div>
+</div>
+
+<div id="bookViewer" class="book-viewer">
+<div class="book-top"><h3 id="bookTitle" style="margin:0">قراءة الكتاب</h3><div style="display:flex;gap:8px"><a id="bookOpenNew" href="#" target="_blank"><button class="btn btn-gold" type="button">فتح بملء الشاشة</button></a><button class="btn btn-light" onclick="closeBook()">إغلاق القارئ</button></div></div>
+<object id="bookObject" data="" type="application/pdf" class="book-frame">
+<iframe id="bookFrame" src="" class="book-frame" style="border:0;margin:0"></iframe>
+</object>
+<p style="font-size:13px;color:#5A6577;margin:10px 0 0">اذا لم يظهر الكتاب على هاتفك، اضغط على زر فتح بملء الشاشة، وسيفتح بعارض الهاتف نفسه.</p>
+</div>
+</div>
+
+<div id="page-btec" style="display:none">
+<button class="btn btn-light back" onclick="openPage('dashboard')">رجوع إلى لوحة التحكم</button>
+<h2>الوحدة الأولى: استكشاف الأعمال - Exploring Business</h2><p class="desc">المعلم: الأستاذ يزيد البلاونة | التقييم: داخلي</p>
+<div class="wrap"><table><thead><tr><th style="width:22%">ناتج التعلم</th><th>Pass</th><th>Merit</th><th>Distinction</th></tr></thead><tbody>
+<tr><td><b>(A) استكشاف سمات مؤسسات الأعمال</b></td><td>A.P1: شرح سمات مؤسستي أعمال<br><br>A.P2: شرح تأثير أصحاب المصلحة</td><td>A.M1: تحليل العلاقة بين الهيكل والثقافة والأهداف</td><td rowspan="2"><b>AB.D1:</b> تقييم أهمية نجاح مؤسستي أعمال، مع الرابط بين الهيكل والهدف والثقافة</td></tr>
+<tr><td><b>(B) كيفية تنظيم مؤسسات الأعمال</b></td><td>B.P3: دراسة الهياكل والوظائف</td><td>B.M2: تحليل كيف يسمح الهيكل بتحقيق الأهداف</td></tr>
+<tr><td><b>(C) بيئة عمل مؤسسات الأعمال</b></td><td>C.P4: مناقشة البيئة الداخلية والخارجية<br><br>C.P5: تحديد عوامل تؤثر على شركة</td><td>C.M3: تقييم تأثير بيئة الأعمال</td><td><b>C.D2:</b> تقييم تأثير بيئة الأعمال باستخدام تحليل الحالة التنافسية</td></tr>
+</tbody></table></div>
+<div class="card" style="margin-top:14px"><h3>التمارين التقييمية</h3><div id="btecTasks"></div></div>
+</div>
+
+<div id="page-timetable" style="display:none">
+<button class="btn btn-light back" onclick="openPage('dashboard')">رجوع إلى لوحة التحكم</button>
+<h2>الجدول الأسبوعي - الصف الحادي عشر - الإدارة</h2><p class="desc">الجدول المدرسي الأسبوعي للصف الحادي عشر - الإدارة.</p>
+<div class="wrap"><table><thead><tr><th>اليوم</th><th>الحصة 1</th><th>الحصة 2</th><th>الحصة 3</th><th>الحصة 4</th><th>الحصة 5</th></tr></thead><tbody>
+<tr><td><b>الأحد</b></td><td>اللغة العربية<br><span class="t">الأستاذ محمد الشطي</span></td><td>اللغة الإنجليزية<br><span class="t">الأستاذ موسى</span></td><td>استكشاف الأعمال<br><span class="t">الأستاذ يزيد البلاونة</span></td><td>استكشاف الأعمال<br><span class="t">الأستاذ يزيد البلاونة</span></td><td>استكشاف الأعمال<br><span class="t">الأستاذ يزيد البلاونة</span></td></tr>
+<tr><td><b>الاثنين</b></td><td>تاريخ الأردن</td><td>اللغة الإنجليزية<br><span class="t">الأستاذ موسى</span></td><td>التربية الإسلامية<br><span class="t">الأستاذ وليد</span></td><td>تمويل الأعمال<br><span class="t">الأستاذ عامر</span></td><td>تمويل الأعمال<br><span class="t">الأستاذ عامر</span></td></tr>
+<tr><td><b>الثلاثاء</b></td><td>استكشاف الأعمال<br><span class="t">الأستاذ يزيد البلاونة</span></td><td>استكشاف الأعمال<br><span class="t">الأستاذ يزيد البلاونة</span></td><td>استكشاف الأعمال<br><span class="t">الأستاذ يزيد البلاونة</span></td><td>اللغة العربية<br><span class="t">الأستاذ محمد الشطي</span></td><td>التربية الإسلامية<br><span class="t">الأستاذ وليد</span></td></tr>
+<tr><td><b>الأربعاء</b></td><td>تمويل الأعمال<br><span class="t">الأستاذ عامر</span></td><td>تمويل الأعمال<br><span class="t">الأستاذ عامر</span></td><td>اللغة العربية<br><span class="t">الأستاذ محمد الشطي</span></td><td>تاريخ الأردن</td><td>اللغة الإنجليزية<br><span class="t">الأستاذ موسى</span></td></tr>
+<tr><td><b>الخميس</b></td><td>اللغة الإنجليزية<br><span class="t">الأستاذ موسى</span></td><td>التربية الإسلامية<br><span class="t">الأستاذ وليد</span></td><td>الحاسوب<br><span class="t">الأستاذ مروان</span></td><td>الحاسوب<br><span class="t">الأستاذ مروان</span></td><td>تمويل الأعمال<br><span class="t">الأستاذ عامر</span></td></tr>
+</tbody></table></div>
+</div>
+
+<div id="page-teachers" style="display:none">
+<button class="btn btn-light back" onclick="openPage('dashboard')">رجوع إلى لوحة التحكم</button><h2>دليل المعلمين - الصف الحادي عشر - الإدارة</h2><p class="desc">معلمو الصف الحادي عشر - الإدارة.</p>
+<div class="grid g2">
+<div class="card"><h3>الأستاذ يزيد البلاونة</h3><p>المادة: استكشاف الأعمال<br>الوحدة: الوحدة الأولى - Exploring Business</p></div>
+<div class="card"><h3>الأستاذ وليد</h3><p>المادة: التربية الإسلامية</p></div>
+<div class="card"><h3>الأستاذ محمد الشطي</h3><p>المادة: اللغة العربية</p></div>
+<div class="card"><h3>الأستاذ مروان</h3><p>المادة: الحاسوب</p></div>
+<div class="card"><h3>الأستاذ موسى</h3><p>المادة: اللغة الإنجليزية</p></div>
+<div class="card"><h3>الأستاذ عامر</h3><p>المادة: تمويل الأعمال</p></div>
+</div>
+</div>
+
+<div id="page-grades" style="display:none">
+<button class="btn btn-light back" onclick="openPage('dashboard')">رجوع إلى لوحة التحكم</button>
+<h2>سجل العلامات</h2><p class="desc">سجل العلامات الخاص بالطالب.</p>
+<div class="form"><input id="gSub" placeholder="المادة"><input id="gName" placeholder="اسم التقييم - مثال: تمرين 1.1"><input id="gDate" type="date"><input id="gMark" type="number" placeholder="العلامة"><input id="gTotal" type="number" value="100"><input id="gNote" placeholder="ملاحظات"><select id="gType"><option>شخصية - سجلها الطالب</option><option>رسمية - من المعلم</option></select><button class="btn" onclick="addGrade()">إضافة العلامة</button></div>
+<div class="wrap" style="margin-top:12px"><table><thead><tr><th>المادة</th><th>التقييم</th><th>التاريخ</th><th>العلامة</th><th>من</th><th>ملاحظات</th><th>النوع</th><th>حذف</th></tr></thead><tbody id="gradesBody"></tbody></table></div>
+<div id="gradesEmpty" style="text-align:center;color:#7A8699;padding:22px">لا توجد علامات مسجلة.</div>
+</div>
+
+<div id="page-performance" style="display:none">
+<button class="btn btn-light back" onclick="openPage('dashboard')">رجوع إلى لوحة التحكم</button>
+<h2>التحصيل الأكاديمي</h2><p class="desc">تقارير التحصيل الأكاديمي للطالب.</p>
+<div class="card"><div class="label">المتوسط العام</div><div class="big" id="perfAvg">لا توجد بيانات مسجلة</div><p id="perfReport">يتم احتساب المتوسط من العلامات المسجلة في سجل العلامات.</p></div>
+<div id="perfList" style="margin-top:14px"></div>
+</div>
+</main>
+
+<script>
+var pages = ['dashboard','library','btec','timetable','teachers','grades','performance'];
+function openPage(page){
+  for(var i=0;i<pages.length;i++){
+    var el=document.getElementById('page-'+pages[i]);
+    if(el) el.style.display = (pages[i]===page ? 'block' : 'none');
+    var btn=document.getElementById('nav-'+pages[i]);
+    if(btn){ if(pages[i]===page) btn.className='active'; else btn.className=''; }
+  }
+  window.scrollTo(0,0);
+  if(page==='grades') renderGrades();
+  if(page==='performance') renderPerf();
+}
+var currentBook = '';
+function openBookLink(file, title){
+  currentBook = file;
+  document.getElementById('bookTitle').textContent = 'قراءة: ' + title;
+  document.getElementById('bookObject').data = file;
+  document.getElementById('bookFrame').src = file;
+  document.getElementById('bookOpenNew').href = file;
+  document.getElementById('bookViewer').style.display = 'block';
+  document.getElementById('bookViewer').scrollIntoView();
+}
+function closeBook(){ document.getElementById('bookViewer').style.display='none'; document.getElementById('bookFrame').src=''; document.getElementById('bookObject').data=''; }
+var tasks=[
+{title:'تمرين 1.1: تقرير مقارنة مؤسستي أعمال',crit:'A.P1, A.P2, A.M1, B.P3, B.M2, AB.D1',desc:'قارن بين شركتين: السمات والغايات والأهداف، أصحاب المصلحة وتأثيرهم، الهيكل التنظيمي، وتقييم أسباب نجاح كل شركة.'},
+{title:'تمرين 1.2: تقرير تحليل بيئة الأعمال والسوق',crit:'C.P4, C.P5, C.M3',desc:'تحليل شامل باستخدام SWOT و PESTLE، هيكل السوق، العرض والطلب، وتقييم تأثير العوامل على الشركة.'},
+{title:'تمرين 1.3: عرض تقييمي حول الابتكار والتطوير',crit:'C.P4, C.M3, C.D2',desc:'دور الابتكار في استمرارية الشركة، تقييم نجاح حالات الابتكار، وكيف استخدمت الشركة الابتكار لمراجعة تقلبات السوق.'}
+];
+var taskState={}; try{taskState=JSON.parse(localStorage.getItem('edu_tasks')||'{}')}catch(e){taskState={}}
+function renderTasks(){
+  var box=document.getElementById('btecTasks'); if(!box) return; var h='';
+  for(var i=0;i<tasks.length;i++){    var st=taskState[i]||'لم يبدأ'; var cls=st==='مكتمل'?'pill':st==='قيد العمل'?'pill pill2':'pill pill3';
+    h+='<div class="card" style="margin-top:10px"><h3>'+tasks[i].title+'</h3><p><b>'+tasks[i].crit+'</b></p><p style="margin-top:6px">'+tasks[i].desc+'</p><div style="margin-top:10px"><span class="'+cls+'">'+st+'</span> <button class="btn btn-light" onclick="toggleTask('+i+')">تغيير الحالة</button></div></div>';
+  } box.innerHTML=h;
+}
+function toggleTask(i){var o=['لم يبدأ','قيد العمل','مكتمل'];var c=taskState[i]||'لم يبدأ';taskState[i]=o[(o.indexOf(c)+1)%3];try{localStorage.setItem('edu_tasks',JSON.stringify(taskState))}catch(e){} renderTasks();}
+var grades=[]; try{grades=JSON.parse(localStorage.getItem('edu_grades')||'[]')}catch(e){grades=[]}
+function renderGrades(){
+  var body=document.getElementById('gradesBody'); if(!body) return;
+  if(!grades.length){body.innerHTML='';document.getElementById('gradesEmpty').style.display='block';document.getElementById('avgTop').textContent='لا توجد بيانات مسجلة';return;}
+  document.getElementById('gradesEmpty').style.display='none'; var h='';
+  for(var i=0;i<grades.length;i++){var g=grades[i];h+='<tr><td>'+g.sub+'</td><td>'+g.name+'</td><td>'+(g.date||'-')+'</td><td><b>'+g.mark+' / '+g.total+'</b></td><td>'+g.total+'</td><td>'+(g.note||'')+'</td><td>'+g.type+'</td><td><button class="btn btn-light" onclick="delGrade('+i+')">حذف</button></td></tr>';}
+  body.innerHTML=h;
+  var avg=Math.round(grades.reduce(function(a,g){return a+g.mark/g.total*100},0)/grades.length);
+  document.getElementById('avgTop').textContent=avg+'%';
+}
+function delGrade(i){grades.splice(i,1);saveGrades();}
+function saveGrades(){try{localStorage.setItem('edu_grades',JSON.stringify(grades))}catch(e){} renderGrades(); renderPerf();}
+function addGrade(){
+  var sub=document.getElementById('gSub').value.trim(); var name=document.getElementById('gName').value.trim(); var mark=document.getElementById('gMark').value;
+  if(!sub||!name||mark===''){alert('يرجى تعبئة المادة واسم التقييم والعلامة');return;}
+  grades.push({sub:sub,name:name,date:document.getElementById('gDate').value,mark:Number(mark),total:Number(document.getElementById('gTotal').value||100),note:document.getElementById('gNote').value,type:document.getElementById('gType').value});
+  saveGrades();
+}
+function renderPerf(){
+  var list=document.getElementById('perfList'); var avgEl=document.getElementById('perfAvg'); var rep=document.getElementById('perfReport');
+  if(!grades.length){if(list)list.innerHTML='';if(avgEl)avgEl.textContent='لا توجد بيانات مسجلة';if(rep)rep.textContent='يتم احتساب المتوسط من العلامات المسجلة في سجل العلامات.';return;}
+  var by={}; for(var i=0;i<grades.length;i++){var g=grades[i]; if(!by[g.sub])by[g.sub]=[]; by[g.sub].push(g.mark/g.total*100);}
+  var h=''; for(var k in by){var avg=Math.round(by[k].reduce(function(a,b){return a+b},0)/by[k].length); h+='<div class="card" style="margin-top:10px"><h3>'+k+'</h3><p>المتوسط: <b>'+avg+'%</b> - عدد التقييمات: '+by[k].length+'</p><div class="bar" style="margin-top:8px"><i style="width:'+avg+'%"></i></div></div>';}
+  if(list)list.innerHTML=h;
+  var total=Math.round(grades.reduce(function(a,g){return a+g.mark/g.total*100},0)/grades.length);
+  if(avgEl)avgEl.textContent=total+'%';
+  if(rep)rep.textContent='المتوسط العام '+total+'% من '+grades.length+' تقييم.';
+}
+document.getElementById('todayLine').textContent='اليو
