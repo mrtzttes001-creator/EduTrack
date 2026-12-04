@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import type { User } from 'firebase/auth';
 import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
@@ -82,6 +85,28 @@ export default function App({ user }: { user: User }) {
   const [form, setForm] = useState({ subject: '', title: '', date: '', mark: '', total: '100', note: '', type: 'واجب' });
   const [notice, setNotice] = useState('');
   const average = useMemo(() => grades.length ? Math.round(grades.reduce((sum, g) => sum + (g.mark / g.total) * 100, 0) / grades.length) : null, [grades]);
+
+  // Native Android behavior: match the dark EduTrack shell and handle the system back button.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    void StatusBar.setStyle({ style: Style.Light });
+    void StatusBar.setBackgroundColor({ color: '#09151d' });
+
+    const backButtonListener = CapacitorApp.addListener('backButton', () => {
+      if (mobileMenu) {
+        setMobileMenu(false);
+      } else if (page !== 'dashboard') {
+        setPage('dashboard');
+      } else {
+        void CapacitorApp.exitApp();
+      }
+    });
+
+    return () => {
+      void backButtonListener.then(listener => listener.remove());
+    };
+  }, [mobileMenu, page]);
 
   useEffect(() => {
     const dataRef = doc(db, 'users', user.uid, 'private', 'studentData');
