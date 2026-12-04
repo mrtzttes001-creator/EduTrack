@@ -21,7 +21,10 @@ const config: CapacitorConfig = {
       autoUpdate: 'off',
       keepUrlPathAfterReload: true,
       appReadyTimeout: 15000,
-      responseTimeout: 30,
+      responseTimeout: 120,
+      // Force HTTP/2 or HTTP/1.1 for bundle downloads; avoids HTTP/3/QUIC
+      // compatibility problems on some Android networks and devices.
+      http3: false,
       autoDeleteFailed: true,
       autoDeletePrevious: true,
     },
