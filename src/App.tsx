@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { User } from 'firebase/auth';
+import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { signOut } from 'firebase/auth';
+import { db, auth } from './firebase';
 
 type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library';
 type Grade = { id: string; subject: string; title: string; date: string; mark: number; total: number; note: string; type: string };
@@ -65,17 +69,71 @@ function Icon({ name }: { name: string }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" className="nav-icon"><path d={paths[name] || paths.home} /></svg>;
 }
 
-export default function App() {
+export default function App({ user }: { user: User }) {
   const [page, setPage] = useState<Page>('dashboard');
-  const [grades, setGrades] = useState<Grade[]>(readGrades);
-  const [taskState, setTaskState] = useState<Record<number, string>>(readTasks);
+  const [grades, setGrades] = useState<Grade[]>([]);
+  const [taskState, setTaskState] = useState<Record<number, string>>({});
+  const [cloudReady, setCloudReady] = useState(false);
+  const [syncStatus, setSyncStatus] = useState('جارٍ تحميل بياناتك…');
+  const initializedRef = useRef(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [form, setForm] = useState({ subject: '', title: '', date: '', mark: '', total: '100', note: '', type: 'واجب' });
   const [notice, setNotice] = useState('');
   const average = useMemo(() => grades.length ? Math.round(grades.reduce((sum, g) => sum + (g.mark / g.total) * 100, 0) / grades.length) : null, [grades]);
 
-  useEffect(() => { localStorage.setItem('edu_grades', JSON.stringify(grades)); }, [grades]);
-  useEffect(() => { localStorage.setItem('edu_tasks', JSON.stringify(taskState)); }, [taskState]);
+  useEffect(() => {
+    const dataRef = doc(db, 'users', user.uid, 'private', 'studentData');
+    let active = true;
+    initializedRef.current = false;
+    setCloudReady(false);
+    setSyncStatus('جارٍ تحميل بياناتك…');
+
+    const unsubscribe = onSnapshot(dataRef, async snapshot => {
+      if (!active || initializedRef.current) return;
+      initializedRef.current = true;
+      try {
+        if (snapshot.exists()) {
+          const data = snapshot.data();
+          setGrades(Array.isArray(data.grades) ? data.grades as Grade[] : []);
+          setTaskState(data.taskState && typeof data.taskState === 'object' ? data.taskState as Record<number, string> : {});
+          localStorage.setItem('edu_cloud_migration_v1', 'done');
+        } else {
+          const alreadyMigrated = localStorage.getItem('edu_cloud_migration_v1') === 'done';
+          const legacyGrades = alreadyMigrated ? [] : readGrades();
+          const legacyTasks = alreadyMigrated ? {} : readTasks();
+          setGrades(legacyGrades);
+          setTaskState(legacyTasks);
+          await setDoc(dataRef, { grades: legacyGrades, taskState: legacyTasks, updatedAt: serverTimestamp() });
+          localStorage.setItem('edu_cloud_migration_v1', 'done');
+        }
+        if (active) {
+          setCloudReady(true);
+          setSyncStatus('متصل · تُحفظ بياناتك سحابياً');
+        }
+      } catch (error) {
+        console.error('EduTrack cloud initialization failed:', error);
+        if (active) setSyncStatus('تعذّر تحميل البيانات · تحقق من قواعد Firestore');
+      }
+    }, error => {
+      console.error('EduTrack Firestore listener failed:', error);
+      if (active) setSyncStatus('تعذّر الاتصال بقاعدة البيانات');
+    });
+
+    return () => { active = false; unsubscribe(); };
+  }, [user.uid]);
+
+  useEffect(() => {
+    if (!cloudReady) return;
+    localStorage.setItem('edu_grades', JSON.stringify(grades));
+    localStorage.setItem('edu_tasks', JSON.stringify(taskState));
+    const dataRef = doc(db, 'users', user.uid, 'private', 'studentData');
+    setDoc(dataRef, { grades, taskState, updatedAt: serverTimestamp() })
+      .then(() => setSyncStatus('متصل · تُحفظ بياناتك سحابياً'))
+      .catch(error => {
+        console.error('EduTrack cloud save failed:', error);
+        setSyncStatus('تعذّر حفظ التغييرات · تحقق من الاتصال');
+      });
+  }, [grades, taskState, cloudReady, user.uid]);
 
   function go(next: Page) { setPage(next); setMobileMenu(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   function addGrade() {
@@ -85,7 +143,7 @@ export default function App() {
     }
     setGrades(current => [...current, { id: `${Date.now()}-${Math.random()}`, subject: form.subject.trim(), title: form.title.trim(), date: form.date, mark, total, note: form.note.trim(), type: form.type }]);
     setForm({ subject: '', title: '', date: '', mark: '', total: '100', note: '', type: 'واجب' });
-    setNotice('تمت إضافة العلامة وحفظها على هذا الجهاز.');
+    setNotice('تمت إضافة العلامة وحفظها في حسابك.');
   }
   function removeGrade(id: string) { setGrades(current => current.filter(g => g.id !== id)); }
   function cycleTask(index: number) {
@@ -116,7 +174,7 @@ export default function App() {
         <header className="topbar">
           <button className="menu-toggle" onClick={() => setMobileMenu(v => !v)} aria-label="فتح القائمة">☰</button>
           <div className="breadcrumb"><span>EduTrack</span><i>/</i><b>{title}</b></div>
-          <div className="topbar-right"><span className="live-dot" /> <span>الصف الحادي عشر · الإدارة</span><div className="avatar">ط</div></div>
+          <div className="topbar-right"><span className="live-dot" /><span className="account-email">{user.email}</span><span className="sync-label">{syncStatus}</span><button className="signout-btn" onClick={() => signOut(auth)}>تسجيل الخروج</button><div className="avatar">{(user.email || "ط").slice(0, 1).toUpperCase()}</div></div>
         </header>
 
         {page === 'dashboard' && <section className="page-content">
@@ -189,7 +247,7 @@ export default function App() {
         </section>}
         
         {page === 'grades' && <section className="page-content">
-          <div className="page-intro"><span className="section-kicker">RECORD & REVIEW</span><h1>سجل العلامات</h1><p>أضف نتائج تقييماتك واحتفظ بسجلها على هذا الجهاز.</p></div>
+          <div className="page-intro"><span className="section-kicker">RECORD & REVIEW</span><h1>سجل العلامات</h1><p>أضف نتائج تقييماتك واحتفظ بسجلها في حسابك.</p></div>
           <div className="grade-layout"><div className="content-card grade-form"><div className="card-heading"><div><span className="section-kicker">تسجيل نتيجة</span><h3>إضافة تقييم</h3></div><span className="form-plus">＋</span></div>
             <label>المادة المشتركة<select value={form.subject} onChange={e => setForm({ ...form, subject: e.target.value })}><option value="">اختر المادة</option>{subjects.map(subject => <option key={subject} value={subject}>{subject}</option>)}</select></label>
             <label>اسم التقييم<input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="مثال: اختبار الوحدة الأولى" /></label>

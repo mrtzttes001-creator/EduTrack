@@ -3,9 +3,13 @@ on:
   push:
     branches:
       - refactor/react-typescript-vite
+      - main
+      - feature/firebase-student-accounts
   pull_request:
     branches:
+      - main
       - refactor/react-typescript-vite
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 jobs:
