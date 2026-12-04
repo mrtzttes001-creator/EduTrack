@@ -78,11 +78,17 @@ export default function LiveUpdateNotice() {
         }
 
         const bundleUrl = new URL(latest.url);
-        if (
-          bundleUrl.hostname !== 'mrtzttes001-creator.github.io' ||
-          !bundleUrl.pathname.startsWith('/EduTrack/updates/bundle-') ||
-          !bundleUrl.pathname.endsWith('.zip')
-        ) {
+        const isGitHubReleaseAsset =
+          bundleUrl.hostname === 'github.com' &&
+          bundleUrl.pathname.startsWith('/mrtzttes001-creator/EduTrack/releases/download/ota-') &&
+          /\/bundle-[a-f0-9]{40}\.zip$/i.test(bundleUrl.pathname);
+
+        const isLegacyPagesBundle =
+          bundleUrl.hostname === 'mrtzttes001-creator.github.io' &&
+          bundleUrl.pathname.startsWith('/EduTrack/updates/bundle-') &&
+          bundleUrl.pathname.endsWith('.zip');
+
+        if (!isGitHubReleaseAsset && !isLegacyPagesBundle) {
           throw new Error('مصدر التحديث غير موثوق.');
         }
 
