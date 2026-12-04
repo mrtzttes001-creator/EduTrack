@@ -184,7 +184,7 @@ export default function App({ user }: { user: User }) {
     <div className="app-shell" dir="rtl">
       <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
         <div className="brand">
-          <div className="brand-mark">E<span>.</span></div>
+          <div className="brand-mark"><svg viewBox="0 0 48 48" role="img" aria-label="EduTrack"><path d="M8 12.5c6.2-3.1 12-2.5 16 1.4v24c-4-3.9-9.8-4.5-16-1.4zM40 12.5c-6.2-3.1-12-2.5-16 1.4v24c4-3.9 9.8-4.5 16-1.4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11.5 19.5c3.5-1.1 6.7-.7 9.5 1.2M36.5 19.5c-3.5-1.1-6.7-.7-9.5 1.2M18 10.5 24 5l6 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
           <div><strong>EduTrack</strong><small>منصة التعليم المتكاملة</small></div>
         </div>
         <div className="side-caption">مساحة الطالب</div>
@@ -211,7 +211,7 @@ export default function App({ user }: { user: User }) {
             <div className="welcome-copy"><span className="eyebrow"><i /> مساحة التعلّم الخاصة بك</span><h1>خطّط ليومك،<br /><em>وابنِ إنجازك.</em></h1><p>كل ما تحتاجه لمتابعة دراستك في مكان واحد؛ من الجدول والمهام إلى العلامات والتحصيل الأكاديمي.</p>
               <button className="primary-btn" onClick={() => go('timetable')}>استعرض جدولك <span>←</span></button>
             </div>
-            <div className="welcome-art" aria-hidden="true"><div className="orbit orbit-a" /><div className="orbit orbit-b" /><div className="art-core"><span>ET</span><small>LEARN<br />TRACK<br />GROW</small></div><div className="float-card float-top">✦ <b>تعلّم مستمر</b></div><div className="float-card float-bottom"><span>↗</span><b>تقدّم بخطوات ثابتة</b></div></div>
+            <div className="welcome-art" aria-hidden="true"><div className="orbit orbit-a" /><div className="orbit orbit-b" /><div className="art-core"><svg viewBox="0 0 48 48" role="img" aria-label="EduTrack"><path d="M8 12.5c6.2-3.1 12-2.5 16 1.4v24c-4-3.9-9.8-4.5-16-1.4zM40 12.5c-6.2-3.1-12-2.5-16 1.4v24c4-3.9 9.8-4.5 16-1.4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11.5 19.5c3.5-1.1 6.7-.7 9.5 1.2M36.5 19.5c-3.5-1.1-6.7-.7-9.5 1.2M18 10.5 24 5l6 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><small>LEARN<br />TRACK<br />GROW</small></div><div className="float-card float-top">✦ <b>تعلّم مستمر</b></div><div className="float-card float-bottom"><span>↗</span><b>تقدّم بخطوات ثابتة</b></div></div>
             <div className="panel-index">01 <span>—</span> 07</div>
           </div>
 
