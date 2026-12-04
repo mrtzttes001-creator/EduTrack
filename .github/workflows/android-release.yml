@@ -85,7 +85,7 @@ jobs:
           with open(path, encoding="utf-8") as f:
               s = f.read()
           s = re.sub(r'versionCode\s+\d+', 'versionCode ' + os.environ["VERSION_CODE"], s, count=1)
-          s = re.sub(r'versionName\\s+"[^"]+"', 'versionName "' + os.environ["VERSION_NAME"] + '"', s, count=1)
+          s = re.sub(r'versionName\s+"[^"]+"', 'versionName "' + os.environ["VERSION_NAME"] + '"', s, count=1)
           marker = "    buildTypes {"
           if marker not in s:
               raise SystemExit("Could not locate buildTypes block in generated Gradle file")
