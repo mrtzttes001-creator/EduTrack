@@ -21,6 +21,8 @@ const timetable = [
   { day: 'الخميس', lessons: ['اللغة الإنجليزية', 'التربية الإسلامية', 'الحاسوب', 'الحاسوب', 'تمويل الأعمال'] },
 ];
 
+const subjects = [...new Set(timetable.flatMap(day => day.lessons))];
+
 const tasks = [
   { title: 'تمرين 1.1: تقرير مقارنة مؤسستي أعمال', criteria: 'A.P1 · A.P2 · A.M1 · B.P3 · B.M2 · AB.D1', detail: 'قارن بين شركتين: السمات والغايات والأهداف، أصحاب المصلحة وتأثيرهم، الهيكل التنظيمي، وتقييم أسباب نجاح كل شركة.' },
   { title: 'تمرين 1.2: تقرير تحليل بيئة الأعمال والسوق', criteria: 'C.P4 · C.P5 · C.M3', detail: 'تحليل شامل باستخدام SWOT وPESTLE، هيكل السوق، العرض والطلب، وتقييم تأثير العوامل على الشركة.' },
@@ -67,7 +69,7 @@ export default function App() {
   const [grades, setGrades] = useState<Grade[]>(readGrades);
   const [taskState, setTaskState] = useState<Record<number, string>>(readTasks);
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [form, setForm] = useState({ subject: '', title: '', date: '', mark: '', total: '100', note: '', type: 'شخصية - سجلها الطالب' });
+  const [form, setForm] = useState({ subject: '', title: '', date: '', mark: '', total: '100', note: '', type: 'واجب' });
   const [notice, setNotice] = useState('');
   const average = useMemo(() => grades.length ? Math.round(grades.reduce((sum, g) => sum + (g.mark / g.total) * 100, 0) / grades.length) : null, [grades]);
 
@@ -77,11 +79,11 @@ export default function App() {
   function go(next: Page) { setPage(next); setMobileMenu(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   function addGrade() {
     const mark = Number(form.mark); const total = Number(form.total);
-    if (!form.subject.trim() || !form.title.trim() || form.mark === '' || !Number.isFinite(mark) || !Number.isFinite(total) || total <= 0 || mark < 0 || mark > total) {
-      setNotice('أدخل المادة واسم التقييم، وتأكد أن العلامة ضمن الدرجة الكلية.'); return;
+    if (!subjects.includes(form.subject) || !form.title.trim() || !form.date || !['واجب', 'امتحان', 'مشاركة'].includes(form.type) || form.mark === '' || !Number.isFinite(mark) || !Number.isFinite(total) || total <= 0 || mark < 0 || mark > total) {
+      setNotice('اختر مادة ونوع التقييم، وأدخل الاسم والتاريخ والعلامة والدرجة الكلية بشكل صحيح.'); return;
     }
     setGrades(current => [...current, { id: `${Date.now()}-${Math.random()}`, subject: form.subject.trim(), title: form.title.trim(), date: form.date, mark, total, note: form.note.trim(), type: form.type }]);
-    setForm({ subject: '', title: '', date: '', mark: '', total: '100', note: '', type: 'شخصية - سجلها الطالب' });
+    setForm({ subject: '', title: '', date: '', mark: '', total: '100', note: '', type: 'واجب' });
     setNotice('تمت إضافة العلامة وحفظها على هذا الجهاز.');
   }
   function removeGrade(id: string) { setGrades(current => current.filter(g => g.id !== id)); }
@@ -177,16 +179,16 @@ export default function App() {
         {page === 'grades' && <section className="page-content">
           <div className="page-intro"><span className="section-kicker">RECORD & REVIEW</span><h1>سجل العلامات</h1><p>أضف نتائج تقييماتك واحتفظ بسجلها على هذا الجهاز.</p></div>
           <div className="grade-layout"><div className="content-card grade-form"><div className="card-heading"><div><span className="section-kicker">تسجيل نتيجة</span><h3>إضافة تقييم</h3></div><span className="form-plus">＋</span></div>
-            <label>المادة<input value={form.subject} onChange={e => setForm({ ...form, subject: e.target.value })} placeholder="مثال: تمويل الأعمال" /></label>
+            <label>المادة المشتركة<select value={form.subject} onChange={e => setForm({ ...form, subject: e.target.value })}><option value="">اختر المادة</option>{subjects.map(subject => <option key={subject} value={subject}>{subject}</option>)}</select></label>
             <label>اسم التقييم<input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="مثال: اختبار الوحدة الأولى" /></label>
-            <div className="form-two"><label>التاريخ<input type="date" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} /></label><label>نوع العلامة<select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}><option>شخصية - سجلها الطالب</option><option>رسمية - من المعلم</option></select></label></div>
+            <div className="form-two"><label>تاريخ التقييم<input type="date" required value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} /></label><label>نوع التقييم<select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}><option value="واجب">واجب</option><option value="امتحان">امتحان</option><option value="مشاركة">علامات مشاركة</option></select></label></div>
             <div className="form-two"><label>العلامة<input type="number" min="0" value={form.mark} onChange={e => setForm({ ...form, mark: e.target.value })} placeholder="0" /></label><label>الدرجة الكلية<input type="number" min="1" value={form.total} onChange={e => setForm({ ...form, total: e.target.value })} /></label></div>
             <label>ملاحظات<input value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} placeholder="ملاحظات اختيارية" /></label>
             {notice && <p className="form-notice" role="status">{notice}</p>}<button className="primary-btn form-submit" onClick={addGrade}>حفظ العلامة <span>←</span></button>
           </div>
-          <div className="content-card grade-summary"><span className="section-kicker">ملخص السجل</span><h3>نظرة على نتائجك</h3><div className="summary-big">{average === null ? '—' : average + '%'}<small>المتوسط العام</small></div><div className="summary-divider" /><div className="summary-line"><span>عدد التقييمات</span><b>{grades.length}</b></div><div className="summary-line"><span>العلامات الرسمية</span><b>{grades.filter(g => g.type.startsWith('رسمية')).length}</b></div><div className="summary-line"><span>العلامات الشخصية</span><b>{grades.filter(g => g.type.startsWith('شخصية')).length}</b></div></div></div>
+          <div className="content-card grade-summary"><span className="section-kicker">ملخص السجل</span><h3>نظرة على نتائجك</h3><div className="summary-big">{average === null ? '—' : average + '%'}<small>المتوسط العام</small></div><div className="summary-divider" /><div className="summary-line"><span>عدد التقييمات</span><b>{grades.length}</b></div><div className="summary-line"><span>الواجبات</span><b>{grades.filter(g => g.type === 'واجب').length}</b></div><div className="summary-line"><span>الامتحانات</span><b>{grades.filter(g => g.type === 'امتحان').length}</b></div><div className="summary-line"><span>المشاركة</span><b>{grades.filter(g => g.type === 'مشاركة').length}</b></div></div></div>
           <div className="content-card records-card"><div className="card-heading"><div><span className="section-kicker">YOUR RECORDS</span><h3>التقييمات المسجلة</h3></div><span className="record-count">{grades.length} سجل</span></div>
-            {grades.length === 0 ? <div className="empty-state"><span>▤</span><b>لا توجد علامات مسجلة بعد</b><small>ابدأ بإضافة أول تقييم من النموذج أعلاه.</small></div> : <div className="records-table-wrap"><table className="records-table"><thead><tr><th>المادة</th><th>التقييم</th><th>التاريخ</th><th>النتيجة</th><th>النوع</th><th>إجراء</th></tr></thead><tbody>{grades.map(g => <tr key={g.id}><td>{g.subject}</td><td>{g.title}<small>{g.note}</small></td><td>{g.date || '—'}</td><td><b>{g.mark} / {g.total}</b></td><td>{g.type.startsWith('رسمية') ? 'رسمية' : 'شخصية'}</td><td><button className="delete-btn" onClick={() => removeGrade(g.id)}>حذف</button></td></tr>)}</tbody></table></div>}
+            {grades.length === 0 ? <div className="empty-state"><span>▤</span><b>لا توجد علامات مسجلة بعد</b><small>ابدأ بإضافة أول تقييم من النموذج أعلاه.</small></div> : <div className="records-table-wrap"><table className="records-table"><thead><tr><th>المادة</th><th>التقييم</th><th>التاريخ</th><th>النتيجة</th><th>النوع</th><th>إجراء</th></tr></thead><tbody>{grades.map(g => <tr key={g.id}><td>{g.subject}</td><td>{g.title}<small>{g.note}</small></td><td>{g.date || '—'}</td><td><b>{g.mark} / {g.total}</b></td><td>{['واجب', 'امتحان', 'مشاركة'].includes(g.type) ? g.type : g.type}</td><td><button className="delete-btn" onClick={() => removeGrade(g.id)}>حذف</button></td></tr>)}</tbody></table></div>}
           </div>
         </section>}
 
