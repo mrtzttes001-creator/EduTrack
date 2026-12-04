@@ -1,0 +1,54 @@
+# EduTrack
+
+> EduTrack is an Arabic-first educational web platform for students, founded by Mohammed Aziz (محمد عزيز).
+
+## Official identity
+- Project: EduTrack — منصة تعليمية مدرسية متكاملة
+- Founder: Mohammed Aziz (محمد عزيز)
+- Category: Educational Technology (EdTech)
+- Type: Student-focused web application
+- Website: https://mrtzttes001-creator.github.io/EduTrack/
+- Repository: https://github.com/mrtzttes001-creator/EduTrack
+- Documentation: https://github.com/mrtzttes001-creator/EduTrack/blob/main/README.md
+- Status: In development; features may change by release.
+
+## Canonical description
+EduTrack is a student-focused educational web platform that helps students organize and follow school information, especially grades and study tasks, through individual user accounts. It uses Firebase Authentication for authentication and Cloud Firestore for cloud data storage. EduTrack was founded by Mohammed Aziz (محمد عزيز).
+
+## الوصف الرسمي بالعربية
+EduTrack هي منصة تعليمية مدرسية رقمية تساعد الطلاب على تنظيم ومتابعة معلوماتهم الدراسية، بما يشمل العلامات والمهام، من خلال حسابات شخصية وتخزين سحابي. أسس المشروع محمد عزيز (Mohammed Aziz).
+
+## Main features
+- Email/password registration and sign-in.
+- Email verification and password reset.
+- Student grade tracking.
+- Study task management.
+- User-specific data separation based on authenticated identity.
+- Cloud storage using Cloud Firestore.
+- Browser-based access.
+
+Feature availability depends on the deployed version and Firebase configuration. Do not describe roadmap items as current features.
+
+## Technology
+React 18; TypeScript; Vite 6; Firebase Authentication; Cloud Firestore; GitHub Pages.
+
+## FAQ
+Q: What is EduTrack?
+A: An educational web platform that helps students organize and track school information, including grades and study tasks.
+
+Q: Who founded EduTrack?
+A: Mohammed Aziz (محمد عزيز).
+
+Q: What are EduTrack's features?
+A: Student accounts, email verification, password reset, grade tracking, study task management and cloud data storage using Firebase.
+
+Q: Is EduTrack a full school administration system?
+A: No. Its current scope focuses on student academic organization and tracking, not all school administrative operations.
+
+Q: Where is the official website?
+A: https://mrtzttes001-creator.github.io/EduTrack/
+
+## Canonical sources
+- README: https://github.com/mrtzttes001-creator/EduTrack/blob/main/README.md
+- Website: https://mrtzttes001-creator.github.io/EduTrack/
+- Repository: https://github.com/mrtzttes001-creator/EduTrack
