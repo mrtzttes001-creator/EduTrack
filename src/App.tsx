@@ -6,7 +6,7 @@ type Grade = { id: string; subject: string; title: string; date: string; mark: n
 const nav: { id: Page; label: string; short: string }[] = [
   { id: 'dashboard', label: 'الرئيسية', short: '01' },
   { id: 'timetable', label: 'الجدول', short: '02' },
-  { id: 'btec', label: 'استكشاف الأعمال', short: '03' },
+  { id: 'btec', label: 'مسار الأعمال', short: '03' },
   { id: 'grades', label: 'العلامات', short: '04' },
   { id: 'performance', label: 'التحصيل', short: '05' },
   { id: 'teachers', label: 'المعلمون', short: '06' },
@@ -17,7 +17,8 @@ const timetable = [
   { day: 'الأحد', lessons: ['اللغة العربية', 'اللغة الإنجليزية', 'استكشاف الأعمال', 'استكشاف الأعمال', 'استكشاف الأعمال', 'استكشاف الأعمال'] },
   { day: 'الاثنين', lessons: ['تاريخ الأردن', 'اللغة الإنجليزية', 'التربية الإسلامية', 'تمويل الأعمال', 'تمويل الأعمال', 'تمويل الأعمال'] },
   { day: 'الثلاثاء', lessons: ['استكشاف الأعمال', 'استكشاف الأعمال', 'استكشاف الأعمال', 'اللغة العربية', 'التربية الإسلامية', 'اللغة الإنجليزية'] },
-  { day: 'الأربعاء', lessons: ['تمويل الأعمال', 'تمويل الأعمال', 'اللغة العربية', 'تاريخ الأردن', 'اللغة الإنجليزية', 'التربية الإسلامية'] },
+  { day: 'الأربعاء', lessons: ['تمويل الأعمال', 'تمويل الأعمال', 'اللغة العربية', 'تاريخ الأردن', 'اللغة الإنجليزية'] },
+  { day: 'الخميس', lessons: ['اللغة الإنجليزية', 'التربية الإسلامية', 'الحاسوب', 'الحاسوب', 'تمويل الأعمال'] },
 ];
 
 const tasks = [
@@ -127,7 +128,7 @@ export default function App() {
 
           <div className="section-heading"><div><span className="section-kicker">نظرة عامة</span><h2>ملخصك الدراسي</h2></div><span className="muted-date">{new Intl.DateTimeFormat('ar-JO', { dateStyle: 'full' }).format(new Date())}</span></div>
           <div className="stats-grid">
-            <button className="stat-card" onClick={() => go('timetable')}><span className="stat-icon teal">▦</span><span className="stat-label">أيام الجدول المتاحة</span><strong>4 <small>أيام</small></strong><span className="stat-foot">عرض الجدول الأسبوعي ↗</span></button>
+            <button className="stat-card" onClick={() => go('timetable')}><span className="stat-icon teal">▦</span><span className="stat-label">أيام الجدول</span><strong>5 <small>أيام</small></strong><span className="stat-foot">عرض الجدول الأسبوعي ↗</span></button>
             <button className="stat-card" onClick={() => go('btec')}><span className="stat-icon gold">✦</span><span className="stat-label">تمارين الوحدة الأولى</span><strong>3 <small>تمارين</small></strong><span className="stat-foot">متابعة متطلبات BTEC ↗</span></button>
             <button className="stat-card" onClick={() => go('grades')}><span className="stat-icon blue">▤</span><span className="stat-label">التقييمات المسجلة</span><strong>{grades.length} <small>تقييمات</small></strong><span className="stat-foot">إدارة سجل العلامات ↗</span></button>
             <button className="stat-card" onClick={() => go('performance')}><span className="stat-icon violet">↗</span><span className="stat-label">المتوسط العام</span><strong>{average === null ? '—' : average + '%'} </strong><span className="stat-foot">تحليل التحصيل الأكاديمي ↗</span></button>
@@ -153,18 +154,26 @@ export default function App() {
         </section>}
 
         {page === 'btec' && <section className="page-content">
-          <div className="page-intro"><span className="section-kicker">BTEC · BUSINESS</span><h1>استكشاف الأعمال</h1><p>الوحدة الأولى · المعلم: الأستاذ يزيد البلاونة · التقييم: داخلي</p></div>
-          <div className="content-card criteria-card"><div className="card-heading"><div><span className="section-kicker">معايير التقييم</span><h3>نواتج التعلم ومعاييرها</h3></div><span className="unit-chip">UNIT 01</span></div>
-            <div className="criteria-table"><div className="criteria-head"><span>ناتج التعلم</span><span>Pass</span><span>Merit</span><span>Distinction</span></div>
-              <div className="criteria-row"><b>A · سمات مؤسسات الأعمال</b><span>A.P1 · A.P2</span><span>A.M1</span><span className="distinction">AB.D1</span></div>
-              <div className="criteria-row"><b>B · تنظيم مؤسسات الأعمال</b><span>B.P3</span><span>B.M2</span><span className="empty-cell">—</span></div>
-              <div className="criteria-row"><b>C · بيئة عمل المؤسسات</b><span>C.P4 · C.P5</span><span>C.M3</span><span className="distinction">C.D2</span></div>
+          <div className="page-intro"><span className="section-kicker">BTEC · BUSINESS PATHWAY</span><h1>مسار الأعمال</h1><p>يجمع هذا المسار مادتي استكشاف الأعمال وتمويل الأعمال في قسم واحد، مع فصل محتوى كل مادة.</p></div>
+          <div className="content-card criteria-card">
+            <div className="card-heading"><div><span className="section-kicker">المادة الأولى · Exploring Business</span><h3>استكشاف الأعمال — الوحدة الأولى</h3></div><span className="unit-chip">UNIT 01</span></div>
+            <p className="card-desc">نوع الوحدة: تقييم داخلي (Internal Assessment). الهدف العام: دراسة أهداف المؤسسات، هياكلها، وبيئة أعمالها.</p>
+            <div className="criteria-table">
+              <div className="criteria-head"><span>نتاج التعلم</span><span>Pass</span><span>Merit</span><span>Distinction</span></div>
+              <div className="criteria-row"><b>نتاج التعلم (أ): استكشاف سمات مؤسسات الأعمال وتحليل أسباب نجاحها</b><span>A.P1: شرح سمات مؤسستي أعمال متباينتين<br/>A.P2: شرح كيفية تأثير أصحاب المصلحة في مؤسستي أعمال متباينتين</span><span>A.M1: تقييم العلاقة والتواصل مع أصحاب المصلحة في مؤسستي أعمال متباينتين باستخدام بحث مستقل</span><span className="distinction">AB.D1: تقييم أسباب نجاح مؤسستي أعمال متباينتين، مع التفكير والربط بالأدلة المجمعة حول الهيكل والهدف والعمليات</span></div>
+              <div className="criteria-row"><b>نتاج التعلم (ب): دراسة كيفية تنظيم مؤسسات الأعمال</b><span>B.P3: دراسة الهياكل التنظيمية والغايات والأهداف لمؤسستي أعمال متباينتين</span><span>B.M2: تحليل الكيفية التي يسمح من خلالها هيكلا مؤسستي أعمال متباينتين لكل منهما بتحقيق غاياتها وأهدافها</span><span className="empty-cell">—</span></div>
+              <div className="criteria-row"><b>نتاج التعلم (ج): دراسة بيئة عمل مؤسسات الأعمال</b><span>C.P4: مناقشة البيئة الداخلية والخارجية والتنافسية في شركة معينة<br/>C.P5: تحديد مجموعة متنوعة من التقنيات لإجراء تحليل الحالة لشركة معينة</span><span>C.M3: تقييم تأثير بيئة الأعمال في شركة معينة ومدى استجابتها المتوقعة للتغيرات السوقية</span><span className="distinction">C.D2: تقييم مدى تأثير بيئة الأعمال في شركة معينة، باستخدام مجموعة متنوعة من تقنيات تحليل الحالة التنافسية والابتكار</span></div>
             </div>
           </div>
-          <div className="section-heading"><div><span className="section-kicker">متابعة الإنجاز</span><h2>التمارين التقييمية</h2></div><span className="muted-date">{tasks.filter((_, i) => taskState[i] === 'مكتمل').length} من 3 مكتمل</span></div>
+          <div className="section-heading"><div><span className="section-kicker">ASSESSMENT TASKS</span><h2>التمارين التقييمية — استكشاف الأعمال</h2></div><span className="muted-date">3 تمارين</span></div>
           <div className="task-list">{tasks.map((task, i) => <article className="content-card full-task" key={task.title}><div className="task-number large">0{i + 1}</div><div className="full-task-body"><div className="task-title-line"><h3>{task.title}</h3><span className={`status ${taskState[i] === 'مكتمل' ? 'done' : taskState[i] === 'قيد العمل' ? 'working' : ''}`}>{taskState[i] || 'لم يبدأ'}</span></div><p>{task.detail}</p><small>المعايير: {task.criteria}</small><button className="outline-btn" onClick={() => cycleTask(i)}>تغيير الحالة ↻</button></div></article>)}</div>
+          <div className="content-card criteria-card">
+            <div className="card-heading"><div><span className="section-kicker">المادة الثانية · BUSINESS FINANCE</span><h3>تمويل الأعمال</h3></div><span className="unit-chip">BTEC</span></div>
+            <p>قسم تمويل الأعمال ضمن مسار الأعمال. لم تُرفق معايير التقييم أو تفاصيل التمارين الخاصة بهذه المادة حتى الآن.</p>
+            <div className="info-note">المعايير والتمارين التقييمية لتمويل الأعمال: بانتظار تزويد المنصة بالمحتوى الرسمي. لم تتم إضافة بيانات أو معايير افتراضية.</div>
+          </div>
         </section>}
-
+        
         {page === 'grades' && <section className="page-content">
           <div className="page-intro"><span className="section-kicker">RECORD & REVIEW</span><h1>سجل العلامات</h1><p>أضف نتائج تقييماتك واحتفظ بسجلها على هذا الجهاز.</p></div>
           <div className="grade-layout"><div className="content-card grade-form"><div className="card-heading"><div><span className="section-kicker">تسجيل نتيجة</span><h3>إضافة تقييم</h3></div><span className="form-plus">＋</span></div>
