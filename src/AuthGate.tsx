@@ -1,12 +1,12 @@
-import { FormEvent, useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  User,
 } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import { auth } from './firebase';
 
 type Props = { children: (user: User) => ReactNode };
