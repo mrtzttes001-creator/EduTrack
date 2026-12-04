@@ -76,6 +76,8 @@ export default function App({ user }: { user: User }) {
   const [cloudReady, setCloudReady] = useState(false);
   const [syncStatus, setSyncStatus] = useState('جارٍ تحميل بياناتك…');
   const initializedRef = useRef(false);
+  const gradesRef = useRef<Grade[]>([]);
+  const taskStateRef = useRef<Record<number, string>>({});
   const [mobileMenu, setMobileMenu] = useState(false);
   const [form, setForm] = useState({ subject: '', title: '', date: '', mark: '', total: '100', note: '', type: 'واجب' });
   const [notice, setNotice] = useState('');
@@ -89,26 +91,50 @@ export default function App({ user }: { user: User }) {
     setSyncStatus('جارٍ تحميل بياناتك…');
 
     const unsubscribe = onSnapshot(dataRef, async snapshot => {
-      if (!active || initializedRef.current) return;
-      initializedRef.current = true;
+      if (!active) return;
       try {
-        if (snapshot.exists()) {
-          const data = snapshot.data();
-          setGrades(Array.isArray(data.grades) ? data.grades as Grade[] : []);
-          setTaskState(data.taskState && typeof data.taskState === 'object' ? data.taskState as Record<number, string> : {});
-          localStorage.setItem('edu_cloud_migration_v1', 'done');
-        } else {
-          const alreadyMigrated = localStorage.getItem('edu_cloud_migration_v1') === 'done';
-          const legacyGrades = alreadyMigrated ? [] : readGrades();
-          const legacyTasks = alreadyMigrated ? {} : readTasks();
-          setGrades(legacyGrades);
-          setTaskState(legacyTasks);
-          await setDoc(dataRef, { grades: legacyGrades, taskState: legacyTasks, updatedAt: serverTimestamp() });
-          localStorage.setItem('edu_cloud_migration_v1', 'done');
+        if (!initializedRef.current) {
+          initializedRef.current = true;
+          if (snapshot.exists()) {
+            const data = snapshot.data();
+            const initialGrades = Array.isArray(data.grades) ? data.grades as Grade[] : [];
+            const initialTasks = data.taskState && typeof data.taskState === 'object' ? data.taskState as Record<number, string> : {};
+            gradesRef.current = initialGrades;
+            taskStateRef.current = initialTasks;
+            setGrades(initialGrades);
+            setTaskState(initialTasks);
+            localStorage.setItem('edu_cloud_migration_v1', 'done');
+          } else {
+            const alreadyMigrated = localStorage.getItem('edu_cloud_migration_v1') === 'done';
+            const legacyGrades = alreadyMigrated ? [] : readGrades();
+            const legacyTasks = alreadyMigrated ? {} : readTasks();
+            gradesRef.current = legacyGrades;
+            taskStateRef.current = legacyTasks;
+            setGrades(legacyGrades);
+            setTaskState(legacyTasks);
+            await setDoc(dataRef, { grades: legacyGrades, taskState: legacyTasks, updatedAt: serverTimestamp() });
+            localStorage.setItem('edu_cloud_migration_v1', 'done');
+          }
+          if (active) {
+            setCloudReady(true);
+            setSyncStatus('متصل · تُحفظ بياناتك سحابياً');
+          }
+          return;
         }
-        if (active) {
-          setCloudReady(true);
-          setSyncStatus('متصل · تُحفظ بياناتك سحابياً');
+
+        // Apply changes made by another device, but ignore this client's pending writes.
+        if (!snapshot.metadata.hasPendingWrites && snapshot.exists()) {
+          const data = snapshot.data();
+          const remoteGrades = Array.isArray(data.grades) ? data.grades as Grade[] : [];
+          const remoteTasks = data.taskState && typeof data.taskState === 'object' ? data.taskState as Record<number, string> : {};
+          if (JSON.stringify(remoteGrades) !== JSON.stringify(gradesRef.current)) {
+            gradesRef.current = remoteGrades;
+            setGrades(remoteGrades);
+          }
+          if (JSON.stringify(remoteTasks) !== JSON.stringify(taskStateRef.current)) {
+            taskStateRef.current = remoteTasks;
+            setTaskState(remoteTasks);
+          }
         }
       } catch (error) {
         console.error('EduTrack cloud initialization failed:', error);
@@ -124,6 +150,8 @@ export default function App({ user }: { user: User }) {
 
   useEffect(() => {
     if (!cloudReady) return;
+    gradesRef.current = grades;
+    taskStateRef.current = taskState;
     localStorage.setItem('edu_grades', JSON.stringify(grades));
     localStorage.setItem('edu_tasks', JSON.stringify(taskState));
     const dataRef = doc(db, 'users', user.uid, 'private', 'studentData');
