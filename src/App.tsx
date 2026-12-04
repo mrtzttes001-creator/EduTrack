@@ -21,7 +21,8 @@ const timetable = [
   { day: 'الخميس', lessons: ['اللغة الإنجليزية', 'التربية الإسلامية', 'الحاسوب', 'الحاسوب', 'تمويل الأعمال'] },
 ];
 
-const subjects = [...new Set(timetable.flatMap(day => day.lessons))];
+const businessPathSubjects = ['استكشاف الأعمال', 'تمويل الأعمال'];
+const subjects = [...new Set(timetable.flatMap(day => day.lessons))].filter(subject => !businessPathSubjects.includes(subject));
 
 const tasks = [
   { title: 'تمرين 1.1: تقرير مقارنة مؤسستي أعمال', criteria: 'A.P1 · A.P2 · A.M1 · B.P3 · B.M2 · AB.D1', detail: 'قارن بين شركتين: السمات والغايات والأهداف، أصحاب المصلحة وتأثيرهم، الهيكل التنظيمي، وتقييم أسباب نجاح كل شركة.' },
@@ -152,7 +153,7 @@ export default function App() {
         {page === 'timetable' && <section className="page-content">
           <div className="page-intro"><span className="section-kicker">تنظيم الأسبوع</span><h1>الجدول المدرسي</h1><p>الجدول الذي زوّدتني به، موزّع على الحصص الست لكل يوم مدرج.</p></div>
           <div className="timetable-grid">{timetable.map((day, index) => <article className="day-card" key={day.day}><div className="day-head"><div><small>DAY 0{index + 1}</small><h3>{day.day}</h3></div><span>{day.lessons.length} حصص</span></div>{day.lessons.map((lesson, i) => <div className="lesson" key={i}><span className="lesson-no">{String(i + 1).padStart(2, '0')}</span><span className={`subject-dot dot-${lesson === 'استكشاف الأعمال' ? 'green' : lesson === 'تمويل الأعمال' ? 'gold' : lesson === 'اللغة الإنجليزية' ? 'blue' : 'muted'}`} /><b>{lesson}</b></div>)}</article>)}</div>
-          <div className="info-note"><b>ملاحظة:</b> لم أضف يوم الخميس؛ لأن الجدول الذي أرسلته في آخر تحديث لم يتضمنه.</div>
+          
         </section>}
 
         {page === 'btec' && <section className="page-content">
