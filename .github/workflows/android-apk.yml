@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android:
@@ -49,14 +49,18 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Build debug APK
+      - name: Build installable APK
         working-directory: android
         run: ./gradlew assembleDebug
 
-      - name: Upload installable APK
-        uses: actions/upload-artifact@v4
+      - name: Publish standalone APK for everyone
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
         with:
-          name: EduTrack-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
+          tag_name: android-latest
+          name: EduTrack Android
+          body: "التنزيل المباشر لتطبيق EduTrack لأجهزة Android. حمّل ملف EduTrack.apk وثبّته على هاتفك."
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          make_latest: true
