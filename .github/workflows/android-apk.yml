@@ -3,6 +3,7 @@ name: Build EduTrack Android APK
 on:
   push:
     branches:
+      - main
       - feature/android-capacitor-app
   pull_request:
     branches:
