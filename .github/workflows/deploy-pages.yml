@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -42,15 +42,33 @@ jobs:
           VITE_BUILD_VERSION: ${{ github.sha }}
         run: npm run build:mobile
 
-      - name: Package live update and publish manifest
+      - name: Package live update bundle
+        env:
+          BUILD_VERSION: ${{ github.sha }}
+        run: |
+          mkdir -p /tmp/edutrack-pages/updates
+          (cd dist && zip -qr "/tmp/edutrack-pages/updates/bundle-${BUILD_VERSION}.zip" .)
+
+      # Publish the ZIP as a GitHub Release asset. This gives Android's
+      # native downloader a stable direct-download endpoint with redirects.
+      - name: Publish OTA bundle release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ota-${{ github.sha }}
+          name: EduTrack OTA ${{ github.sha }}
+          body: "حزمة تحديث مباشر لتطبيق EduTrack."
+          files: /tmp/edutrack-pages/updates/bundle-${{ github.sha }}.zip
+          overwrite_files: true
+          make_latest: false
+
+      - name: Create update manifest
         env:
           BUILD_VERSION: ${{ github.sha }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          mkdir -p /tmp/edutrack-pages/updates
-          (cd dist && zip -qr "/tmp/edutrack-pages/updates/bundle-${BUILD_VERSION}.zip" .)
+          OTA_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-${BUILD_VERSION}/bundle-${BUILD_VERSION}.zip"
           jq -n --arg version "$BUILD_VERSION" \
-            --arg url "https://mrtzttes001-creator.github.io/EduTrack/updates/bundle-${BUILD_VERSION}.zip" \
+            --arg url "$OTA_URL" \
             --arg comment "$COMMIT_MESSAGE" \
             '{version: $version, url: $url, comment: $comment, requiresNative: false}' \
             > /tmp/edutrack-pages/updates/latest.json
