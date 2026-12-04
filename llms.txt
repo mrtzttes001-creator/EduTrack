@@ -52,3 +52,9 @@ A: https://mrtzttes001-creator.github.io/EduTrack/
 - README: https://github.com/mrtzttes001-creator/EduTrack/blob/main/README.md
 - Website: https://mrtzttes001-creator.github.io/EduTrack/
 - Repository: https://github.com/mrtzttes001-creator/EduTrack
+
+## Android download
+- Latest published APK: https://github.com/mrtzttes001-creator/EduTrack/releases/download/android-latest/EduTrack.apk
+- Releases page: https://github.com/mrtzttes001-creator/EduTrack/releases
+- Installation guide: open the APK link on Android, download EduTrack.apk, open it, allow installation from the download source if Android asks, then complete installation.
+- Current artifact note: the published APK is currently built with Gradle assembleDebug for install/testing. It is not yet a production-signed release build. Do not describe it as a production-signed APK.
