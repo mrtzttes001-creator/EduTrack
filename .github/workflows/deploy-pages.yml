@@ -66,7 +66,7 @@ jobs:
           BUILD_VERSION: ${{ github.sha }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          OTA_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-${BUILD_VERSION}/bundle-${BUILD_VERSION}.zip"
+          OTA_URL="https://${GITHUB_REPOSITORY%/*}.github.io/${GITHUB_REPOSITORY#*/}/updates/bundle-${BUILD_VERSION}.zip"
           jq -n --arg version "$BUILD_VERSION" \
             --arg url "$OTA_URL" \
             --arg comment "$COMMIT_MESSAGE" \
