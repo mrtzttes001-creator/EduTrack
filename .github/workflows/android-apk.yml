@@ -1,13 +1,27 @@
 name: Build EduTrack Android APK
 
 on:
+  # Native APK builds run only when the Android shell or its native dependencies change.
+  # Web-only changes are delivered by the Live Updates workflow instead.
   push:
     branches:
       - main
       - feature/android-capacitor-app
+    paths:
+      - 'package.json'
+      - 'capacitor.config.ts'
+      - 'android/**'
+      - '.github/workflows/android-apk.yml'
+      - '.github/workflows/android-release.yml'
   pull_request:
     branches:
       - main
+    paths:
+      - 'package.json'
+      - 'capacitor.config.ts'
+      - 'android/**'
+      - '.github/workflows/android-apk.yml'
+      - '.github/workflows/android-release.yml'
   workflow_dispatch:
 
 permissions:
