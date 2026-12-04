@@ -1,0 +1,140 @@
+name: Build signed EduTrack Android release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Release version name, for example 1.1.0"
+        required: true
+        type: string
+      version_code:
+        description: "Android version code (must increase for every release)"
+        required: true
+        type: string
+      release_notes:
+        description: "Short release notes"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || (echo "Missing ANDROID_KEYSTORE_BASE64" && exit 1)
+          test -n "$KEYSTORE_PASSWORD" || (echo "Missing ANDROID_KEYSTORE_PASSWORD" && exit 1)
+          test -n "$KEY_ALIAS" || (echo "Missing ANDROID_KEY_ALIAS" && exit 1)
+          test -n "$KEY_PASSWORD" || (echo "Missing ANDROID_KEY_PASSWORD" && exit 1)
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web app
+        run: npm run build:mobile
+
+      - name: Generate and sync Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Configure stable release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
+        run: |
+          mkdir -p "$HOME/.android"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/edutrack-release.jks"
+          test -s "$HOME/.android/edutrack-release.jks"
+          export SIGNING_STORE_FILE="$HOME/.android/edutrack-release.jks"
+          python3 - <<'PY'
+          import os, re
+          path = "android/app/build.gradle"
+          with open(path, encoding="utf-8") as f:
+              s = f.read()
+          s = re.sub(r'versionCode\\s+\\d+', 'versionCode ' + os.environ["VERSION_CODE"], s, count=1)
+          s = re.sub(r'versionName\\s+"[^"]+"', 'versionName "' + os.environ["VERSION_NAME"] + '"', s, count=1)
+          marker = "    buildTypes {"
+          if marker not in s:
+              raise SystemExit("Could not locate buildTypes block in generated Gradle file")
+          signing = """    signingConfigs {
+              release {
+                  storeFile file(System.getenv("SIGNING_STORE_FILE"))
+                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+          }
+
+          """
+          s = s.replace(marker, signing + marker, 1)
+          start = s.find(marker)
+          release_pos = s.find("release {", start)
+          if release_pos < 0:
+              raise SystemExit("Could not locate release build type")
+          insert_pos = release_pos + len("release {")
+          s = s[:insert_pos] + "\n            signingConfig signingConfigs.release" + s[insert_pos:]
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(s)
+          PY
+        shell: bash
+
+      - name: Build signed release APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
+
+      - name: Prepare standalone APK and checksum
+        env:
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk EduTrack.apk
+          sha256sum EduTrack.apk | awk '{print $1}' > EduTrack.apk.sha256
+          echo "Built EduTrack $VERSION_NAME"
+
+      - name: Publish versioned release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version_name }}
+          name: EduTrack v${{ inputs.version_name }}
+          body: ${{ inputs.release_notes }}
+          files: |
+            EduTrack.apk
+            EduTrack.apk.sha256
+          fail_on_unmatched_files: true
+          make_latest: true
