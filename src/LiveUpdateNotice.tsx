@@ -73,7 +73,7 @@ export default function LiveUpdateNotice() {
     try {
       const update = notice.update;
       const bundle = await CapacitorUpdater.download({
-        url: update.url,
+        url: update.url as string,
         version: update.version,
         ...(update.checksum ? { checksum: update.checksum } : {}),
         ...(update.sessionKey ? { sessionKey: update.sessionKey } : {}),
