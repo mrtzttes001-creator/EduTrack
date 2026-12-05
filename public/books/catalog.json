@@ -1,7 +1,40 @@
 {
-  "version": 1,
+  "version": 2,
   "updatedAt": "2026-12-05",
-  "books": [],
+  "books": [
+    {
+      "id": "minhaji-islamic-11",
+      "subject": "التربية الإسلامية",
+      "title": "التربية الإسلامية – الصف الحادي عشر",
+      "url": "https://minhaji.net/lesson/8845/التربية_الإسلامية",
+      "description": "دروس الفصلين والكتب المقررة وأسئلة الوزارة",
+      "source": "minhaji"
+    },
+    {
+      "id": "minhaji-arabic-11",
+      "subject": "اللغة العربية",
+      "title": "العربية لغتي – الصف الحادي عشر",
+      "url": "https://minhaji.net/lesson/8840/العربية_لغتي",
+      "description": "الوحدات والكتب المقررة وإجابات أسئلة الكتاب",
+      "source": "minhaji"
+    },
+    {
+      "id": "minhaji-english-11",
+      "subject": "اللغة الإنجليزية",
+      "title": "اللغة الإنجليزية – الصف الحادي عشر",
+      "url": "https://minhaji.net/lesson/8843/اللغة_الإنجليزية",
+      "description": "الكتب المقررة ودليل المعلم والمواد المعززة",
+      "source": "minhaji"
+    },
+    {
+      "id": "minhaji-jordan-history-11",
+      "subject": "تاريخ الأردن",
+      "title": "تاريخ الأردن – الصف الحادي عشر",
+      "url": "https://minhaji.net/lesson/8841/تاريخ_الأردن",
+      "description": "الوحدات والكتب المقررة وأوراق العمل والأسئلة الوزارية",
+      "source": "minhaji"
+    }
+  ],
   "subjects": [
     "التربية الإسلامية",
     "اللغة العربية",
