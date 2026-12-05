@@ -31,6 +31,8 @@ jobs:
 
       # Build the normal website for GitHub Pages.
       - name: Build website
+        env:
+          VITE_BUILD_VERSION: ${{ github.sha }}
         run: npm run build
 
       # Preserve the website while the mobile bundle is built separately.
