@@ -247,9 +247,9 @@ export default function Library() {
           <div className="library-book-meta"><div className="library-pdf-icon">PDF</div><div><h3>{book.title}</h3><p>{book.description || 'الكتاب المدرسي الرئيسي'}</p><small>{book.sizeLabel || 'ملف PDF'}{book.version ? ` · الإصدار ${book.version}` : ''}</small></div></div>
           <div className="book-actions">
             <button className="primary-btn book-action" onClick={() => void openBook(book)}>فتح وقراءة</button>
-            {(book.source === 'minhaji' || book.source === 'nccd') ? <span className="file-status">قراءة داخل EduTrack · الكتاب الرسمي 2026–2027 · يتطلب الإنترنت</span> : isSaved
+            {book.viewMode === 'page' ? <span className="file-status">صفحة المصدر · افتحها خارج التطبيق للوصول إلى مرفق 2026</span> : isSaved
               ? <button className="outline-btn book-action" onClick={() => void removeOffline(book)}>محفوظ دون إنترنت · حذف النسخة</button>
-              : <button className="outline-btn book-action" disabled={!!busy} onClick={() => void downloadBook(book)}>{isBusy ? `جارٍ التنزيل ${progress}%` : 'تنزيل للقراءة دون إنترنت'}</button>}
+              : <button className="outline-btn book-action" disabled={!!busy} onClick={() => void downloadBook(book)}>{isBusy ? 'جارٍ التنزيل ' + progress + '%' : 'تنزيل للقراءة دون إنترنت'}</button>}
           </div>
         </article>;
       })}
