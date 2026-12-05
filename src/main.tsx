@@ -4,7 +4,6 @@ import { Capacitor } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import AuthGate from './AuthGate';
 import App from './App';
-import LiveUpdateNotice from './LiveUpdateNotice';
 import './index.css';
 import './live-updates.css';
 
@@ -20,7 +19,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <AuthGate>
         {user => <App key={user.uid} user={user} />}
       </AuthGate>
-      <LiveUpdateNotice />
     </>
   </React.StrictMode>,
 );
