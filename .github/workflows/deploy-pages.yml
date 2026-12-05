@@ -78,7 +78,10 @@ jobs:
           BUILD_VERSION: ${{ github.sha }}
           PAGES_BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
         run: |
-          OTA_URL="${PAGES_BASE}/updates/bundle-${BUILD_VERSION}.zip"
+          # Use the verified GitHub Release asset for OTA downloads.
+          # GitHub Pages remains the manifest host, while the ZIP is served by
+          # the release asset endpoint that this workflow verifies above.
+          OTA_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-${BUILD_VERSION}/bundle-${BUILD_VERSION}.zip"
           jq -n --arg version "$BUILD_VERSION" \
             --arg url "$OTA_URL" \
             --arg comment "تحديث جديد لاختبار اكتشاف التحديثات المباشرة" \
@@ -106,14 +109,14 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-      # Verify that the public manifest points to the Pages-hosted ZIP itself.
+      # Verify that the public manifest points to the verified GitHub Release ZIP.
       - name: Verify deployed OTA manifest and bundle
         env:
           PAGES_BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
         run: |
           curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 "$PAGES_BASE/updates/latest.json" -o /tmp/latest.json
           OTA_URL="$(jq -r '.url' /tmp/latest.json)"
-          EXPECTED_URL="$PAGES_BASE/updates/bundle-${GITHUB_SHA}.zip"
+          EXPECTED_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-${GITHUB_SHA}/bundle-${GITHUB_SHA}.zip"
           test "$OTA_URL" = "$EXPECTED_URL"
           echo "Published direct OTA URL: $OTA_URL"
           curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 "$OTA_URL" -o /tmp/edutrack-deployed-ota.zip
