@@ -326,8 +326,6 @@ export default function Library() {
     {message && <p className="library-message" role="status">{message}</p>}
     {opened && <div className="pdf-viewer-overlay" role="dialog" aria-modal="true" aria-label={opened.title}>
       <div className="pdf-viewer-panel"><div className="pdf-viewer-head"><div><b>{opened.title}</b><small>{opened.source === 'minhaji' ? 'منهاجي · كتاب الطالب' : opened.source === 'nccd' ? 'المركز الوطني لتطوير المناهج' : 'عارض الكتب داخل EduTrack'}</small></div><div className="pdf-viewer-tools">
-          {opened.pageUrl && opened.view === 'pdf' && <button className="outline-btn" onClick={() => setOpened({ ...opened, url: opened.pageUrl!, view: 'page' })}>عرض صفحة الكتاب</button>}
-          {opened.originalUrl && opened.view === 'page' && <button className="outline-btn" onClick={() => setOpened({ ...opened, url: `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(opened.originalUrl!)}`, view: 'pdf' })}>العودة إلى معاينة PDF</button>}
           <button className="outline-btn" onClick={() => { if (opened.url.startsWith('blob:')) URL.revokeObjectURL(opened.url); setOpened(null); }}>إغلاق ✕</button></div></div>
         {opened.view === "pdf" ? <PdfReader src={opened.url} title={opened.title} /> : <div className="library-source-fallback">
           <p>الموقع المصدر يمنع عرض صفحته داخل التطبيق. افتح صفحة الكتاب في المتصفح للوصول إلى مرفق نسخة 2026.</p>
