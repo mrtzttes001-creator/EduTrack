@@ -244,16 +244,16 @@ jobs:
           if "StudyAlarmPlugin.class" not in source:
             import re
             source = source.replace("import com.getcapacitor.BridgeActivity;", "import com.getcapacitor.BridgeActivity;\nimport com.mohammedaziz.edutrack.StudyAlarmPlugin;")
-            match = re.search(r"(?:public|protected)\\s+void\\s+onCreate\\s*\\([^)]*\\)\\s*\\{", source)
+            match = re.search(r"(?:public|protected)\s+void\s+onCreate\s*\\([^)]*\\)\s*\\{", source)
             if match:
               insert_at = match.end()
-              source = source[:insert_at] + "\\n        registerPlugin(StudyAlarmPlugin.class);" + source[insert_at:]
+              source = source[:insert_at] + "\n        registerPlugin(StudyAlarmPlugin.class);" + source[insert_at:]
             else:
-              class_match = re.search(r"public\\s+class\\s+MainActivity\\s+extends\\s+BridgeActivity\\s*\\{", source)
+              class_match = re.search(r"public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\\{", source)
               if not class_match:
                 raise SystemExit("Could not locate MainActivity class declaration")
               insert_at = class_match.end()
-              source = source[:insert_at] + "\\n    @Override public void onCreate(android.os.Bundle savedInstanceState) {\\n        registerPlugin(StudyAlarmPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }" + source[insert_at:]
+              source = source[:insert_at] + "\n    @Override public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(StudyAlarmPlugin.class);\n        super.onCreate(savedInstanceState);\n    }" + source[insert_at:]
           main.write_text(source, encoding="utf-8")
           print("Registered StudyAlarmPlugin in", main)
           if "StudyAlarmPlugin.class" not in main.read_text(encoding="utf-8"):
