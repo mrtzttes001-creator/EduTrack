@@ -129,7 +129,7 @@ export default function AlarmCenter({ userId }: { userId: string }) {
       body: alarm.subject + ' · ' + alarm.title,
       schedule: {
         on: {
-          weekday: day + 1,
+          weekday: (day + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7,
           hour: Number(alarm.time.slice(0, 2)),
           minute: Number(alarm.time.slice(3, 5)),
         },
