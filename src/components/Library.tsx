@@ -237,7 +237,9 @@ function PdfReader({
         const canvas = canvasRef.current;
         const context = canvas.getContext('2d', { alpha: false });
         if (!context) return;
-        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        // Render at a deliberately higher backing resolution than the CSS display size.
+        // Many Android WebViews report a low DPR; trusting it makes small Arabic text look soft.
+        const pixelRatio = Math.min(Math.max(window.devicePixelRatio || 1, 3), 3);
         canvas.width = Math.ceil(viewport.width * pixelRatio);
         canvas.height = Math.ceil(viewport.height * pixelRatio);
         canvas.style.width = Math.floor(viewport.width) + 'px';
