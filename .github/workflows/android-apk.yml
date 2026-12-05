@@ -311,119 +311,149 @@ jobs:
           import android.os.*;
           import android.content.*;
           import android.graphics.Color;
-          import android.graphics.Typeface;
+          import android.graphics.*;
           import android.graphics.drawable.GradientDrawable;
           import android.media.*;
+          import android.animation.*;
           import android.view.*;
+          import android.view.animation.*;
           import android.widget.*;
           public class AlarmRingingActivity extends Activity {
             private Ringtone ringtone; private int alarmId;
             private String alarmTitle,alarmBody,soundUri;
+            private ValueAnimator ambientAnimator;
+            private FrameLayout scene;
+            private int gold=0xffe8ca88, white=0xfff6f8f7, muted=0xffa8bfbd;
             @Override protected void onCreate(Bundle state) {
               super.onCreate(state);
               if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true);}
               getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON|WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+              if(Build.VERSION.SDK_INT>=21){getWindow().setStatusBarColor(0xff0b2026);getWindow().setNavigationBarColor(0xff08171d);getWindow().getDecorView().setSystemUiVisibility(0);}
               alarmId=getIntent().getIntExtra("alarmId",0);
               alarmTitle=getIntent().getStringExtra("alarmTitle"); alarmBody=getIntent().getStringExtra("alarmBody"); soundUri=getIntent().getStringExtra("soundUri");
               render(); startSound();
             }
-            private GradientDrawable bg(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;}
-            private GradientDrawable shape(int color,int radius,int strokeColor){
+            private GradientDrawable rounded(int color,int radius,int stroke){
               GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);
-              if(strokeColor!=0)d.setStroke(1,strokeColor);
-              return d;
+              if(stroke!=0)d.setStroke(1,stroke);return d;
             }
-            private TextView text(String value,int size,int color,boolean bold){
+            private TextView label(String value,int size,int color,boolean bold){
               TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);
-              t.setGravity(Gravity.CENTER);t.setIncludeFontPadding(true);
-              if(bold)t.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
-              return t;
+              t.setGravity(Gravity.CENTER);t.setIncludeFontPadding(false);
+              t.setTypeface(Typeface.create("sans-serif",bold?Typeface.BOLD:Typeface.NORMAL));return t;
             }
-            private Button actionButton(String label,int fill,int foreground,int stroke){
-              Button b=new Button(this);b.setText(label);b.setTextColor(foreground);
-              b.setTextSize(16);b.setAllCaps(false);b.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
-              b.setBackground(shape(fill,24,stroke));b.setElevation(0);
-              if(Build.VERSION.SDK_INT>=21)b.setStateListAnimator(null);
-              b.setPadding(18,8,18,8);return b;
+            private LinearLayout.Layouts params(int w,int h){return null;}
+            private void animateIn(View v,long delay){
+              v.setAlpha(0f);v.setTranslationY(28f);
+              v.animate().alpha(1f).translationY(0f).setStartDelay(delay).setDuration(650).setInterpolator(new DecelerateInterpolator()).start();
+            }
+            private Button makeButton(String value,int fill,int fg,int stroke){
+              Button b=new Button(this);b.setText(value);b.setTextColor(fg);b.setTextSize(16);
+              b.setAllCaps(false);b.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+              b.setBackground(rounded(fill,22,stroke));b.setElevation(0);b.setPadding(14,6,14,6);
+              if(Build.VERSION.SDK_INT>=21)b.setStateListAnimator(null);return b;
             }
             private void render(){
-              final int ink=0xfff4f7f6, muted=0xffa9bfbd, gold=0xffe4c987, panel=0xff15363a, border=0xff315257;
-              android.widget.ScrollView scroll=new android.widget.ScrollView(this);
-              scroll.setFillViewport(true);scroll.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff102e32,0xff08171e,0xff07151b}));
-              android.widget.LinearLayout root=new android.widget.LinearLayout(this);
-              root.setOrientation(1);root.setGravity(Gravity.CENTER_HORIZONTAL);root.setPadding(26,24,26,30);
-              scroll.addView(root,new android.widget.ScrollView.LayoutParams(-1,-1));
+              scene=new FrameLayout(this);
+              scene.setBackgroundColor(0xff08191f);
+              AmbientBackdrop backdrop=new AmbientBackdrop(this);
+              scene.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
+              ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
+              scroll.setVerticalScrollBarEnabled(false);
+              LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
+              content.setGravity(Gravity.CENTER_HORIZONTAL);content.setPadding(25,22,25,26);
+              scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
+              scene.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
 
-              android.widget.LinearLayout header=new android.widget.LinearLayout(this);
-              header.setGravity(Gravity.CENTER);header.setOrientation(1);
+              LinearLayout brandRow=new LinearLayout(this);brandRow.setGravity(Gravity.CENTER);brandRow.setOrientation(LinearLayout.HORIZONTAL);
               ImageView logo=new ImageView(this);
-              try{logo.setImageDrawable(getPackageManager().getApplicationIcon(getPackageName()));}
-              catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
-              logo.setPadding(17,17,17,17);logo.setBackground(shape(0xfff7fbfa,28,0));
-              android.widget.LinearLayout.LayoutParams logoLp=new android.widget.LinearLayout.LayoutParams(62,62);
-              logoLp.bottomMargin=12;header.addView(logo,logoLp);
-              TextView brand=text("EDUTRACK  /  STUDY ALARM",11,gold,true);brand.setLetterSpacing(.12f);
-              header.addView(brand);root.addView(header);
+              try{logo.setImageDrawable(getPackageManager().getApplicationIcon(getPackageName()));}catch(Exception ignored){}
+              logo.setBackground(rounded(0xfff5f8f6,15,0));logo.setPadding(8,8,8,8);
+              LinearLayout.LayoutParams logoP=new LinearLayout.LayoutParams(38,38);logoP.rightMargin=10;brandRow.addView(logo,logoP);
+              LinearLayout brandText=new LinearLayout(this);brandText.setOrientation(LinearLayout.VERTICAL);
+              TextView brand=label("EDUTRACK",13,white,true);brand.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
+              TextView sub=label("STUDY • FOCUS • GROW",8,gold,true);sub.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);sub.setLetterSpacing(.16f);
+              brandText.addView(brand);LinearLayout.LayoutParams subP=new LinearLayout.LayoutParams(-1,-2);subP.topMargin=3;brandText.addView(sub,subP);
+              brandRow.addView(brandText);content.addView(brandRow);
+              View line=new View(this);line.setBackgroundColor(0x335e8582);
+              LinearLayout.LayoutParams lineP=new LinearLayout.LayoutParams(-1,1);lineP.topMargin=18;content.addView(line,lineP);
 
-              TextView eyebrow=text("حان الآن موعدك",13,muted,false);
-              android.widget.LinearLayout.LayoutParams eyeLp=new android.widget.LinearLayout.LayoutParams(-1,-2);
-              eyeLp.topMargin=38;root.addView(eyebrow,eyeLp);
-              TextView headline=text("حان وقت الدراسة",29,ink,true);
-              android.widget.LinearLayout.LayoutParams headLp=new android.widget.LinearLayout.LayoutParams(-1,-2);
-              headLp.topMargin=7;root.addView(headline,headLp);
+              TextView overline=label("حان الآن موعدك",13,muted,true);
+              LinearLayout.LayoutParams overP=new LinearLayout.LayoutParams(-1,-2);overP.topMargin=24;content.addView(overline,overP);
+              TextView heading=label("حان وقت الدراسة",30,white,true);
+              LinearLayout.LayoutParams headingP=new LinearLayout.LayoutParams(-1,-2);headingP.topMargin=7;content.addView(heading,headingP);
 
-              android.widget.LinearLayout clockCard=new android.widget.LinearLayout(this);
-              clockCard.setOrientation(1);clockCard.setGravity(Gravity.CENTER);
-              clockCard.setPadding(18,18,18,18);clockCard.setBackground(shape(panel,28,border));
-              android.widget.LinearLayout.LayoutParams cardLp=new android.widget.LinearLayout.LayoutParams(-1,-2);
-              cardLp.topMargin=30;clockCard.setElevation(2);root.addView(clockCard,cardLp);
-              TextClock clock=new TextClock(this);
-              clock.setFormat24Hour("HH:mm");clock.setFormat12Hour("hh:mm");
-              clock.setTextColor(gold);clock.setTextSize(54);
+              FrameLayout clockWrap=new FrameLayout(this);
+              LinearLayout.LayoutParams clockP=new LinearLayout.LayoutParams(270,270);clockP.topMargin=19;clockP.gravity=Gravity.CENTER;
+              content.addView(clockWrap,clockP);
+              View halo=new View(this);halo.setBackground(rounded(0x223cc7bd,140,0));
+              FrameLayout.LayoutParams haloP=new FrameLayout.LayoutParams(260,260,Gravity.CENTER);clockWrap.addView(halo,haloP);
+              View ring=new View(this);GradientDrawable ringBg=new GradientDrawable();ringBg.setShape(GradientDrawable.OVAL);ringBg.setColor(0x182caaa3);ringBg.setStroke(2,0x7775cfc1);ring.setBackground(ringBg);
+              FrameLayout.LayoutParams ringP=new FrameLayout.LayoutParams(226,226,Gravity.CENTER);clockWrap.addView(ring,ringP);
+              LinearLayout clockFace=new LinearLayout(this);clockFace.setOrientation(LinearLayout.VERTICAL);clockFace.setGravity(Gravity.CENTER);
+              clockFace.setBackground(rounded(0xe817343a,120,0x5574bcb0));
+              FrameLayout.LayoutParams faceP=new FrameLayout.LayoutParams(194,194,Gravity.CENTER);clockWrap.addView(clockFace,faceP);
+              TextView timeLabel=label("الوقت الحالي",11,muted,false);clockFace.addView(timeLabel);
+              TextClock clock=new TextClock(this);clock.setFormat24Hour("HH:mm");clock.setFormat12Hour("hh:mm");
+              clock.setTextColor(gold);clock.setTextSize(48);clock.setGravity(Gravity.CENTER);
               clock.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));
-              clock.setGravity(Gravity.CENTER);
-              clockCard.addView(clock,new android.widget.LinearLayout.LayoutParams(-1,-2));
-              TextView now=text("الوقت الحالي",11,muted,false);
-              android.widget.LinearLayout.LayoutParams nowLp=new android.widget.LinearLayout.LayoutParams(-1,-2);
-              nowLp.topMargin=3;clockCard.addView(now,nowLp);
+              LinearLayout.LayoutParams timeP=new LinearLayout.LayoutParams(-1,-2);timeP.topMargin=8;clockFace.addView(clock,timeP);
+              TextView date=label(new java.text.SimpleDateFormat("EEEE، d MMMM",new java.util.Locale("ar")).format(new java.util.Date()),12,muted,false);
+              LinearLayout.LayoutParams dateP=new LinearLayout.LayoutParams(-1,-2);dateP.topMargin=8;clockFace.addView(date,dateP);
 
-              android.widget.LinearLayout info=new android.widget.LinearLayout(this);
-              info.setOrientation(1);info.setGravity(Gravity.CENTER);
-              info.setPadding(18,23,18,23);
-              android.widget.LinearLayout.LayoutParams infoLp=new android.widget.LinearLayout.LayoutParams(-1,-2);
-              infoLp.topMargin=14;root.addView(info,infoLp);
-              TextView category=text(alarmBody==null||alarmBody.trim().isEmpty()?"موعد دراسي":alarmBody,20,gold,true);
-              info.addView(category);
-              TextView title=text(alarmTitle==null||alarmTitle.trim().isEmpty()?"منبّه الدراسة":alarmTitle,15,muted,false);
-              android.widget.LinearLayout.LayoutParams titleLp=new android.widget.LinearLayout.LayoutParams(-1,-2);
-              titleLp.topMargin=8;info.addView(title,titleLp);
+              LinearLayout detailCard=new LinearLayout(this);detailCard.setOrientation(LinearLayout.VERTICAL);
+              detailCard.setGravity(Gravity.CENTER);detailCard.setPadding(18,17,18,17);
+              detailCard.setBackground(rounded(0xdd17343a,23,0x5572aaa2));
+              LinearLayout.LayoutParams detailP=new LinearLayout.LayoutParams(-1,-2);detailP.topMargin=13;content.addView(detailCard,detailP);
+              TextView chip=label("✦  موعدك الدراسي  ✦",11,gold,true);detailCard.addView(chip);
+              TextView title=label(alarmTitle==null||alarmTitle.trim().isEmpty()?"منبّه الدراسة":alarmTitle,20,white,true);
+              LinearLayout.LayoutParams titleP=new LinearLayout.LayoutParams(-1,-2);titleP.topMargin=9;detailCard.addView(title,titleP);
+              if(alarmBody!=null&&!alarmBody.trim().isEmpty()){
+                TextView body=label(alarmBody,13,muted,false);LinearLayout.LayoutParams bodyP=new LinearLayout.LayoutParams(-1,-2);bodyP.topMargin=6;detailCard.addView(body,bodyP);
+              }
 
-              android.widget.LinearLayout actions=new android.widget.LinearLayout(this);
-              actions.setOrientation(1);actions.setGravity(Gravity.CENTER);
-              android.widget.LinearLayout.LayoutParams actionsLp=new android.widget.LinearLayout.LayoutParams(-1,-2);
-              actionsLp.topMargin=12;root.addView(actions,actionsLp);
-              Button snooze=actionButton("غفوة لمدة 5 دقائق",0xffe7d5a4,0xff15282a,0);
-              android.widget.LinearLayout.LayoutParams snoozeLp=new android.widget.LinearLayout.LayoutParams(-1,58);
-              snoozeLp.bottomMargin=12;actions.addView(snooze,snoozeLp);
+              TextView hint=label("جاهز تبدأ جلسة جديدة من الإنجاز؟",13,muted,false);
+              LinearLayout.LayoutParams hintP=new LinearLayout.LayoutParams(-1,-2);hintP.topMargin=22;content.addView(hint,hintP);
+              LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.VERTICAL);actions.setGravity(Gravity.CENTER);
+              LinearLayout.LayoutParams actionsP=new LinearLayout.LayoutParams(-1,-2);actionsP.topMargin=15;content.addView(actions,actionsP);
+              Button snooze=makeButton("◷   غفوة لمدة 5 دقائق",0xffe8ca88,0xff10282c,0);
+              LinearLayout.LayoutParams snoozeP=new LinearLayout.LayoutParams(-1,58);snoozeP.bottomMargin=11;actions.addView(snooze,snoozeP);
               snooze.setOnClickListener(v->{stopSound();AlarmReceiver.schedule(this,alarmId,System.currentTimeMillis()+5*60*1000,alarmTitle,alarmBody,soundUri);finish();});
-              Button stop=actionButton("إيقاف المنبّه",0xff17383c,ink,border);
-              android.widget.LinearLayout.LayoutParams stopLp=new android.widget.LinearLayout.LayoutParams(-1,58);
-              actions.addView(stop,stopLp);
+              Button stop=makeButton("إيقاف المنبّه",0xff183a40,white,0xff59817c);
+              LinearLayout.LayoutParams stopP=new LinearLayout.LayoutParams(-1,56);actions.addView(stop,stopP);
               stop.setOnClickListener(v->{stopSound();((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(alarmId);finish();});
+              TextView footer=label("كل جلسة دراسة تقرّبك من هدفك",11,0xff7f9e9c,false);
+              LinearLayout.LayoutParams footP=new LinearLayout.LayoutParams(-1,-2);footP.topMargin=24;content.addView(footer,footP);
 
-              TextView footer=text("خذ نفساً عميقاً، وابدأ بخطوتك التالية",12,muted,false);
-              android.widget.LinearLayout.LayoutParams footerLp=new android.widget.LinearLayout.LayoutParams(-1,-2);
-              footerLp.topMargin=28;root.addView(footer,footerLp);
-              setContentView(scroll);
-              getWindow().setStatusBarColor(0xff102e32);
-              getWindow().setNavigationBarColor(0xff07151b);
-              if(Build.VERSION.SDK_INT>=21)getWindow().getDecorView().setSystemUiVisibility(0);
+              setContentView(scene);
+              animateIn(brandRow,80);animateIn(overline,170);animateIn(heading,240);
+              animateIn(clockWrap,310);animateIn(detailCard,390);animateIn(hint,460);animateIn(actions,520);animateIn(footer,590);
+              ambientAnimator=ValueAnimator.ofFloat(0.94f,1.06f);ambientAnimator.setDuration(2400);
+              ambientAnimator.setRepeatMode(ValueAnimator.REVERSE);ambientAnimator.setRepeatCount(ValueAnimator.INFINITE);
+              ambientAnimator.setInterpolator(new AccelerateDecelerateInterpolator());
+              ambientAnimator.addUpdateListener(a->{float v=(Float)a.getAnimatedValue();halo.setScaleX(v);halo.setScaleY(v);ring.setAlpha(.65f+(v-.94f)*1.5f);});
+              ambientAnimator.start();
+            }
+            private class AmbientBackdrop extends View {
+              private Paint p=new Paint(3);private float phase=0.5f;
+              AmbientBackdrop(Context c){super(c);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+              @Override protected void onDraw(Canvas c){
+                super.onDraw(c);float w=getWidth(),h=getHeight();
+                p.setShader(new LinearGradient(0,0,w,h,new int[]{0xff102e34,0xff0b2028,0xff07151c},null,Shader.TileMode.CLAMP));
+                c.drawRect(0,0,w,h,p);p.setShader(null);
+                float x=w*(.5f+.24f*(float)Math.sin(phase)),y=h*.34f;
+                p.setShader(new RadialGradient(x,y,Math.max(w*.62f,1),new int[]{0x4439b6a9,0x11318e88,0x000b2028},null,Shader.TileMode.CLAMP));
+                c.drawRect(0,0,w,h,p);p.setShader(null);
+                p.setColor(0x22d8c18a);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);
+                c.drawCircle(w*.5f,h*.34f,w*.40f,p);p.setStyle(Paint.Style.FILL);
+              }
+              void setPhase(float v){phase=v;invalidate();}
             }
             private void startSound(){
               try{android.net.Uri uri=AlarmReceiver.resolveSound(this,soundUri);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);ringtone=RingtoneManager.getRingtone(this,uri);if(ringtone!=null){ringtone.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);ringtone.play();}}catch(Exception ignored){}
             }
             private void stopSound(){try{if(ringtone!=null&&ringtone.isPlaying())ringtone.stop();}catch(Exception ignored){}}
-            @Override protected void onDestroy(){stopSound();super.onDestroy();}
+            @Override protected void onDestroy(){if(ambientAnimator!=null)ambientAnimator.cancel();stopSound();super.onDestroy();}
           }'''
           }
           for name, content in files.items():
