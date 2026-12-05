@@ -132,9 +132,9 @@ jobs:
               Uri alarmDefault = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
               Uri callDefault = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
               Uri notificationDefault = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-              if (alarmDefault != null) available.putIfAbsent(alarmDefault.toString(), "نغمة المنبّه الافتراضية");
-              if (callDefault != null) available.putIfAbsent(callDefault.toString(), "نغمة المكالمات الافتراضية");
-              if (notificationDefault != null) available.putIfAbsent(notificationDefault.toString(), "نغمة الإشعارات الافتراضية");
+              if (alarmDefault != null && !available.containsKey(alarmDefault.toString())) available.put(alarmDefault.toString(), "نغمة المنبّه الافتراضية");
+              if (callDefault != null && !available.containsKey(callDefault.toString())) available.put(callDefault.toString(), "نغمة المكالمات الافتراضية");
+              if (notificationDefault != null && !available.containsKey(notificationDefault.toString())) available.put(notificationDefault.toString(), "نغمة الإشعارات الافتراضية");
 
               JSArray result = new JSArray();
               for (Map.Entry<String,String> entry : available.entrySet()) {
@@ -340,7 +340,7 @@ jobs:
               setContentView(root);
             }
             private void startSound(){
-              try{android.net.Uri uri=AlarmReceiver.resolveSound(this,soundUri);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);ringtone=RingtoneManager.getRingtone(this,uri);if(ringtone!=null){ringtone.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);ringtone.play();}}catch(Exception ignored){}
+              try{android.net.Uri uri=AlarmReceiver.resolveSound(this,soundUri);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);ringtone=RingtoneManager.getRingtone(this,uri);if(ringtone!=null){ringtone.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);ringtone.play();}}catch(Exception ignored){}
             }
             private void stopSound(){try{if(ringtone!=null&&ringtone.isPlaying())ringtone.stop();}catch(Exception ignored){}}
             @Override protected void onDestroy(){stopSound();super.onDestroy();}
