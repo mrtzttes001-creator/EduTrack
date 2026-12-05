@@ -33,15 +33,18 @@ jobs:
       - name: Build website
         run: npm run build
 
+      # Preserve the website while the mobile bundle is built separately.
       - name: Preserve website files
         run: cp -a dist /tmp/edutrack-pages
 
-      # Build a separate Capacitor-compatible bundle with relative asset paths.
+      # Build a Capacitor-compatible bundle with relative asset paths.
       - name: Build mobile update bundle
         env:
           VITE_BUILD_VERSION: ${{ github.sha }}
         run: npm run build:mobile
 
+      # Keep the versioned ZIP on GitHub Pages so Android can download it
+      # directly without GitHub Release redirects or a secondary asset CDN.
       - name: Package live update bundle
         env:
           BUILD_VERSION: ${{ github.sha }}
@@ -49,8 +52,7 @@ jobs:
           mkdir -p /tmp/edutrack-pages/updates
           (cd dist && zip -qr "/tmp/edutrack-pages/updates/bundle-${BUILD_VERSION}.zip" .)
 
-      # Publish the ZIP as a GitHub Release asset. This gives Android's
-      # native downloader a stable direct-download endpoint with redirects.
+      # Also keep a GitHub Release copy as a manual recovery/backup download.
       - name: Publish OTA bundle release asset
         uses: softprops/action-gh-release@v2
         with:
@@ -61,7 +63,7 @@ jobs:
           overwrite_files: true
           make_latest: false
 
-      - name: Verify release OTA archive
+      - name: Verify backup release archive
         env:
           BUILD_VERSION: ${{ github.sha }}
         run: |
@@ -69,14 +71,15 @@ jobs:
           curl --fail --location --retry 4 --retry-all-errors --retry-delay 2 "$OTA_URL" -o /tmp/edutrack-ota-check.zip
           unzip -tq /tmp/edutrack-ota-check.zip
           unzip -Z1 /tmp/edutrack-ota-check.zip | grep -qx 'index.html'
-          echo "OTA archive verified: $(stat -c%s /tmp/edutrack-ota-check.zip) bytes"
+          echo "Backup OTA archive verified: $(stat -c%s /tmp/edutrack-ota-check.zip) bytes"
 
       - name: Create update manifest
         env:
           BUILD_VERSION: ${{ github.sha }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          PAGES_BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
         run: |
-          OTA_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-${BUILD_VERSION}/bundle-${BUILD_VERSION}.zip"
+          OTA_URL="${PAGES_BASE}/updates/bundle-${BUILD_VERSION}.zip"
           jq -n --arg version "$BUILD_VERSION" \
             --arg url "$OTA_URL" \
             --arg comment "$COMMIT_MESSAGE" \
@@ -104,13 +107,16 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
+      # Verify that the public manifest points to the Pages-hosted ZIP itself.
       - name: Verify deployed OTA manifest and bundle
         env:
           PAGES_BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
         run: |
           curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 "$PAGES_BASE/updates/latest.json" -o /tmp/latest.json
           OTA_URL="$(jq -r '.url' /tmp/latest.json)"
-          echo "Published bundle URL: $OTA_URL"
+          EXPECTED_URL="$PAGES_BASE/updates/bundle-${GITHUB_SHA}.zip"
+          test "$OTA_URL" = "$EXPECTED_URL"
+          echo "Published direct OTA URL: $OTA_URL"
           curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 "$OTA_URL" -o /tmp/edutrack-deployed-ota.zip
           unzip -tq /tmp/edutrack-deployed-ota.zip
           unzip -Z1 /tmp/edutrack-deployed-ota.zip | grep -qx 'index.html'
