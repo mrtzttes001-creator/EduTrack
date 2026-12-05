@@ -114,3 +114,10 @@ button{cursor:pointer}
 @media(max-width:760px){.library-book-row{align-items:stretch;flex-direction:column}.library-book-row .book-actions{width:100%}.library-book-row .book-actions button{flex:1}}
 
 .pdf-viewer-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pdf-viewer-head{gap:12px}@media(max-width:600px){.pdf-viewer-tools .outline-btn{font-size:10px;padding:7px 9px}}
+
+.pdfjs-reader{height:calc(100% - 64px);overflow:auto;background:#f2f4f7;color:#17212b;padding:12px}
+.pdfjs-toolbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:14px;padding:10px;background:#fff;border-radius:10px;margin-bottom:12px}
+.pdfjs-page{display:flex;justify-content:center;min-height:180px;padding:8px}
+.pdfjs-page canvas{max-width:100%;height:auto;box-shadow:0 2px 12px #0002;background:#fff}
+.library-source-fallback{padding:24px;display:grid;gap:16px;justify-items:center;text-align:center}
+.pdf-viewer-panel:has(.pdfjs-reader){height:min(94vh,1000px)}
