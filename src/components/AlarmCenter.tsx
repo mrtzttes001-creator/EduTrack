@@ -261,7 +261,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
   async function toggleAlarm(alarm: StudyAlarm) {
     const updated = { ...alarm, enabled: !alarm.enabled };
     try {
-      const exactAllowed = Capacitor.isNativePlatform() && updated.enabled ? await ensureExactAlarmPermission() : true;
+      if (Capacitor.isNativePlatform() && updated.enabled) await ensureExactAlarmPermission();
       const scheduleWarning = Capacitor.isNativePlatform() ? await scheduleNative(updated, alarm.notificationIds) : null;
       setAlarms(current => current.map(item => item.id === alarm.id ? updated : item));
       setMessage(scheduleWarning ? 'تم التفعيل، لكن قد يتأخر التنبيه دون إذن المنبّهات الدقيقة.' : (updated.enabled ? 'تم تفعيل المنبّه.' : 'تم إيقاف المنبّه.'));
@@ -291,16 +291,16 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
     setActiveAlarm(null);
     if (Capacitor.isNativePlatform()) {
       const id = alarm.id + 1000000000;
-      void LocalNotifications.schedule({
-        notifications: [{
+      void StudyAlarmNative.schedule({
+        alarms: [{
           id,
+          at: Date.now() + 5 * 60 * 1000,
           title: 'تذكير الدراسة | EduTrack',
           body: alarm.subject + ' · ' + alarm.title,
-          schedule: { at: new Date(Date.now() + 5 * 60 * 1000), allowWhileIdle: true },
-          channelId: ALARM_CHANNEL_ID,
-          sound: 'default',
-          isExactNotification: true,
         }],
+      }).catch(error => {
+        console.error('EduTrack native snooze failed:', error);
+        setMessage('تعذّر تأجيل المنبّه. تحقق من صلاحيات المنبّهات.');
       });
     } else {
       window.setTimeout(() => {
