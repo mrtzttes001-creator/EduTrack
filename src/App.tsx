@@ -37,6 +37,7 @@ const timetable = [
 
 const businessPathSubjects = ['استكشاف الأعمال', 'تمويل الأعمال'];
 const subjects = [...new Set(timetable.flatMap(day => day.lessons))].filter(subject => !businessPathSubjects.includes(subject));
+const alarmSubjects = [...new Set([...timetable.flatMap(day => day.lessons), 'مذاكرة عامة'])];
 
 const tasks = [
   { title: 'تمرين 1.1: تقرير مقارنة مؤسستي أعمال', criteria: 'A.P1 · A.P2 · A.M1 · B.P3 · B.M2 · AB.D1', detail: 'قارن بين شركتين: السمات والغايات والأهداف، أصحاب المصلحة وتأثيرهم، الهيكل التنظيمي، وتقييم أسباب نجاح كل شركة.' },
@@ -71,6 +72,7 @@ function Icon({ name }: { name: string }) {
     award: 'm12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
     bookOpen: 'M3 5.5A2.5 2.5 0 0 1 5.5 3H12v17H5.5A2.5 2.5 0 0 0 3 22zM21 5.5A2.5 2.5 0 0 0 18.5 3H12v17h6.5a2.5 2.5 0 0 1 2.5 2z',
     refresh: 'M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3',
+    alarm: 'M12 8v4l2.5 2.5M5.6 3.8 3 6.5M18.4 3.8 21 6.5M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0',
   };
   return <svg viewBox="0 0 24 24" aria-hidden="true" className="nav-icon"><path d={paths[name] || paths.home} /></svg>;
 }
@@ -88,6 +90,12 @@ export default function App({ user }: { user: User }) {
   const [form, setForm] = useState({ subject: '', title: '', date: '', mark: '', total: '100', note: '', type: 'واجب' });
   const [notice, setNotice] = useState('');
   const average = useMemo(() => grades.length ? Math.round(grades.reduce((sum, g) => sum + (g.mark / g.total) * 100, 0) / grades.length) : null, [grades]);
+
+  useEffect(() => {
+    const openAlarms = () => { setPage('alarm'); setMobileMenu(false); };
+    window.addEventListener('edutrack:open-alarms', openAlarms);
+    return () => window.removeEventListener('edutrack:open-alarms', openAlarms);
+  }, []);
 
   // Native Android behavior: match the dark EduTrack shell and handle the system back button.
   useEffect(() => {
@@ -218,7 +226,7 @@ export default function App({ user }: { user: User }) {
         <div className="side-caption">مساحة الطالب</div>
         <nav className="side-nav" aria-label="التنقل الرئيسي">
           {nav.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)}>
-            <Icon name={item.id === 'dashboard' ? 'home' : item.id === 'timetable' ? 'calendar' : item.id === 'btec' ? 'award' : item.id === 'grades' ? 'chart' : item.id === 'performance' ? 'chart' : item.id === 'teachers' ? 'users' : item.id === 'updates' ? 'refresh' : item.id === 'alarm' ? 'calendar' : 'book'} />
+            <Icon name={item.id === 'dashboard' ? 'home' : item.id === 'timetable' ? 'calendar' : item.id === 'btec' ? 'award' : item.id === 'grades' ? 'chart' : item.id === 'performance' ? 'chart' : item.id === 'teachers' ? 'users' : item.id === 'updates' ? 'refresh' : item.id === 'alarm' ? 'alarm' : 'book'} />
             <span>{item.label}</span><small>{item.short}</small>
           </button>)}
         </nav>
@@ -329,7 +337,7 @@ export default function App({ user }: { user: User }) {
 
         {page === 'teachers' && <section className="page-content"><div className="page-intro"><span className="section-kicker">PEOPLE & SUBJECTS</span><h1>دليل المعلمين</h1><p>أسماء المعلمين والمواد كما وردت في بيانات المنصة الأصلية.</p></div><div className="teacher-grid">{teachers.map((teacher, i) => <article className="content-card teacher-card" key={teacher.name}><div className={`teacher-avatar avatar-${i % 4}`}>{teacher.initials}</div><div><h3>{teacher.name}</h3><p>{teacher.subject}</p></div><span className="teacher-index">0{i + 1}</span></article>)}</div></section>}
 
-        {page === 'alarm' && <AlarmCenter userId={user.uid} />}
+        <AlarmCenter userId={user.uid} subjects={alarmSubjects} visible={page === 'alarm'} />
 
         {page === 'updates' && <section className="page-content"><UpdateCenter /></section>}
 
