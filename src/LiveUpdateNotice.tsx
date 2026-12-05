@@ -11,6 +11,7 @@ type LiveUpdate = {
   version: string;
   url: string;
   comment?: string;
+  checksum?: string;
   requiresNative?: boolean;
 };
 
@@ -176,6 +177,7 @@ export default function LiveUpdateNotice() {
       const bundle = await CapacitorUpdater.download({
         url: notice.update.url,
         version: notice.update.version,
+        checksum: notice.update.checksum,
       });
 
       await CapacitorUpdater.set({ id: bundle.id });
