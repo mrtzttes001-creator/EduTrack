@@ -11,7 +11,7 @@ type LiveUpdate = {
   version: string;
   url: string;
   comment?: string;
-  checksum?: string;
+  checksum: string;
   requiresNative?: boolean;
 };
 
@@ -75,9 +75,11 @@ export default function LiveUpdateNotice() {
           typeof latest.version !== 'string' ||
           !latest.version ||
           typeof latest.url !== 'string' ||
-          !/^https:\/\//i.test(latest.url)
+          !/^https:\/\//i.test(latest.url) ||
+          typeof latest.checksum !== 'string' ||
+          !/^[a-f0-9]{64}$/i.test(latest.checksum)
         ) {
-          throw new Error('ملف التحديث غير صالح.');
+          throw new Error('ملف التحديث غير صالح أو أن بصمة SHA-256 مفقودة أو غير صحيحة.');
         }
 
         const bundleUrl = new URL(latest.url);
@@ -201,7 +203,7 @@ export default function LiveUpdateNotice() {
       const bundle = await CapacitorUpdater.download({
         url: notice.update.url,
         version: notice.update.version,
-        ...(notice.update.checksum ? { checksum: notice.update.checksum } : {}),
+        checksum: notice.update.checksum,
       });
 
       await CapacitorUpdater.set({ id: bundle.id });
