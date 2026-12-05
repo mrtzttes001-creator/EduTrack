@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
-import type { User } from 'firebase/auth';
-import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
-import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage';
-import { db, storage } from '../firebase';
+import { useEffect, useState } from 'react';
 
-type Book = { id: string; subject: string; name: string; path: string; url: string; size: number; updatedAt?: unknown };
+type Book = {
+  id: string;
+  subject: string;
+  title: string;
+  url: string;
+  description?: string;
+  version?: string;
+  sizeLabel?: string;
+};
+type OfflineBook = { id: string; title: string; subject: string; blob: Blob; savedAt: number };
 const subjects = [
   { name: 'التربية الإسلامية', icon: 'إس' },
   { name: 'اللغة العربية', icon: 'ع' },
@@ -12,105 +17,174 @@ const subjects = [
   { name: 'تاريخ الأردن', icon: 'ت' },
 ];
 
-export default function Library({ user }: { user: User }) {
-  const [books, setBooks] = useState<Book[]>([]);
+const DB_NAME = 'EduTrackBooks';
+const STORE_NAME = 'offlineBooks';
+
+function openBookDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function getOfflineBooks(): Promise<OfflineBook[]> {
+  const db = await openBookDatabase();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAll();
+    request.onsuccess = () => { resolve(request.result as OfflineBook[]); db.close(); };
+    request.onerror = () => { reject(request.error); db.close(); };
+  });
+}
+async function saveOfflineBook(book: OfflineBook): Promise<void> {
+  const db = await openBookDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).put(book);
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+async function deleteOfflineBook(id: string): Promise<void> {
+  const db = await openBookDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).delete(id);
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+
+export default function Library() {
+  const [catalog, setCatalog] = useState<Book[]>([]);
+  const [offline, setOffline] = useState<OfflineBook[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
-  const [opened, setOpened] = useState<Book | null>(null);
-  const inputs = useRef<Record<string, HTMLInputElement | null>>({});
+  const [opened, setOpened] = useState<{ title: string; url: string } | null>(null);
+  const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
 
   useEffect(() => {
-    const booksRef = collection(db, 'users', user.uid, 'books');
-    return onSnapshot(booksRef, snapshot => {
-      setBooks(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as Book)));
+    let active = true;
+    Promise.all([
+      fetch(`${import.meta.env.BASE_URL}books/catalog.json`, { cache: 'no-store' }).then(async r => {
+        if (!r.ok) throw new Error('catalog unavailable');
+        const data = await r.json();
+        return Array.isArray(data.books) ? data.books as Book[] : [];
+      }),
+      getOfflineBooks(),
+    ]).then(([books, saved]) => {
+      if (!active) return;
+      setCatalog(books);
+      setOffline(saved);
       setLoading(false);
-    }, error => {
-      console.error('EduTrack library load failed:', error);
-      setMessage('تعذّر تحميل مكتبتك. تحقق من الاتصال وصلاحيات الحساب.');
-      setLoading(false);
+    }).catch(error => {
+      console.error('EduTrack book catalog load failed:', error);
+      if (active) {
+        setMessage('تعذّر تحميل فهرس الكتب. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
+        setLoading(false);
+      }
     });
-  }, [user.uid]);
+    return () => { active = false; };
+  }, []);
 
-  async function upload(subject: string, file?: File) {
-    if (!file) return;
-    setMessage('');
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-      setMessage('الملف غير صالح. اختر كتاباً بصيغة PDF.');
+  async function refreshOffline() {
+    setOffline(await getOfflineBooks());
+  }
+
+  async function openBook(book: Book) {
+    const saved = offline.find(item => item.id === book.id);
+    if (saved) {
+      const url = URL.createObjectURL(saved.blob);
+      setOpened({ title: book.title, url });
       return;
     }
-    if (file.size > 30 * 1024 * 1024) {
-      setMessage('حجم الملف أكبر من الحد المسموح (30 ميغابايت).');
+    if (!navigator.onLine) {
+      setMessage('هذا الكتاب غير محمّل على جهازك. اتصل بالإنترنت لتحميله أولاً.');
       return;
     }
-    const existing = books.find(book => book.subject === subject);
-    const safeName = file.name.replace(/[^\p{L}\p{N}._-]/gu, '_').slice(-100);
-    const path = `users/${user.uid}/books/${encodeURIComponent(subject)}/${Date.now()}-${safeName}`;
-    setBusy(subject);
+    setOpened({ title: book.title, url: book.url });
+  }
+
+  async function downloadBook(book: Book) {
+    if (!navigator.onLine) {
+      setMessage('يلزم الاتصال بالإنترنت لتنزيل الكتاب لأول مرة.');
+      return;
+    }
+    setBusy(book.id);
     setProgress(0);
+    setMessage('');
     try {
-      const task = uploadBytesResumable(ref(storage, path), file, { contentType: 'application/pdf' });
-      const snapshot = await new Promise<import('firebase/storage').UploadTaskSnapshot>((resolve, reject) => {
-        task.on('state_changed', s => setProgress(Math.round((s.bytesTransferred / s.totalBytes) * 100)), reject, () => resolve(task.snapshot));
-      });
-      const url = await getDownloadURL(snapshot.ref);
-      const id = subject;
-      await setDoc(doc(db, 'users', user.uid, 'books', id), {
-        subject, name: file.name, path, url, size: file.size, updatedAt: serverTimestamp(),
-      });
-      if (existing?.path) await deleteObject(ref(storage, existing.path)).catch(error => console.warn('Old personal book cleanup failed:', error));
-      setMessage(`تم حفظ كتاب مادة ${subject} في مكتبتك الشخصية.`);
+      const response = await fetch(book.url);
+      if (!response.ok) throw new Error('book download failed');
+      const blob = await response.blob();
+      if (blob.type && blob.type !== 'application/pdf' && !book.url.toLowerCase().endsWith('.pdf')) {
+        throw new Error('not a PDF');
+      }
+      await saveOfflineBook({ id: book.id, title: book.title, subject: book.subject, blob, savedAt: Date.now() });
+      setProgress(100);
+      await refreshOffline();
+      setMessage('تم تنزيل الكتاب وحفظه على هذا الجهاز. يمكنك قراءته دون إنترنت.');
     } catch (error) {
-      console.error('EduTrack book upload failed:', error);
-      setMessage('تعذّر رفع الكتاب. تحقق من الاتصال وصلاحيات التخزين ثم أعد المحاولة.');
+      console.error('EduTrack offline book download failed:', error);
+      setMessage('تعذّر تنزيل الكتاب. قد يكون الرابط غير متاح أو يمنع التحميل المباشر.');
     } finally {
       setBusy('');
-      setProgress(0);
-      const input = inputs.current[subject];
-      if (input) input.value = '';
+      setTimeout(() => setProgress(0), 700);
     }
   }
 
-  async function remove(book: Book) {
-    if (!window.confirm(`هل تريد حذف كتاب مادة ${book.subject} من مكتبتك؟`)) return;
-    setBusy(book.subject);
-    setMessage('');
-    try {
-      await deleteDoc(doc(db, 'users', user.uid, 'books', book.id));
-      await deleteObject(ref(storage, book.path));
-      if (opened?.id === book.id) setOpened(null);
-      setMessage('تم حذف الكتاب من مكتبتك الشخصية.');
-    } catch (error) {
-      console.error('EduTrack book delete failed:', error);
-      setMessage('تعذّر حذف الكتاب. حاول مرة أخرى.');
-    } finally { setBusy(''); }
+  async function removeOffline(book: Book) {
+    await deleteOfflineBook(book.id);
+    await refreshOffline();
+    if (opened?.title === book.title) setOpened(null);
+    setMessage('حُذفت النسخة المحمّلة من هذا الجهاز فقط. يبقى الكتاب متاحاً عبر الإنترنت.');
   }
 
+  const shownSubjects = selectedSubject ? subjects.filter(s => s.name === selectedSubject) : subjects;
+
   return <section className="page-content library-page">
-    <div className="page-intro"><span className="section-kicker">YOUR PERSONAL LIBRARY</span><h1>مكتبتي المدرسية</h1><p>ارفع كتبك بصيغة PDF، وستبقى محفوظة في حسابك لتصل إليها من أجهزتك.</p></div>
-    <div className="library-private-note">🔒 مكتبتك خاصة بحسابك، ولا تظهر كتبك للطلاب الآخرين.</div>
-    <div className="book-grid">{subjects.map(subject => {
-      const book = books.find(item => item.subject === subject.name);
-      const isBusy = busy === subject.name;
-      return <article className="content-card book-card" key={subject.name}>
+    <div className="page-intro"><span className="section-kicker">EDUTRACK DIGITAL LIBRARY</span><h1>المكتبة المدرسية</h1><p>كتب مركزية متاحة لجميع الطلاب. اقرأ عبر الإنترنت أو نزّل ما تحتاجه للقراءة دون اتصال.</p></div>
+    <div className="library-private-note">☁️ الكتب الرئيسية تُستضاف مركزياً؛ لا تُستهلك مساحة جهازك إلا عند اختيار التنزيل دون إنترنت.</div>
+    {selectedSubject && <button className="outline-btn" onClick={() => setSelectedSubject(null)}>← جميع المواد</button>}
+    <div className="book-grid">{shownSubjects.map(subject => {
+      const books = catalog.filter(book => book.subject === subject.name);
+      return <article className="content-card book-card library-subject-card" key={subject.name}>
         <div className="book-cover"><span>{subject.icon}</span><i>GRADE 11</i></div>
         <div className="book-info"><h3>{subject.name}</h3>
-          {book ? <><p>{book.name}</p><small>{(book.size / (1024 * 1024)).toFixed(1)} MB · PDF</small><span className="file-status uploaded">تم رفع الكتاب</span></> : <><p>لم تتم إضافة كتاب لهذه المادة بعد.</p><span className="file-status">بانتظار رفع الملف</span></>}
+          <p>{books.length ? `${books.length} كتاب متاح` : 'سيتم إضافة الكتب الرئيسية لهذه المادة قريباً.'}</p>
+          <span className="file-status">{books.length ? 'المكتبة المركزية' : 'لا توجد كتب منشورة بعد'}</span>
           <div className="book-actions">
-            <input ref={el => { inputs.current[subject.name] = el; }} type="file" accept="application/pdf,.pdf" hidden onChange={e => void upload(subject.name, e.target.files?.[0])} />
-            <button className="primary-btn book-action" disabled={!!busy} onClick={() => inputs.current[subject.name]?.click()}>{isBusy ? 'جارٍ الرفع…' : book ? 'استبدال الكتاب' : 'إضافة كتاب'}</button>
-            {book && <><button className="outline-btn book-action" onClick={() => setOpened(book)}>قراءة الكتاب</button><button className="delete-btn" disabled={!!busy} onClick={() => void remove(book)}>حذف</button></>}
+            <button className="primary-btn book-action" disabled={!books.length} onClick={() => setSelectedSubject(subject.name)}>عرض كتب المادة</button>
           </div>
-          {isBusy && <div className="book-upload-progress"><i style={{ width: progress + '%' }} /></div>}
         </div>
       </article>;
     })}</div>
-    {loading && <p className="library-message">جارٍ تحميل مكتبتك…</p>}
+    {selectedSubject && <div className="library-book-list">
+      <div className="section-heading"><div><span className="section-kicker">SUBJECT BOOKS</span><h2>{selectedSubject}</h2></div></div>
+      {catalog.filter(book => book.subject === selectedSubject).map(book => {
+        const isSaved = offline.some(item => item.id === book.id);
+        const isBusy = busy === book.id;
+        return <article className="content-card library-book-row" key={book.id}>
+          <div className="library-book-meta"><div className="library-pdf-icon">PDF</div><div><h3>{book.title}</h3><p>{book.description || 'الكتاب المدرسي الرئيسي'}</p><small>{book.sizeLabel || 'ملف PDF'}{book.version ? ` · الإصدار ${book.version}` : ''}</small></div></div>
+          <div className="book-actions">
+            <button className="primary-btn book-action" onClick={() => void openBook(book)}>فتح وقراءة</button>
+            {isSaved
+              ? <button className="outline-btn book-action" onClick={() => void removeOffline(book)}>محفوظ دون إنترنت · حذف النسخة</button>
+              : <button className="outline-btn book-action" disabled={!!busy} onClick={() => void downloadBook(book)}>{isBusy ? `جارٍ التنزيل ${progress}%` : 'تنزيل للقراءة دون إنترنت'}</button>}
+          </div>
+        </article>;
+      })}
+    </div>}
+    {loading && <p className="library-message">جارٍ تحميل فهرس الكتب…</p>}
     {message && <p className="library-message" role="status">{message}</p>}
-    {opened && <div className="pdf-viewer-overlay" role="dialog" aria-modal="true" aria-label={opened.subject}>
-      <div className="pdf-viewer-panel"><div className="pdf-viewer-head"><div><b>{opened.subject}</b><small>{opened.name}</small></div><button className="outline-btn" onClick={() => setOpened(null)}>إغلاق ✕</button></div>
-        <iframe title={opened.subject} src={opened.url} />
+    {opened && <div className="pdf-viewer-overlay" role="dialog" aria-modal="true" aria-label={opened.title}>
+      <div className="pdf-viewer-panel"><div className="pdf-viewer-head"><div><b>{opened.title}</b><small>عارض الكتب داخل EduTrack</small></div><button className="outline-btn" onClick={() => { if (opened.url.startsWith('blob:')) URL.revokeObjectURL(opened.url); setOpened(null); }}>إغلاق ✕</button></div>
+        <iframe title={opened.title} src={opened.url} />
       </div>
     </div>}
   </section>;
