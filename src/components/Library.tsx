@@ -135,7 +135,6 @@ export default function Library() {
   const [accountBooks, setAccountBooks] = useState<AccountBook[]>([]);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploading, setUploading] = useState(false);
-  const [catalog, setCatalog] = useState<Book[]>([]);
   const [offline, setOffline] = useState<OfflineBook[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
@@ -148,14 +147,13 @@ export default function Library() {
     let active = true;
     Promise.all([getOfflineBooks(), loadAccountBooks()]).then(([saved, account]) => {
       if (!active) return;
-      setCatalog([]);
       setOffline(saved);
       setAccountBooks(account);
       setLoading(false);
     }).catch(error => {
-      console.error('EduTrack book catalog load failed:', error);
+      console.error('EduTrack private library load failed:', error);
       if (active) {
-        setMessage('تعذّر تحميل فهرس الكتب. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
+        setMessage('تعذّر تحميل ملفات حسابك. تحقق من الاتصال وصلاحيات التخزين.');
         setLoading(false);
       }
     });
@@ -292,7 +290,6 @@ export default function Library() {
     <div className="library-private-note">🔒 ملفات كل حساب خاصة به؛ لا يمكن للحسابات الأخرى عرض كتبك أو حذفها.</div>
     {selectedSubject && <button className="outline-btn" onClick={() => setSelectedSubject(null)}>← جميع المواد</button>}
     <div className="book-grid">{shownSubjects.map(subject => {
-      const books = catalog.filter(book => book.subject === subject.name);
       return <article className="content-card book-card library-subject-card" key={subject.name}>
         <div className="book-cover"><span>{subject.icon}</span><i>GRADE 11</i></div>
         <div className="book-info"><h3>{subject.name}</h3>
