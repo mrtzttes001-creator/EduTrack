@@ -112,3 +112,5 @@ button{cursor:pointer}
 .library-book-meta small{font-size:9px;color:#718890}
 .library-pdf-icon{width:43px;height:49px;flex:0 0 43px;display:grid;place-items:center;border-radius:8px;background:#432d30;border:1px solid #74464a;color:#f0b6b6;font:700 10px Manrope}
 @media(max-width:760px){.library-book-row{align-items:stretch;flex-direction:column}.library-book-row .book-actions{width:100%}.library-book-row .book-actions button{flex:1}}
+
+.pdf-viewer-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pdf-viewer-head{gap:12px}@media(max-width:600px){.pdf-viewer-tools .outline-btn{font-size:10px;padding:7px 9px}}
