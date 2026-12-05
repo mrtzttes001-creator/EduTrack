@@ -119,10 +119,17 @@ jobs:
         run: |
           curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 "$PAGES_BASE/updates/latest.json" -o /tmp/latest.json
           OTA_URL="$(jq -r '.url' /tmp/latest.json)"
+          EXPECTED_CHECKSUM="$(jq -r '.checksum // empty' /tmp/latest.json)"
           EXPECTED_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-${GITHUB_SHA}/bundle-${GITHUB_SHA}.zip"
           test "$OTA_URL" = "$EXPECTED_URL"
+          if ! [[ "$EXPECTED_CHECKSUM" =~ ^[a-fA-F0-9]{64}$ ]]; then
+            echo "The published update manifest has no valid SHA-256 checksum"
+            exit 1
+          fi
           echo "Published direct OTA URL: $OTA_URL"
           curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 "$OTA_URL" -o /tmp/edutrack-deployed-ota.zip
           unzip -tq /tmp/edutrack-deployed-ota.zip
           unzip -Z1 /tmp/edutrack-deployed-ota.zip | grep -qx 'index.html'
-          echo "Published OTA bundle verified: $(stat -c%s /tmp/edutrack-deployed-ota.zip) bytes"
+          ACTUAL_CHECKSUM="$(sha256sum /tmp/edutrack-deployed-ota.zip | cut -d ' ' -f 1)"
+          test "$ACTUAL_CHECKSUM" = "$EXPECTED_CHECKSUM"
+          echo "Published OTA bundle verified: $(stat -c%s /tmp/edutrack-deployed-ota.zip) bytes | SHA-256: $ACTUAL_CHECKSUM"
