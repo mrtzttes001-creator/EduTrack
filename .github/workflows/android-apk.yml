@@ -122,6 +122,27 @@ jobs:
               }
               call.resolve();
             }
+            @PluginMethod public void canUseFullScreenIntent(PluginCall call) {
+              boolean allowed = Build.VERSION.SDK_INT < 34 ||
+                ((android.app.NotificationManager)getContext().getSystemService(Context.NOTIFICATION_SERVICE)).canUseFullScreenIntent();
+              JSObject result = new JSObject();
+              result.put("allowed", allowed);
+              call.resolve(result);
+            }
+            @PluginMethod public void openFullScreenIntentSettings(PluginCall call) {
+              if (Build.VERSION.SDK_INT >= 34 &&
+                  !((android.app.NotificationManager)getContext().getSystemService(Context.NOTIFICATION_SERVICE)).canUseFullScreenIntent()) {
+                try {
+                  Intent settings = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    Uri.parse("package:" + getContext().getPackageName()));
+                  getActivity().startActivity(settings);
+                } catch (Exception e) {
+                  call.reject("Could not open full-screen notification settings", e);
+                  return;
+                }
+              }
+              call.resolve();
+            }
           }''',
           "AlarmReceiver.java": r'''package com.mohammedaziz.edutrack;
           import android.app.*;
