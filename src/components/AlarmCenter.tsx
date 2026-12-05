@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 interface StudyAlarmNativePlugin {
-  schedule(options: { alarms: { id: number; at: number; title: string; body: string }[] }): Promise<void>;
+  schedule(options: { alarms: { id: number; at: number; title: string; body: string; soundUri?: string }[] }): Promise<void>;
   cancel(options: { ids: number[] }): Promise<void>;
   canUseFullScreenIntent(): Promise<{ allowed: boolean }>;
   openFullScreenIntentSettings(): Promise<void>;
+  listRingtones(): Promise<{ ringtones: { title: string; uri: string }[] }>;
 }
 const StudyAlarmNative = registerPlugin<StudyAlarmNativePlugin>('StudyAlarmNative');
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -18,6 +19,7 @@ type StudyAlarm = {
   days: number[];
   enabled: boolean;
   notificationIds: number[];
+  ringtoneUri?: string;
 };
 
 const STORAGE_PREFIX = 'edutrack_study_alarms_v1_';
@@ -68,6 +70,8 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
   const [subject, setSubject] = useState(subjects[0] || 'مذاكرة عامة');
   const [editingAlarmId, setEditingAlarmId] = useState<number | null>(null);
   const [time, setTime] = useState('16:00:00');
+  const [ringtoneUri, setRingtoneUri] = useState('default');
+  const [ringtoneOptions, setRingtoneOptions] = useState<{ title: string; uri: string }[]>([]);
   const [days, setDays] = useState<number[]>([0, 1, 2, 3, 4]);
   const [message, setMessage] = useState('');
   const [activeAlarm, setActiveAlarm] = useState<StudyAlarm | null>(null);
@@ -85,6 +89,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
 
   useEffect(() => {
     if (Capacitor.isNativePlatform()) {
+      StudyAlarmNative.listRingtones().then(result => setRingtoneOptions(result.ringtones || [])).catch(error => console.warn('EduTrack ringtone list failed:', error));
       Promise.all([LocalNotifications.checkPermissions(), LocalNotifications.checkExactNotificationSetting()])
         .then(([display, exact]) => { setPermission(display.display); setExactPermission(exact.exact_alarm); })
         .catch(error => { console.error('EduTrack permission check failed:', error); setPermission('unknown'); setExactPermission('unknown'); });
@@ -205,8 +210,8 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
     if (!alarm.enabled) return null;
     const nativeEntries = alarm.days.map(day => {
       const occurrence = nextOccurrence(alarm.time, [day]);
-      return occurrence ? { id: alarm.id + day + 1, at: occurrence.getTime(), title: 'حان وقت الدراسة', body: alarm.subject + ' · ' + alarm.title } : null;
-    }).filter((entry): entry is { id: number; at: number; title: string; body: string } => entry !== null);
+      return occurrence ? { id: alarm.id + day + 1, at: occurrence.getTime(), title: 'حان وقت الدراسة', body: alarm.subject + ' · ' + alarm.title, soundUri: alarm.ringtoneUri || 'default' } : null;
+    }).filter((entry): entry is { id: number; at: number; title: string; body: string; soundUri: string } => entry !== null);
     await StudyAlarmNative.schedule({ alarms: nativeEntries });
     return null;
   }
@@ -235,6 +240,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
         days: [...days].sort(),
         enabled: true,
         notificationIds: days.map(day => id + day + 1),
+        ringtoneUri,
       };
       const scheduleWarning = Capacitor.isNativePlatform() ? await scheduleNative(alarm, existing ? existing.notificationIds : []) : null;
       setAlarms(current => (existing
@@ -242,6 +248,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
         : [...current, alarm]).sort((a, b) => a.time.localeCompare(b.time)));
       setEditingAlarmId(null);
       setTitle('موعد المذاكرة');
+      setRingtoneUri('default');
       setMessage(!exactAllowed
         ? 'تم حفظ المنبّه بإشعار احتياطي؛ اسمح بالمنبّهات الدقيقة ليعمل في وقته المحدد.'
         : scheduleWarning
@@ -297,6 +304,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
           at: Date.now() + 5 * 60 * 1000,
           title: 'تذكير الدراسة | EduTrack',
           body: alarm.subject + ' · ' + alarm.title,
+          soundUri: alarm.ringtoneUri || 'default',
         }],
       }).catch(error => {
         console.error('EduTrack native snooze failed:', error);
@@ -344,10 +352,11 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
           <label className="alarm-field">اسم المنبّه<input value={title} onChange={event => setTitle(event.target.value)} maxLength={48} placeholder="مثلاً: مراجعة قبل الاختبار" /></label>
           <label className="alarm-field">المادة الدراسية<select value={subject} onChange={event => setSubject(event.target.value)}>{subjects.map(item => <option key={item}>{item}</option>)}</select></label>
           <label className="alarm-field">وقت التنبيه<input type="time" step="1" value={time} onChange={event => setTime(event.target.value)} aria-label="اختر الساعة والدقيقة والثانية" /></label>
+          <label className="alarm-field">نغمة المنبّه<select value={ringtoneUri} onChange={event => setRingtoneUri(event.target.value)}><option value="default">النغمة الافتراضية للهاتف</option>{ringtoneOptions.map(option => <option key={option.uri} value={option.uri}>{option.title}</option>)}</select><small>اختر الصوت الذي سيعمل عند رنين هذا المنبّه.</small></label>
           <div className="alarm-field"><span>تكرار المنبّه</span><div className="alarm-days">{weekDays.map(day => <button type="button" key={day.value} className={days.includes(day.value) ? 'selected' : ''} aria-pressed={days.includes(day.value)} onClick={() => setDays(current => current.includes(day.value) ? current.filter(value => value !== day.value) : [...current, day.value])}><b>{day.short}</b><small>{day.label}</small></button>)}</div></div>
           <div className="alarm-form-actions">
             <button className="primary-btn alarm-submit" onClick={addAlarm}>{editingAlarmId === null ? 'حفظ وضبط المنبّه' : 'حفظ التعديلات'} <span>←</span></button>
-            {editingAlarmId !== null && <button type="button" className="alarm-cancel-edit" onClick={() => { setEditingAlarmId(null); setTitle('موعد المذاكرة'); setSubject(subjects[0] || 'مذاكرة عامة'); setTime('16:00:00'); setDays([0, 1, 2, 3, 4]); }}>إلغاء</button>}
+            {editingAlarmId !== null && <button type="button" className="alarm-cancel-edit" onClick={() => { setEditingAlarmId(null); setTitle('موعد المذاكرة'); setSubject(subjects[0] || 'مذاكرة عامة'); setTime('16:00:00'); setDays([0, 1, 2, 3, 4]); setRingtoneUri('default'); }}>إلغاء</button>}
           </div>
           {message && <p className="alarm-message" role="status">{message}</p>}
           <div className="alarm-permission-note"><span>◈</span><p>{Capacitor.isNativePlatform() ? 'تعمل إشعارات أندرويد المجدولة بعد إغلاق التطبيق، وفق صلاحيات النظام وإعدادات توفير البطارية.' : 'في الويب، يجب إبقاء صفحة EduTrack مفتوحة؛ المتصفح لا يضمن تشغيل المؤقت بعد إغلاق الصفحة.'}<small className="alarm-permission-status">حالة الإشعارات: {permission === 'granted' ? 'مسموح' : permission === 'denied' ? 'مرفوض' : permission === 'unsupported' ? 'غير مدعوم' : 'لم يتم التحقق بعد'} · دقة المنبّه: {exactPermission === 'granted' ? 'مسموح' : exactPermission === 'denied' ? 'غير مسموح' : exactPermission === 'prompt' || exactPermission === 'prompt-with-rationale' ? 'يتطلب موافقة' : 'لم يتم التحقق'} · الظهور على الشاشة: {fullScreenAllowed ? 'مسموح' : 'يتطلب تفعيلاً'}</small>{Capacitor.isNativePlatform() && !fullScreenAllowed && <button type="button" className="primary-btn" style={{ marginTop: 10 }} onClick={() => void StudyAlarmNative.openFullScreenIntentSettings()}>السماح بظهور المنبّه على الشاشة</button>}</p></div>
@@ -358,7 +367,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
           {alarms.length === 0 ? <div className="empty-state alarm-empty"><span>◷</span><b>لا توجد منبّهات بعد</b><small>أنشئ أول منبّه لتنظيم مواعيد دراستك.</small></div> : <div className="alarm-list">{alarms.map(alarm => <article className={'alarm-item ' + (!alarm.enabled ? 'is-disabled' : '')} key={alarm.id}>
             <div className="alarm-time"><b>{alarm.time.length === 5 ? `${alarm.time}:00` : alarm.time}</b><small>{alarm.enabled ? 'مفعّل' : 'متوقف'}</small></div>
             <div className="alarm-details"><b>{alarm.title}</b><span>{alarm.subject}</span><small>{formatDays(alarm.days)}</small></div>
-            <div className="alarm-actions"><button type="button" onClick={() => { setEditingAlarmId(alarm.id); setTitle(alarm.title); setSubject(alarm.subject); setTime(alarm.time); setDays([...alarm.days]); }} className="alarm-edit" aria-label="تعديل المنبّه">✎</button><button type="button" onClick={() => void toggleAlarm(alarm)} aria-label={alarm.enabled ? 'إيقاف المنبّه' : 'تشغيل المنبّه'} className={'alarm-switch ' + (alarm.enabled ? 'on' : '')}><i /></button><button type="button" onClick={() => void deleteAlarm(alarm)} className="alarm-delete" aria-label="حذف المنبّه">×</button></div>
+            <div className="alarm-actions"><button type="button" onClick={() => { setEditingAlarmId(alarm.id); setTitle(alarm.title); setSubject(alarm.subject); setTime(alarm.time); setDays([...alarm.days]); setRingtoneUri(alarm.ringtoneUri || 'default'); }} className="alarm-edit" aria-label="تعديل المنبّه">✎</button><button type="button" onClick={() => void toggleAlarm(alarm)} aria-label={alarm.enabled ? 'إيقاف المنبّه' : 'تشغيل المنبّه'} className={'alarm-switch ' + (alarm.enabled ? 'on' : '')}><i /></button><button type="button" onClick={() => void deleteAlarm(alarm)} className="alarm-delete" aria-label="حذف المنبّه">×</button></div>
           </article>)}</div>}
         </div>
       </div>
