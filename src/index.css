@@ -121,3 +121,6 @@ button{cursor:pointer}
 .pdfjs-page canvas{max-width:100%;height:auto;box-shadow:0 2px 12px #0002;background:#fff}
 .library-source-fallback{padding:24px;display:grid;gap:16px;justify-items:center;text-align:center}
 .pdf-viewer-panel:has(.pdfjs-reader){height:min(94vh,1000px)}
+
+.private-upload-label{display:inline-flex;align-items:center;justify-content:center;position:relative;margin:12px 0 18px;min-height:42px}
+.private-upload-label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
