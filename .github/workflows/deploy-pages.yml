@@ -86,12 +86,49 @@ jobs:
           # GitHub Pages remains the manifest host, while the ZIP is served by
           # the release asset endpoint that this workflow verifies above.
           OTA_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-${BUILD_VERSION}/bundle-${BUILD_VERSION}.zip"
-          jq -n --arg version "$BUILD_VERSION" \
-            --arg url "$OTA_URL" \
-            --arg checksum "$OTA_CHECKSUM" \
-            --arg comment "إصدار اختباري: تحسين البحث اليدوي عن التحديثات وإخفاء روابط التنزيل" \
-            '{version: $version, url: $url, checksum: $checksum, comment: $comment, requiresNative: false}' \
-            > /tmp/edutrack-pages/updates/latest.json
+          ARCHIVE="/tmp/edutrack-pages/updates/bundle-\${BUILD_VERSION}.zip"
+          UPDATE_SIZE="$(stat -c%s "$ARCHIVE")"
+          export UPDATE_SIZE OTA_URL OTA_CHECKSUM BUILD_VERSION
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          from datetime import datetime, timezone
+          build = os.environ["BUILD_VERSION"]
+          size = int(os.environ["UPDATE_SIZE"])
+          subject = subprocess.check_output(["git", "log", "-1", "--format=%s", build], text=True).strip()
+          paths = subprocess.check_output(["git", "diff-tree", "--no-commit-id", "--name-only", "-r", build], text=True).splitlines()
+          mappings = [
+              (("src/components/", "src/pages/"), "واجهات المنصة والصفحات"),
+              (("src/",), "وظائف المنصة"),
+              ((".github/workflows/",), "نظام البناء والنشر والتحديث"),
+              (("android/", "capacitor.config"), "تطبيق Android والمكونات الأصلية"),
+              (("public/", "assets/"), "الملفات والموارد"),
+              (("package.json", "package-lock.json"), "المكتبات والاعتماديات"),
+              (("firestore", "firebase", "rules"), "قاعدة البيانات والأمان"),
+          ]
+          areas = [label for prefixes, label in mappings if any(
+              (p.startswith(prefix) if prefix.endswith("/") else prefix in p)
+              for p in paths for prefix in prefixes)]
+          if not areas:
+              areas = ["ملفات المشروع التي تغيّرت في هذا الإصدار"]
+          lowered = subject.lower()
+          if re.search(r"security|vulnerab|ثغر|أمن|حماي", lowered): category = "security"
+          elif re.search(r"fix|bug|repair|حل|إصلاح|معالج", lowered): category = "fix"
+          elif re.search(r"feat|add|ميزة|إضافة|دعم", lowered): category = "feature"
+          elif re.search(r"improv|optim|تحسين|تطوير|تسريع", lowered): category = "improvement"
+          else: category = "change"
+          with open("package.json", encoding="utf-8") as f: package_version = json.load(f).get("version", "غير محدد")
+          manifest = {
+              "version": build, "displayVersion": f"{package_version}+{build[:7]}",
+              "url": os.environ["OTA_URL"], "checksum": os.environ["OTA_CHECKSUM"],
+              "sizeBytes": size, "publishedAt": datetime.now(timezone.utc).isoformat(),
+              "releaseNotes": subject or "تغييرات موثقة في ملفات المشروع لهذا الإصدار.",
+              "changeType": category, "changedAreas": areas, "changedFiles": len(paths),
+              "securityFixes": [subject] if category == "security" else [],
+              "requiresNative": False
+          }
+          with open("/tmp/edutrack-pages/updates/latest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, ensure_ascii=False, indent=2)
+          PY
           rm -rf dist
           mv /tmp/edutrack-pages dist
 
