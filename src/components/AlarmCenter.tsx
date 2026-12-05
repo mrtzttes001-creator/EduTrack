@@ -261,7 +261,7 @@ export default function AlarmCenter({ userId }: { userId: string }) {
           <div className="alarm-field"><span>تكرار المنبّه</span><div className="alarm-days">{weekDays.map(day => <button type="button" key={day.value} className={days.includes(day.value) ? 'selected' : ''} aria-pressed={days.includes(day.value)} onClick={() => setDays(current => current.includes(day.value) ? current.filter(value => value !== day.value) : [...current, day.value])}><b>{day.short}</b><small>{day.label}</small></button>)}</div></div>
           <button className="primary-btn alarm-submit" onClick={addAlarm}>حفظ وضبط المنبّه <span>←</span></button>
           {message && <p className="alarm-message" role="status">{message}</p>}
-          <div className="alarm-permission-note"><span>◈</span><p>{Capacitor.isNativePlatform() ? 'تعمل إشعارات أندرويد المجدولة بعد إغلاق التطبيق، وفق صلاحيات النظام وإعدادات توفير البطارية.' : 'في الويب، يجب إبقاء صفحة EduTrack مفتوحة؛ المتصفح لا يضمن تشغيل المؤقت بعد إغلاق الصفحة.'}</p></div>
+          <div className="alarm-permission-note"><span>◈</span><p>{Capacitor.isNativePlatform() ? 'تعمل إشعارات أندرويد المجدولة بعد إغلاق التطبيق، وفق صلاحيات النظام وإعدادات توفير البطارية.' : 'في الويب، يجب إبقاء صفحة EduTrack مفتوحة؛ المتصفح لا يضمن تشغيل المؤقت بعد إغلاق الصفحة.'}<small className="alarm-permission-status">حالة الإشعارات: {permission === 'granted' ? 'مسموح' : permission === 'denied' ? 'مرفوض' : permission === 'unsupported' ? 'غير مدعوم' : 'لم يتم التحقق بعد'}</small></p></div>
         </div>
 
         <div className="content-card alarm-list-card">
