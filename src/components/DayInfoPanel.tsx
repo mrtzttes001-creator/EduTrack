@@ -1,0 +1,101 @@
+import { useEffect, useState } from 'react';
+
+type WeatherData = {
+  temperature: number;
+  feelsLike: number;
+  code: number;
+};
+
+const weatherLabels: Record<number, { label: string; icon: string }> = {
+  0: { label: 'صحو', icon: '☀️' },
+  1: { label: 'غائم جزئياً', icon: '🌤️' },
+  2: { label: 'غائم جزئياً', icon: '⛅' },
+  3: { label: 'غائم', icon: '☁️' },
+  45: { label: 'ضباب', icon: '🌫️' },
+  48: { label: 'ضباب كثيف', icon: '🌫️' },
+  51: { label: 'رذاذ خفيف', icon: '🌦️' },
+  53: { label: 'رذاذ', icon: '🌦️' },
+  55: { label: 'رذاذ كثيف', icon: '🌧️' },
+  61: { label: 'أمطار خفيفة', icon: '🌦️' },
+  63: { label: 'أمطار', icon: '🌧️' },
+  65: { label: 'أمطار غزيرة', icon: '🌧️' },
+  71: { label: 'ثلوج خفيفة', icon: '🌨️' },
+  73: { label: 'تساقط ثلوج', icon: '❄️' },
+  75: { label: 'ثلوج كثيفة', icon: '❄️' },
+  80: { label: 'زخات مطر', icon: '🌦️' },
+  81: { label: 'زخات مطر', icon: '🌧️' },
+  82: { label: 'زخات غزيرة', icon: '🌧️' },
+  95: { label: 'عواصف رعدية', icon: '⛈️' },
+  96: { label: 'عواصف رعدية', icon: '⛈️' },
+  99: { label: 'عواصف رعدية قوية', icon: '⛈️' },
+};
+
+export default function DayInfoPanel() {
+  const [now, setNow] = useState(() => new Date());
+  const [weather, setWeather] = useState<WeatherData | null>(null);
+  const [weatherError, setWeatherError] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=31.9539&longitude=35.9106&current=temperature_2m,apparent_temperature,weather_code&timezone=Asia%2FAmman';
+    fetch(url, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error('Weather request failed');
+        return response.json();
+      })
+      .then(data => {
+        const current = data.current;
+        if (!current) throw new Error('Weather data unavailable');
+        setWeather({
+          temperature: Math.round(current.temperature_2m),
+          feelsLike: Math.round(current.apparent_temperature),
+          code: current.weather_code,
+        });
+      })
+      .catch(error => {
+        if (error.name !== 'AbortError') setWeatherError(true);
+      });
+    return () => controller.abort();
+  }, []);
+
+  const day = new Intl.DateTimeFormat('ar-JO', { weekday: 'long' }).format(now);
+  const date = new Intl.DateTimeFormat('ar-JO', { day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+  const time = new Intl.DateTimeFormat('ar-JO', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(now);
+  const condition = weather ? weatherLabels[weather.code] || { label: 'حالة جوية متغيرة', icon: '🌡️' } : null;
+
+  return (
+    <section className="day-info-panel" aria-label="معلومات اليوم والطقس">
+      <div className="day-info-block day-clock">
+        <span className="day-info-label">الوقت الآن</span>
+        <strong dir="ltr">{time}</strong>
+        <small>{day}</small>
+      </div>
+      <div className="day-info-divider" />
+      <div className="day-info-block day-date">
+        <span className="day-info-label">التاريخ</span>
+        <strong>{date}</strong>
+        <small>{day}</small>
+      </div>
+      <div className="day-info-divider" />
+      <div className="day-info-block day-weather">
+        <span className="day-info-label">حالة الطقس · عمّان</span>
+        {weather && condition ? (
+          <>
+            <strong><span className="weather-icon">{condition.icon}</span>{weather.temperature}°</strong>
+            <small>{condition.label} · المحسوسة {weather.feelsLike}°</small>
+          </>
+        ) : (
+          <>
+            <strong>{weatherError ? 'غير متاح حالياً' : 'جارٍ تحميل الطقس…'}</strong>
+            <small>{weatherError ? 'تحقق من اتصال الإنترنت' : 'عمّان، الأردن'}</small>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
