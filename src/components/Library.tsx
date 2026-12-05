@@ -182,7 +182,6 @@ function PdfReader({
   const [page, setPage] = useState(Math.max(1, initialPage || 1));
   const [pageInput, setPageInput] = useState(String(Math.max(1, initialPage || 1)));
   const [containerWidth, setContainerWidth] = useState(0);
-  const [zoom, setZoom] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -233,8 +232,7 @@ function PdfReader({
         const rotation = Number(pdfPage.rotate) || 0;
         const naturalViewport = pdfPage.getViewport({ scale: 1, rotation });
         const availableWidth = Math.max(180, (containerWidth || pageContainerRef.current.clientWidth || 720) - 28);
-        const fitScale = availableWidth / naturalViewport.width;
-        const scale = fitScale * zoom;
+        const scale = Math.min(availableWidth / naturalViewport.width, 1.6);
         const viewport = pdfPage.getViewport({ scale, rotation });
         const canvas = canvasRef.current;
         const context = canvas.getContext('2d', { alpha: false });
@@ -262,7 +260,7 @@ function PdfReader({
     setError('');
     void renderPage();
     return () => { active = false; if (renderTask) renderTask.cancel(); };
-  }, [pdfDocument, page, containerWidth, zoom]);
+  }, [pdfDocument, page, containerWidth]);
 
   function changePage(nextPage: number) {
     if (!pdfDocument || !Number.isFinite(nextPage)) return;
@@ -299,12 +297,6 @@ function PdfReader({
             <button className="primary-btn pdfjs-go-button" type="submit">اذهب</button>
           </form>
           <button className="outline-btn" disabled={page >= pdfDocument.numPages} onClick={() => changePage(page + 1)}>التالي</button>
-          <div className="pdfjs-zoom-controls" aria-label="تكبير وتصغير الصفحة">
-            <button type="button" className="outline-btn" disabled={zoom <= 1} onClick={() => setZoom(value => Math.max(1, Number((value - 0.25).toFixed(2))))}>−</button>
-            <span>{Math.round(zoom * 100)}%</span>
-            <button type="button" className="outline-btn" disabled={zoom >= 3} onClick={() => setZoom(value => Math.min(3, Number((value + 0.25).toFixed(2))))}>+</button>
-            <button type="button" className="outline-btn" onClick={() => setZoom(1)}>ملاءمة</button>
-          </div>
         </div>
       )}
       <div className="pdfjs-page" ref={pageContainerRef}>
