@@ -183,7 +183,7 @@ export default function LiveUpdateNotice() {
       updaterListener = await CapacitorUpdater.addListener('updaterEvent', event => {
         if (event.type === 'download') {
           const data = event.data;
-          if (data.version === notice.update.version) {
+          if (data.bundle?.version === notice.update.version) {
             setDownloadPercent(Math.max(0, Math.min(100, data.percent)));
           }
         } else if (event.type === 'downloadFailed') {
