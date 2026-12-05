@@ -213,41 +213,20 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
 
   async function scheduleNative(alarm: StudyAlarm, oldIds: number[] = alarm.notificationIds || [], exactAllowed = true) {
     if (!Capacitor.isNativePlatform()) return null;
-    await ensureAlarmChannel();
+    // Android uses ONE native AlarmManager pipeline. Do not also schedule
+    // Capacitor LocalNotifications with the same IDs: that second notification
+    // can overwrite the full-screen notification and downgrade it to a normal
+    // shade notification, which only opens after the student taps it.
     if (oldIds.length) {
       try { await LocalNotifications.cancel({ notifications: oldIds.map(id => ({ id })) }); } catch { /* already cancelled */ }
       try { await StudyAlarmNative.cancel({ ids: oldIds }); } catch (error) { console.warn('Native alarm cancellation failed:', error); }
     }
-    if (!alarm.enabled) return;
+    if (!alarm.enabled) return null;
     const nativeEntries = alarm.days.map(day => {
       const occurrence = nextOccurrence(alarm.time, [day]);
       return occurrence ? { id: alarm.id + day + 1, at: occurrence.getTime(), title: 'حان وقت الدراسة', body: alarm.subject + ' · ' + alarm.title } : null;
     }).filter((entry): entry is { id: number; at: number; title: string; body: string } => entry !== null);
     await StudyAlarmNative.schedule({ alarms: nativeEntries });
-    const notifications = alarm.days.map(day => ({
-      id: alarm.id + day + 1,
-      title: 'حان وقت الدراسة',
-      body: alarm.subject + ' · ' + alarm.title,
-      schedule: {
-        on: {
-          weekday: (day + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7,
-          hour: Number(alarm.time.slice(0, 2)),
-          minute: Number(alarm.time.slice(3, 5)),
-          second: Number(alarm.time.slice(6, 8)) || 0,
-        },
-        allowWhileIdle: true,
-      },
-      channelId: ALARM_CHANNEL_ID,
-      ongoing: false,
-      autoCancel: true,
-      sound: 'default',
-      isExactNotification: exactAllowed,
-      extra: { alarmId: alarm.id, subject: alarm.subject },
-    }));
-    if (notifications.length) {
-      const result = await LocalNotifications.schedule({ notifications });
-      return result.warning || null;
-    }
     return null;
   }
 
