@@ -60,6 +60,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
   const [message, setMessage] = useState('');
   const [activeAlarm, setActiveAlarm] = useState<StudyAlarm | null>(null);
   const [permission, setPermission] = useState('unknown');
+  const [exactPermission, setExactPermission] = useState('unknown');
   const alarmsRef = useRef(alarms);
   useEffect(() => { alarmsRef.current = alarms; }, [alarms]);
 
@@ -71,7 +72,9 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
 
   useEffect(() => {
     if (Capacitor.isNativePlatform()) {
-      LocalNotifications.checkPermissions().then(result => setPermission(result.display)).catch(() => setPermission('unknown'));
+      Promise.all([LocalNotifications.checkPermissions(), LocalNotifications.checkExactNotificationSetting()])
+        .then(([display, exact]) => { setPermission(display.display); setExactPermission(exact.exact_alarm); })
+        .catch(error => { console.error('EduTrack permission check failed:', error); setPermission('unknown'); setExactPermission('unknown'); });
       return;
     }
     setPermission(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
@@ -144,7 +147,20 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
     return result === 'granted';
   }
 
-  async function scheduleNative(alarm: StudyAlarm, oldIds: number[] = alarm.notificationIds || []) {
+  async function ensureExactAlarmPermission() {
+    if (!Capacitor.isNativePlatform()) return true;
+    let status = await LocalNotifications.checkExactNotificationSetting();
+    setExactPermission(status.exact_alarm);
+    if (status.exact_alarm !== 'granted') {
+      setMessage('افتح إعداد «المنبّهات والتذكيرات» لـ EduTrack واسمح به، ثم ارجع إلى التطبيق.');
+      await LocalNotifications.changeExactNotificationSetting();
+      status = await LocalNotifications.checkExactNotificationSetting();
+      setExactPermission(status.exact_alarm);
+    }
+    return status.exact_alarm === 'granted';
+  }
+
+  async function scheduleNative(alarm: StudyAlarm, oldIds: number[] = alarm.notificationIds || [], exactAllowed = true) {
     if (!Capacitor.isNativePlatform()) return null;
     if (oldIds.length) {
       try { await LocalNotifications.cancel({ notifications: oldIds.map(id => ({ id })) }); } catch { /* already cancelled */ }
@@ -165,7 +181,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
       ongoing: false,
       autoCancel: true,
       foreground: true,
-      isExactNotification: true,
+      isExactNotification: exactAllowed,
       extra: { alarmId: alarm.id, subject: alarm.subject },
     }));
     if (notifications.length) {
@@ -188,6 +204,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
           : 'اسمح بالإشعارات من المتصفح. يعمل منبّه الويب ما دامت صفحة المنصة مفتوحة.');
         return;
       }
+      const exactAllowed = Capacitor.isNativePlatform() ? await ensureExactAlarmPermission() : true;
       const existing = editingAlarmId === null ? null : alarms.find(item => item.id === editingAlarmId) || null;
       const id = existing ? existing.id : Math.floor(Date.now() % 1000000000);
       const alarm: StudyAlarm = {
@@ -199,27 +216,33 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
         enabled: true,
         notificationIds: days.map(day => id + day + 1),
       };
-      const scheduleWarning = Capacitor.isNativePlatform() ? await scheduleNative(alarm, existing ? existing.notificationIds : []) : null;
+      const scheduleWarning = Capacitor.isNativePlatform() ? await scheduleNative(alarm, existing ? existing.notificationIds : [], exactAllowed) : null;
       setAlarms(current => (existing
         ? current.map(item => item.id === existing.id ? alarm : item)
         : [...current, alarm]).sort((a, b) => a.time.localeCompare(b.time)));
       setEditingAlarmId(null);
       setTitle('موعد المذاكرة');
-      setMessage(scheduleWarning
+      setMessage(!exactAllowed
+        ? 'تم حفظ المنبّه بإشعار احتياطي؛ اسمح بالمنبّهات الدقيقة ليعمل في وقته المحدد.'
+        : scheduleWarning
         ? 'تم ضبط المنبّه، لكن قد يتأخر التنبيه لأن إذن المنبّهات الدقيقة غير مفعّل.'
         : Capacitor.isNativePlatform()
           ? 'تم ضبط المنبّه على أندرويد. سيصل إشعار مجدول حتى عند إغلاق التطبيق.'
           : 'تم ضبط المنبّه. اترك صفحة EduTrack مفتوحة ليعمل في الوقت المحدد.');
     } catch (error) {
       console.error('EduTrack alarm scheduling failed:', error);
-      setMessage('تعذّر ضبط المنبّه. تحقق من صلاحيات الإشعارات ثم حاول مجدداً.');
+      const detail = error instanceof Error ? error.message : String(error);
+      const code = typeof error === 'object' && error !== null && 'code' in error ? String((error as { code?: unknown }).code || '') : '';
+      console.error('EduTrack alarm scheduling details:', { code, detail });
+      setMessage(code ? `تعذّر ضبط المنبّه (${code}): ${detail}` : `تعذّر ضبط المنبّه: ${detail}`);
     }
   }
 
   async function toggleAlarm(alarm: StudyAlarm) {
     const updated = { ...alarm, enabled: !alarm.enabled };
     try {
-      const scheduleWarning = Capacitor.isNativePlatform() ? await scheduleNative(updated) : null;
+      const exactAllowed = Capacitor.isNativePlatform() && updated.enabled ? await ensureExactAlarmPermission() : true;
+      const scheduleWarning = Capacitor.isNativePlatform() ? await scheduleNative(updated, alarm.notificationIds, exactAllowed) : null;
       setAlarms(current => current.map(item => item.id === alarm.id ? updated : item));
       setMessage(scheduleWarning ? 'تم التفعيل، لكن قد يتأخر التنبيه دون إذن المنبّهات الدقيقة.' : (updated.enabled ? 'تم تفعيل المنبّه.' : 'تم إيقاف المنبّه.'));
     } catch (error) {
@@ -305,7 +328,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
             {editingAlarmId !== null && <button type="button" className="alarm-cancel-edit" onClick={() => { setEditingAlarmId(null); setTitle('موعد المذاكرة'); setSubject(subjects[0] || 'مذاكرة عامة'); setTime('16:00'); setDays([0, 1, 2, 3, 4]); }}>إلغاء</button>}
           </div>
           {message && <p className="alarm-message" role="status">{message}</p>}
-          <div className="alarm-permission-note"><span>◈</span><p>{Capacitor.isNativePlatform() ? 'تعمل إشعارات أندرويد المجدولة بعد إغلاق التطبيق، وفق صلاحيات النظام وإعدادات توفير البطارية.' : 'في الويب، يجب إبقاء صفحة EduTrack مفتوحة؛ المتصفح لا يضمن تشغيل المؤقت بعد إغلاق الصفحة.'}<small className="alarm-permission-status">حالة الإشعارات: {permission === 'granted' ? 'مسموح' : permission === 'denied' ? 'مرفوض' : permission === 'unsupported' ? 'غير مدعوم' : 'لم يتم التحقق بعد'}</small></p></div>
+          <div className="alarm-permission-note"><span>◈</span><p>{Capacitor.isNativePlatform() ? 'تعمل إشعارات أندرويد المجدولة بعد إغلاق التطبيق، وفق صلاحيات النظام وإعدادات توفير البطارية.' : 'في الويب، يجب إبقاء صفحة EduTrack مفتوحة؛ المتصفح لا يضمن تشغيل المؤقت بعد إغلاق الصفحة.'}<small className="alarm-permission-status">حالة الإشعارات: {permission === 'granted' ? 'مسموح' : permission === 'denied' ? 'مرفوض' : permission === 'unsupported' ? 'غير مدعوم' : 'لم يتم التحقق بعد'} · دقة المنبّه: {exactPermission === 'granted' ? 'مسموح' : exactPermission === 'denied' ? 'غير مسموح' : exactPermission === 'prompt' || exactPermission === 'prompt-with-rationale' ? 'يتطلب موافقة' : 'لم يتم التحقق'}</small></p></div>
         </div>
 
         <div className="content-card alarm-list-card">
