@@ -114,7 +114,20 @@ export default function AuthGate({ children }: Props) {
     }
   }
 
-  if (checking) return <div className="auth-loading" dir="rtl">جارٍ التحقق من تسجيل الدخول…</div>;
+  if (checking) return (
+    <main className="auth-loading-screen" dir="rtl" aria-live="polite" aria-busy="true">
+      <section className="auth-loading-card">
+        <div className="auth-loading-brand">
+          <span className="auth-brand-mark"><svg viewBox="0 0 48 48" role="img" aria-label="EduTrack"><path d="M8 12.5c6.2-3.1 12-2.5 16 1.4v24c-4-3.9-9.8-4.5-16-1.4zM40 12.5c-6.2-3.1-12-2.5-16 1.4v24c4-3.9 9.8-4.5 16-1.4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11.5 19.5c3.5-1.1 6.7-.7 9.5 1.2M36.5 19.5c-3.5-1.1-6.7-.7-9.5 1.2M18 10.5 24 5l6 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div><b>EduTrack</b><small>منصة التعليم المتكاملة</small></div>
+        </div>
+        <div className="auth-loading-orbit" aria-hidden="true"><span></span><i></i></div>
+        <h1>نجهّز مساحتك الدراسية</h1>
+        <p>لحظات ونكمل...</p>
+        <div className="auth-loading-track" aria-hidden="true"><span></span></div>
+      </section>
+    </main>
+  );
   if (user?.emailVerified) return <>{children(user)}</>;
 
   if (user && !user.emailVerified) {
