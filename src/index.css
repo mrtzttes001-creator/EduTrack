@@ -100,3 +100,15 @@ button{cursor:pointer}
 .update-center-note,.update-center-footnote{color:#819a9b;font-size:10px;line-height:1.8;margin:0}
 .update-center-footnote{margin-top:16px}
 @media(max-width:760px){.update-center-card{padding:21px}.update-center-actions{flex-direction:column}.update-center-actions button{width:100%}}
+
+
+/* Central textbook library and optional offline copies */
+.library-subject-card{align-items:flex-start}
+.library-book-list{margin-top:24px}
+.library-book-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.library-book-meta{display:flex;align-items:center;gap:13px;min-width:0}
+.library-book-meta h3{font-size:13px;margin:0}
+.library-book-meta p{font-size:10px;color:#91a6a8;margin:5px 0}
+.library-book-meta small{font-size:9px;color:#718890}
+.library-pdf-icon{width:43px;height:49px;flex:0 0 43px;display:grid;place-items:center;border-radius:8px;background:#432d30;border:1px solid #74464a;color:#f0b6b6;font:700 10px Manrope}
+@media(max-width:760px){.library-book-row{align-items:stretch;flex-direction:column}.library-book-row .book-actions{width:100%}.library-book-row .book-actions button{flex:1}}
