@@ -328,7 +328,7 @@ export default function App({ user }: { user: User }) {
 
         {page === 'updates' && <section className="page-content"><UpdateCenter /></section>}
 
-        {page === 'library' && <Library user={user} />}
+        {page === 'library' && <Library />}
       </main>
       {mobileMenu && <button className="mobile-scrim" aria-label="إغلاق القائمة" onClick={() => setMobileMenu(false)} />}
     </div>
