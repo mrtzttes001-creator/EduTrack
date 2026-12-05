@@ -8,6 +8,7 @@ type Book = {
   description?: string;
   version?: string;
   sizeLabel?: string;
+  source?: 'minhaji';
 };
 type OfflineBook = { id: string; title: string; subject: string; blob: Blob; savedAt: number };
 const subjects = [
@@ -65,7 +66,7 @@ export default function Library() {
   const [busy, setBusy] = useState('');
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
-  const [opened, setOpened] = useState<{ title: string; url: string } | null>(null);
+  const [opened, setOpened] = useState<{ title: string; url: string; source?: 'minhaji' } | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
 
   useEffect(() => {
@@ -107,7 +108,7 @@ export default function Library() {
       setMessage('هذا الكتاب غير محمّل على جهازك. اتصل بالإنترنت لتحميله أولاً.');
       return;
     }
-    setOpened({ title: book.title, url: book.url });
+    setOpened({ title: book.title, url: book.url, source: book.source });
   }
 
   async function downloadBook(book: Book) {
@@ -173,7 +174,7 @@ export default function Library() {
           <div className="library-book-meta"><div className="library-pdf-icon">PDF</div><div><h3>{book.title}</h3><p>{book.description || 'الكتاب المدرسي الرئيسي'}</p><small>{book.sizeLabel || 'ملف PDF'}{book.version ? ` · الإصدار ${book.version}` : ''}</small></div></div>
           <div className="book-actions">
             <button className="primary-btn book-action" onClick={() => void openBook(book)}>فتح وقراءة</button>
-            {isSaved
+            {book.source === 'minhaji' ? <span className="file-status">قراءة مباشرة داخل EduTrack · يتطلب الإنترنت</span> : isSaved
               ? <button className="outline-btn book-action" onClick={() => void removeOffline(book)}>محفوظ دون إنترنت · حذف النسخة</button>
               : <button className="outline-btn book-action" disabled={!!busy} onClick={() => void downloadBook(book)}>{isBusy ? `جارٍ التنزيل ${progress}%` : 'تنزيل للقراءة دون إنترنت'}</button>}
           </div>
@@ -183,8 +184,8 @@ export default function Library() {
     {loading && <p className="library-message">جارٍ تحميل فهرس الكتب…</p>}
     {message && <p className="library-message" role="status">{message}</p>}
     {opened && <div className="pdf-viewer-overlay" role="dialog" aria-modal="true" aria-label={opened.title}>
-      <div className="pdf-viewer-panel"><div className="pdf-viewer-head"><div><b>{opened.title}</b><small>عارض الكتب داخل EduTrack</small></div><button className="outline-btn" onClick={() => { if (opened.url.startsWith('blob:')) URL.revokeObjectURL(opened.url); setOpened(null); }}>إغلاق ✕</button></div>
-        <iframe title={opened.title} src={opened.url} />
+      <div className="pdf-viewer-panel"><div className="pdf-viewer-head"><div><b>{opened.title}</b><small>{opened.source === 'minhaji' ? 'محتوى منهاجي داخل EduTrack' : 'عارض الكتب داخل EduTrack'}</small></div><button className="outline-btn" onClick={() => { if (opened.url.startsWith('blob:')) URL.revokeObjectURL(opened.url); setOpened(null); }}>إغلاق ✕</button></div>
+        <iframe title={opened.title} src={opened.url} referrerPolicy="strict-origin-when-cross-origin" allow="fullscreen" />
       </div>
     </div>}
   </section>;
