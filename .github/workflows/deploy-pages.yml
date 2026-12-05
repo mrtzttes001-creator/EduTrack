@@ -76,13 +76,12 @@ jobs:
       - name: Create update manifest
         env:
           BUILD_VERSION: ${{ github.sha }}
-          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           PAGES_BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
         run: |
           OTA_URL="${PAGES_BASE}/updates/bundle-${BUILD_VERSION}.zip"
           jq -n --arg version "$BUILD_VERSION" \
             --arg url "$OTA_URL" \
-            --arg comment "$COMMIT_MESSAGE" \
+            --arg comment "إصلاح تنزيل التحديثات المباشرة وتحسين موثوقيتها" \
             '{version: $version, url: $url, comment: $comment, requiresNative: false}' \
             > /tmp/edutrack-pages/updates/latest.json
           rm -rf dist
