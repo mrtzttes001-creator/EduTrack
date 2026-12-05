@@ -75,7 +75,7 @@ jobs:
           path = "android/app/src/main/AndroidManifest.xml"
           with open(path, encoding="utf-8") as f:
               manifest = f.read()
-          permission = '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\\n'
+          permission = '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n'
           if "android.permission.SCHEDULE_EXACT_ALARM" not in manifest:
               manifest = manifest.replace("<application", permission + "    <application", 1)
           with open(path, "w", encoding="utf-8") as f:
