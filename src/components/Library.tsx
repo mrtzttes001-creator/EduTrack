@@ -9,6 +9,7 @@ type Book = {
   version?: string;
   sizeLabel?: string;
   source?: 'minhaji' | 'nccd';
+  viewMode?: 'pdf' | 'page';
 };
 type OfflineBook = { id: string; title: string; subject: string; blob: Blob; savedAt: number };
 const subjects = [{"name":"اللغة العربية","icon":"ع"},{"name":"التربية الإسلامية","icon":"إس"},{"name":"تاريخ الأردن","icon":"ت"},{"name":"اللغة الإنجليزية","icon":"EN"}]
@@ -61,7 +62,7 @@ export default function Library() {
   const [busy, setBusy] = useState('');
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
-  const [opened, setOpened] = useState<{ title: string; url: string; source?: 'minhaji' | 'nccd' } | null>(null);
+  const [opened, setOpened] = useState<{ title: string; url: string; source?: 'minhaji' | 'nccd'; originalUrl?: string } | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
 
   useEffect(() => {
@@ -103,7 +104,8 @@ export default function Library() {
       setMessage('هذا الكتاب غير محمّل على جهازك. اتصل بالإنترنت لتحميله أولاً.');
       return;
     }
-    setOpened({ title: book.title, url: book.url, source: book.source });
+    const viewerUrl = book.viewMode === 'page' ? book.url : `https://docs.google.com/gview?embedded=1&url=${encodeURIComponent(book.url)}`;
+    setOpened({ title: book.title, url: viewerUrl, source: book.source, originalUrl: book.url });
   }
 
   async function downloadBook(book: Book) {
