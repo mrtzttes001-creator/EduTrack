@@ -11,7 +11,7 @@ type Book = {
   source?: 'minhaji' | 'nccd';
 };
 type OfflineBook = { id: string; title: string; subject: string; blob: Blob; savedAt: number };
-const subjects = [{"name":"التربية الإسلامية","icon":"إس"},{"name":"اللغة العربية","icon":"ع"},{"name":"الرياضيات","icon":"ر"},{"name":"الفيزياء","icon":"ف"},{"name":"الكيمياء","icon":"ك"},{"name":"العلوم الحياتية","icon":"ح"},{"name":"علوم الأرض والبيئة","icon":"أ"},{"name":"تاريخ الأردن","icon":"ت"},{"name":"اللغة الإنجليزية","icon":"EN"},{"name":"الثقافة المالية","icon":"م"},{"name":"المهارات الرقمية","icon":"رق"}];
+const subjects = [{"name":"اللغة العربية","icon":"ع"},{"name":"التربية الإسلامية","icon":"إس"},{"name":"تاريخ الأردن","icon":"ت"},{"name":"اللغة الإنجليزية","icon":"EN"}]
 
 const DB_NAME = 'EduTrackBooks';
 const STORE_NAME = 'offlineBooks';
@@ -144,7 +144,7 @@ export default function Library() {
   const shownSubjects = selectedSubject ? subjects.filter(s => s.name === selectedSubject) : subjects;
 
   return <section className="page-content library-page">
-    <div className="page-intro"><span className="section-kicker">EDUTRACK DIGITAL LIBRARY</span><h1>المكتبة المدرسية</h1><p>كتب الصف الحادي عشر للمسار الأكاديمي، وفق المنهاج الأردني المعتمد 2026–2027. المكتبة هنا فقط ولا تغيّر مسار المنصة.</p></div>
+    <div className="page-intro"><span className="section-kicker">EDUTRACK DIGITAL LIBRARY</span><h1>المكتبة المدرسية</h1><p>كتب المواد المشتركة للصف الحادي عشر من كتب المسار الأكاديمي، للفصل الدراسي الأول فقط، إصدار 2026. لا يغيّر ذلك مسار EduTrack المهني BTEC.</p></div>
     <div className="library-private-note">☁️ الكتب الرئيسية تُستضاف مركزياً؛ لا تُستهلك مساحة جهازك إلا عند اختيار التنزيل دون إنترنت.</div>
     {selectedSubject && <button className="outline-btn" onClick={() => setSelectedSubject(null)}>← جميع المواد</button>}
     <div className="book-grid">{shownSubjects.map(subject => {
