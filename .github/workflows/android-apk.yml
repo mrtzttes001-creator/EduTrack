@@ -416,7 +416,7 @@ jobs:
               LinearLayout.LayoutParams hintP=new LinearLayout.LayoutParams(-1,-2);hintP.topMargin=22;content.addView(hint,hintP);
               LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.VERTICAL);actions.setGravity(Gravity.CENTER);
               LinearLayout.LayoutParams actionsP=new LinearLayout.LayoutParams(-1,-2);actionsP.topMargin=15;content.addView(actions,actionsP);
-              Button snooze=makeButton("◷   غفوة لمدة 5 دقائق",0xffe8ca88,0xff10282c,0);
+              Button snooze=makeButton("◷   تأجيل المنبّه 5 دقائق",0xffe8ca88,0xff10282c,0);
               LinearLayout.LayoutParams snoozeP=new LinearLayout.LayoutParams(-1,58);snoozeP.bottomMargin=11;actions.addView(snooze,snoozeP);
               snooze.setOnClickListener(v->{stopSound();AlarmReceiver.schedule(this,alarmId,System.currentTimeMillis()+5*60*1000,alarmTitle,alarmBody,soundUri);finish();});
               Button stop=makeButton("إيقاف المنبّه",0xff183a40,white,0xff59817c);
