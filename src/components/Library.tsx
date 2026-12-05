@@ -169,7 +169,7 @@ export default function Library() {
           <div className="library-book-meta"><div className="library-pdf-icon">PDF</div><div><h3>{book.title}</h3><p>{book.description || 'الكتاب المدرسي الرئيسي'}</p><small>{book.sizeLabel || 'ملف PDF'}{book.version ? ` · الإصدار ${book.version}` : ''}</small></div></div>
           <div className="book-actions">
             <button className="primary-btn book-action" onClick={() => void openBook(book)}>فتح وقراءة</button>
-            {book.source === 'minhaji' ? <span className="file-status">قراءة داخل EduTrack · المسار الأكاديمي 2026–2027 · يتطلب الإنترنت</span> : isSaved
+            {(book.source === 'minhaji' || book.source === 'nccd') ? <span className="file-status">قراءة داخل EduTrack · الكتاب الرسمي 2026–2027 · يتطلب الإنترنت</span> : isSaved
               ? <button className="outline-btn book-action" onClick={() => void removeOffline(book)}>محفوظ دون إنترنت · حذف النسخة</button>
               : <button className="outline-btn book-action" disabled={!!busy} onClick={() => void downloadBook(book)}>{isBusy ? `جارٍ التنزيل ${progress}%` : 'تنزيل للقراءة دون إنترنت'}</button>}
           </div>
@@ -179,7 +179,7 @@ export default function Library() {
     {loading && <p className="library-message">جارٍ تحميل فهرس الكتب…</p>}
     {message && <p className="library-message" role="status">{message}</p>}
     {opened && <div className="pdf-viewer-overlay" role="dialog" aria-modal="true" aria-label={opened.title}>
-      <div className="pdf-viewer-panel"><div className="pdf-viewer-head"><div><b>{opened.title}</b><small>{opened.source === 'minhaji' ? 'منهاجي · المسار الأكاديمي 2026–2027' : 'عارض الكتب داخل EduTrack'}</small></div><button className="outline-btn" onClick={() => { if (opened.url.startsWith('blob:')) URL.revokeObjectURL(opened.url); setOpened(null); }}>إغلاق ✕</button></div>
+      <div className="pdf-viewer-panel"><div className="pdf-viewer-head"><div><b>{opened.title}</b><small>{opened.source === 'minhaji' ? 'منهاجي · المسار الأكاديمي 2026–2027' : 'المصدر الرسمي للمناهج · 2026–2027' : 'عارض الكتب داخل EduTrack'}</small></div><button className="outline-btn" onClick={() => { if (opened.url.startsWith('blob:')) URL.revokeObjectURL(opened.url); setOpened(null); }}>إغلاق ✕</button></div>
         <iframe title={opened.title} src={opened.url} referrerPolicy="strict-origin-when-cross-origin" allow="fullscreen" />
       </div>
     </div>}
