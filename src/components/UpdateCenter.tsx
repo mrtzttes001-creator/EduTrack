@@ -151,8 +151,10 @@ export default function UpdateCenter() {
             <div><span>{state === 'current' ? 'الإصدار المثبّت' : 'الإصدار المتاح'}</span><strong dir="ltr">{update.displayVersion || update.version.slice(0, 12)}</strong></div>
             <div><span>حجم حزمة التحديث</span><strong>{typeof update.sizeBytes === 'number' ? (update.sizeBytes / 1048576).toFixed(2) + ' MB' : 'غير متاح لهذا الإصدار'}</strong></div>
             {update.publishedAt && <div><span>تاريخ النشر</span><strong>{new Intl.DateTimeFormat('ar-JO', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(update.publishedAt))}</strong></div>}
+            {update.changeType && <div><span>تصنيف التغيير</span><strong>{update.changeType === 'feature' ? 'ميزات جديدة' : update.changeType === 'improvement' ? 'تحسينات' : update.changeType === 'fix' ? 'إصلاحات' : update.changeType === 'security' ? 'إصلاح أمني' : 'تغييرات عامة'}</strong></div>}
             {update.releaseNotes && <p><strong>ملخص هذا الإصدار:</strong> {update.releaseNotes}</p>}
             {update.changedAreas && update.changedAreas.length > 0 && <div><span>الأجزاء التي شملها التغيير</span><strong>{update.changedAreas.join('، ')}</strong></div>}
+            {(!update.securityFixes || update.securityFixes.length === 0) && <p>إصلاحات أمنية: لا توجد إصلاحات أمنية مذكورة في سجل هذا الإصدار.</p>}
             {typeof update.changedFiles === 'number' && <div><span>الملفات التي تغيّرت</span><strong>{update.changedFiles}</strong></div>}
             {update.securityFixes && update.securityFixes.length > 0 && <p><strong>إصلاحات أمنية:</strong> {update.securityFixes.join('، ')}</p>}
             {update.comment && <p>{update.comment}</p>}
