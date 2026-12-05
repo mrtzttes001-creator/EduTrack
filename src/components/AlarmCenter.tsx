@@ -7,6 +7,8 @@ interface StudyAlarmNativePlugin {
   canUseFullScreenIntent(): Promise<{ allowed: boolean }>;
   openFullScreenIntentSettings(): Promise<void>;
   listRingtones(): Promise<{ ringtones: { title: string; uri: string }[] }>;
+  previewRingtone(options: { uri: string }): Promise<void>;
+  stopRingtonePreview(): Promise<void>;
 }
 const StudyAlarmNative = registerPlugin<StudyAlarmNativePlugin>('StudyAlarmNative');
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -72,6 +74,9 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
   const [time, setTime] = useState('16:00:00');
   const [ringtoneUri, setRingtoneUri] = useState('default');
   const [ringtoneOptions, setRingtoneOptions] = useState<{ title: string; uri: string }[]>([]);
+  const [ringtoneMessage, setRingtoneMessage] = useState(Capacitor.isNativePlatform() ? 'جارٍ تحميل نغمات الهاتف...' : 'تتوفر معاينة النغمة داخل تطبيق Android.');
+  const [ringtonePreviewMessage, setRingtonePreviewMessage] = useState('');
+  const [ringtonePreviewPlaying, setRingtonePreviewPlaying] = useState(false);
   const [days, setDays] = useState<number[]>([0, 1, 2, 3, 4]);
   const [message, setMessage] = useState('');
   const [activeAlarm, setActiveAlarm] = useState<StudyAlarm | null>(null);
@@ -89,11 +94,24 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
 
   useEffect(() => {
     if (Capacitor.isNativePlatform()) {
-      StudyAlarmNative.listRingtones().then(result => setRingtoneOptions(result.ringtones || [])).catch(error => console.warn('EduTrack ringtone list failed:', error));
+      let active = true;
+      StudyAlarmNative.listRingtones().then(result => {
+        const available = Array.isArray(result.ringtones)
+          ? result.ringtones.filter(item => item && typeof item.uri === 'string' && item.uri.length > 0)
+          : [];
+        if (!active) return;
+        setRingtoneOptions(available);
+        setRingtoneMessage(available.length
+          ? `تم العثور على ${available.length} نغمة من الهاتف.`
+          : 'لم يعرض الهاتف نغمات إضافية؛ يمكنك استخدام النغمة الافتراضية للهاتف.');
+      }).catch(error => {
+        console.warn('EduTrack ringtone list failed:', error);
+        if (active) setRingtoneMessage('تعذّر قراءة قائمة النغمات؛ ستبقى النغمة الافتراضية متاحة.');
+      });
       Promise.all([LocalNotifications.checkPermissions(), LocalNotifications.checkExactNotificationSetting()])
         .then(([display, exact]) => { setPermission(display.display); setExactPermission(exact.exact_alarm); })
         .catch(error => { console.error('EduTrack permission check failed:', error); setPermission('unknown'); setExactPermission('unknown'); });
-      return;
+      return () => { active = false; };
     }
     setPermission(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
   }, []);
@@ -184,6 +202,28 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
     return result === 'granted';
   }
 
+  async function toggleRingtonePreview() {
+    if (!Capacitor.isNativePlatform()) {
+      setRingtonePreviewMessage('معاينة النغمة متاحة داخل تطبيق Android فقط.');
+      return;
+    }
+    try {
+      if (ringtonePreviewPlaying) {
+        await StudyAlarmNative.stopRingtonePreview();
+        setRingtonePreviewPlaying(false);
+        setRingtonePreviewMessage('تم إيقاف معاينة النغمة.');
+      } else {
+        await StudyAlarmNative.previewRingtone({ uri: ringtoneUri });
+        setRingtonePreviewPlaying(true);
+        setRingtonePreviewMessage('تعمل المعاينة الآن؛ اضغط إيقاف عند الانتهاء.');
+      }
+    } catch (error) {
+      console.warn('EduTrack ringtone preview failed:', error);
+      setRingtonePreviewPlaying(false);
+      setRingtonePreviewMessage('تعذّر تشغيل هذه النغمة. جرّب النغمة الافتراضية أو نغمة أخرى.');
+    }
+  }
+
   async function ensureExactAlarmPermission() {
     if (!Capacitor.isNativePlatform()) return true;
     let status = await LocalNotifications.checkExactNotificationSetting();
@@ -243,6 +283,11 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
         ringtoneUri,
       };
       const scheduleWarning = Capacitor.isNativePlatform() ? await scheduleNative(alarm, existing ? existing.notificationIds : []) : null;
+      if (ringtonePreviewPlaying && Capacitor.isNativePlatform()) {
+        try { await StudyAlarmNative.stopRingtonePreview(); } catch { /* preview may have ended */ }
+        setRingtonePreviewPlaying(false);
+        setRingtonePreviewMessage('');
+      }
       setAlarms(current => (existing
         ? current.map(item => item.id === existing.id ? alarm : item)
         : [...current, alarm]).sort((a, b) => a.time.localeCompare(b.time)));
@@ -352,7 +397,27 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
           <label className="alarm-field">اسم المنبّه<input value={title} onChange={event => setTitle(event.target.value)} maxLength={48} placeholder="مثلاً: مراجعة قبل الاختبار" /></label>
           <label className="alarm-field">المادة الدراسية<select value={subject} onChange={event => setSubject(event.target.value)}>{subjects.map(item => <option key={item}>{item}</option>)}</select></label>
           <label className="alarm-field">وقت التنبيه<input type="time" step="1" value={time} onChange={event => setTime(event.target.value)} aria-label="اختر الساعة والدقيقة والثانية" /></label>
-          <label className="alarm-field">نغمة المنبّه<select value={ringtoneUri} onChange={event => setRingtoneUri(event.target.value)}><option value="default">النغمة الافتراضية للهاتف</option>{ringtoneOptions.map(option => <option key={option.uri} value={option.uri}>{option.title}</option>)}</select><small>اختر الصوت الذي سيعمل عند رنين هذا المنبّه.</small></label>
+          <div className="alarm-field alarm-ringtone-field">
+            <label htmlFor="alarm-ringtone-select">نغمة المنبّه</label>
+            <div className="alarm-ringtone-controls">
+              <select id="alarm-ringtone-select" value={ringtoneUri} onChange={async event => {
+                const value = event.target.value;
+                setRingtoneUri(value);
+                setRingtonePreviewMessage('');
+                if (ringtonePreviewPlaying && Capacitor.isNativePlatform()) {
+                  try { await StudyAlarmNative.stopRingtonePreview(); } catch { /* preview may have ended */ }
+                  setRingtonePreviewPlaying(false);
+                }
+              }}>
+                <option value="default">النغمة الافتراضية للمنبّه</option>
+                {ringtoneOptions.map(option => <option key={option.uri} value={option.uri}>{option.title}</option>)}
+              </select>
+              <button type="button" className="alarm-ringtone-preview" onClick={() => void toggleRingtonePreview()} disabled={!Capacitor.isNativePlatform()}>
+                {ringtonePreviewPlaying ? 'إيقاف الصوت' : 'استمع للنغمة'}
+              </button>
+            </div>
+            <small className="alarm-ringtone-status" aria-live="polite">{ringtoneMessage} {ringtonePreviewMessage}</small>
+          </div>
           <div className="alarm-field"><span>تكرار المنبّه</span><div className="alarm-days">{weekDays.map(day => <button type="button" key={day.value} className={days.includes(day.value) ? 'selected' : ''} aria-pressed={days.includes(day.value)} onClick={() => setDays(current => current.includes(day.value) ? current.filter(value => value !== day.value) : [...current, day.value])}><b>{day.short}</b><small>{day.label}</small></button>)}</div></div>
           <div className="alarm-form-actions">
             <button className="primary-btn alarm-submit" onClick={addAlarm}>{editingAlarmId === null ? 'حفظ وضبط المنبّه' : 'حفظ التعديلات'} <span>←</span></button>
