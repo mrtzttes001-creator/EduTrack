@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
@@ -268,7 +268,7 @@ function PdfReader({
     onPageChange(safePage);
   }
 
-  function submitPage(event: React.FormEvent<HTMLFormElement>) {
+  function submitPage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const requestedPage = Number(pageInput.trim());
     if (!Number.isInteger(requestedPage) || requestedPage < 1 || requestedPage > (pdfDocument?.numPages || 0)) {
