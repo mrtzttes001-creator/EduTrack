@@ -8,15 +8,10 @@ type Book = {
   description?: string;
   version?: string;
   sizeLabel?: string;
-  source?: 'minhaji';
+  source?: 'minhaji' | 'nccd';
 };
 type OfflineBook = { id: string; title: string; subject: string; blob: Blob; savedAt: number };
-const subjects = [
-  { name: 'التربية الإسلامية', icon: 'إس' },
-  { name: 'اللغة العربية', icon: 'ع' },
-  { name: 'اللغة الإنجليزية', icon: 'EN' },
-  { name: 'تاريخ الأردن', icon: 'ت' },
-];
+const subjects = [{"name":"التربية الإسلامية","icon":"إس"},{"name":"اللغة العربية","icon":"ع"},{"name":"الرياضيات","icon":"ر"},{"name":"الفيزياء","icon":"ف"},{"name":"الكيمياء","icon":"ك"},{"name":"العلوم الحياتية","icon":"ح"},{"name":"علوم الأرض والبيئة","icon":"أ"},{"name":"تاريخ الأردن","icon":"ت"},{"name":"اللغة الإنجليزية","icon":"EN"},{"name":"الثقافة المالية","icon":"م"},{"name":"المهارات الرقمية","icon":"رق"}];
 
 const DB_NAME = 'EduTrackBooks';
 const STORE_NAME = 'offlineBooks';
@@ -66,7 +61,7 @@ export default function Library() {
   const [busy, setBusy] = useState('');
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
-  const [opened, setOpened] = useState<{ title: string; url: string; source?: 'minhaji' } | null>(null);
+  const [opened, setOpened] = useState<{ title: string; url: string; source?: 'minhaji' | 'nccd' } | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
 
   useEffect(() => {
@@ -149,7 +144,7 @@ export default function Library() {
   const shownSubjects = selectedSubject ? subjects.filter(s => s.name === selectedSubject) : subjects;
 
   return <section className="page-content library-page">
-    <div className="page-intro"><span className="section-kicker">EDUTRACK DIGITAL LIBRARY</span><h1>المكتبة المدرسية</h1><p>كتب مركزية متاحة لجميع الطلاب. اقرأ عبر الإنترنت أو نزّل ما تحتاجه للقراءة دون اتصال.</p></div>
+    <div className="page-intro"><span className="section-kicker">EDUTRACK DIGITAL LIBRARY</span><h1>المكتبة المدرسية</h1><p>كتب الصف الحادي عشر للمسار الأكاديمي، وفق المنهاج الأردني المعتمد 2026–2027. المكتبة هنا فقط ولا تغيّر مسار المنصة.</p></div>
     <div className="library-private-note">☁️ الكتب الرئيسية تُستضاف مركزياً؛ لا تُستهلك مساحة جهازك إلا عند اختيار التنزيل دون إنترنت.</div>
     {selectedSubject && <button className="outline-btn" onClick={() => setSelectedSubject(null)}>← جميع المواد</button>}
     <div className="book-grid">{shownSubjects.map(subject => {
@@ -174,7 +169,7 @@ export default function Library() {
           <div className="library-book-meta"><div className="library-pdf-icon">PDF</div><div><h3>{book.title}</h3><p>{book.description || 'الكتاب المدرسي الرئيسي'}</p><small>{book.sizeLabel || 'ملف PDF'}{book.version ? ` · الإصدار ${book.version}` : ''}</small></div></div>
           <div className="book-actions">
             <button className="primary-btn book-action" onClick={() => void openBook(book)}>فتح وقراءة</button>
-            {book.source === 'minhaji' ? <span className="file-status">قراءة مباشرة داخل EduTrack · يتطلب الإنترنت</span> : isSaved
+            {book.source === 'minhaji' ? <span className="file-status">قراءة داخل EduTrack · المسار الأكاديمي 2026–2027 · يتطلب الإنترنت</span> : isSaved
               ? <button className="outline-btn book-action" onClick={() => void removeOffline(book)}>محفوظ دون إنترنت · حذف النسخة</button>
               : <button className="outline-btn book-action" disabled={!!busy} onClick={() => void downloadBook(book)}>{isBusy ? `جارٍ التنزيل ${progress}%` : 'تنزيل للقراءة دون إنترنت'}</button>}
           </div>
@@ -184,7 +179,7 @@ export default function Library() {
     {loading && <p className="library-message">جارٍ تحميل فهرس الكتب…</p>}
     {message && <p className="library-message" role="status">{message}</p>}
     {opened && <div className="pdf-viewer-overlay" role="dialog" aria-modal="true" aria-label={opened.title}>
-      <div className="pdf-viewer-panel"><div className="pdf-viewer-head"><div><b>{opened.title}</b><small>{opened.source === 'minhaji' ? 'محتوى منهاجي داخل EduTrack' : 'عارض الكتب داخل EduTrack'}</small></div><button className="outline-btn" onClick={() => { if (opened.url.startsWith('blob:')) URL.revokeObjectURL(opened.url); setOpened(null); }}>إغلاق ✕</button></div>
+      <div className="pdf-viewer-panel"><div className="pdf-viewer-head"><div><b>{opened.title}</b><small>{opened.source === 'minhaji' ? 'منهاجي · المسار الأكاديمي 2026–2027' : 'عارض الكتب داخل EduTrack'}</small></div><button className="outline-btn" onClick={() => { if (opened.url.startsWith('blob:')) URL.revokeObjectURL(opened.url); setOpened(null); }}>إغلاق ✕</button></div>
         <iframe title={opened.title} src={opened.url} referrerPolicy="strict-origin-when-cross-origin" allow="fullscreen" />
       </div>
     </div>}
