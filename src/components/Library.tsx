@@ -181,7 +181,8 @@ function PdfReader({
   const [pdfDocument, setPdfDocument] = useState<any>(null);
   const [page, setPage] = useState(Math.max(1, initialPage || 1));
   const [pageInput, setPageInput] = useState(String(Math.max(1, initialPage || 1)));
-  const [containerWidth, setContainerWidth] = useState(0);\n  const [zoom, setZoom] = useState(1);
+  const [containerWidth, setContainerWidth] = useState(0);
+  const [zoom, setZoom] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -232,7 +233,8 @@ function PdfReader({
         const rotation = Number(pdfPage.rotate) || 0;
         const naturalViewport = pdfPage.getViewport({ scale: 1, rotation });
         const availableWidth = Math.max(180, (containerWidth || pageContainerRef.current.clientWidth || 720) - 28);
-        const fitScale = availableWidth / naturalViewport.width;\n        const scale = fitScale * zoom;
+        const fitScale = availableWidth / naturalViewport.width;
+        const scale = fitScale * zoom;
         const viewport = pdfPage.getViewport({ scale, rotation });
         const canvas = canvasRef.current;
         const context = canvas.getContext('2d', { alpha: false });
