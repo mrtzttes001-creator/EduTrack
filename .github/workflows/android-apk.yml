@@ -349,8 +349,8 @@ jobs:
             }
             private Button makeButton(String value,int fill,int fg,int stroke){
               Button b=new Button(this);b.setText(value);b.setTextColor(fg);b.setTextSize(16);
-              b.setAllCaps(false);b.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
-              b.setBackground(rounded(fill,22,stroke));b.setElevation(0);b.setPadding(14,6,14,6);
+              b.setAllCaps(false);b.setGravity(Gravity.CENTER);b.setIncludeFontPadding(true);b.setMinHeight(68);b.setMinimumHeight(68);b.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+              b.setBackground(rounded(fill,22,stroke));b.setElevation(0);b.setPadding(16,14,16,14);b.setLineSpacing(2f,1.0f);
               if(Build.VERSION.SDK_INT>=21)b.setStateListAnimator(null);return b;
             }
             private void render(){
@@ -361,8 +361,8 @@ jobs:
               ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
               scroll.setVerticalScrollBarEnabled(false);
               LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
-              content.setGravity(Gravity.CENTER_HORIZONTAL);content.setPadding(25,22,25,26);
-              scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
+              content.setGravity(Gravity.CENTER_HORIZONTAL|Gravity.CENTER_VERTICAL);content.setPadding(25,22,25,26);
+              scroll.addView(content,new ScrollView.LayoutParams(-1,-1));
               scene.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
 
               LinearLayout brandRow=new LinearLayout(this);brandRow.setGravity(Gravity.CENTER);brandRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -422,10 +422,10 @@ jobs:
               LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.VERTICAL);actions.setGravity(Gravity.CENTER);
               LinearLayout.LayoutParams actionsP=new LinearLayout.LayoutParams(-1,-2);actionsP.topMargin=15;content.addView(actions,actionsP);
               Button snooze=makeButton("◷   تأجيل المنبّه 5 دقائق",0xffe8ca88,0xff10282c,0);
-              LinearLayout.LayoutParams snoozeP=new LinearLayout.LayoutParams(-1,58);snoozeP.bottomMargin=11;actions.addView(snooze,snoozeP);
+              LinearLayout.LayoutParams snoozeP=new LinearLayout.LayoutParams(-1,68);snoozeP.bottomMargin=13;actions.addView(snooze,snoozeP);
               snooze.setOnClickListener(v->{stopSound();AlarmReceiver.schedule(this,alarmId,System.currentTimeMillis()+5*60*1000,alarmTitle,alarmBody,soundUri);finish();});
               Button stop=makeButton("إيقاف المنبّه",0xff183a40,white,0xff59817c);
-              LinearLayout.LayoutParams stopP=new LinearLayout.LayoutParams(-1,56);actions.addView(stop,stopP);
+              LinearLayout.LayoutParams stopP=new LinearLayout.LayoutParams(-1,68);actions.addView(stop,stopP);
               stop.setOnClickListener(v->{stopSound();((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(alarmId);finish();});
               TextView footer=label("كل جلسة دراسة تقرّبك من هدفك",11,0xff7f9e9c,false);
               LinearLayout.LayoutParams footP=new LinearLayout.LayoutParams(-1,-2);footP.topMargin=24;content.addView(footer,footP);
