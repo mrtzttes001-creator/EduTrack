@@ -67,3 +67,5 @@
 @keyframes alarm-ring{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
 @media(max-width:850px){.alarm-layout{grid-template-columns:1fr}.alarm-hero{padding:25px}.alarm-hero-art{width:165px;flex-basis:165px;transform:scale(.85)}}
 @media(max-width:560px){.alarm-hero{min-height:270px;padding:22px 19px}.alarm-hero h2{font-size:23px}.alarm-hero-copy{max-width:75%}.alarm-hero-copy>p{font-size:9px}.alarm-hero-art{position:absolute;left:-18px;bottom:2px;opacity:.5;transform:scale(.72)}.alarm-hero-stats{gap:17px}.alarm-hero-stats b{font-size:18px}.alarm-form-card,.alarm-list-card{padding:15px}.alarm-days{gap:3px}.alarm-days button{min-height:48px}.alarm-days button small{font-size:6px}.alarm-item{gap:8px;padding:10px}.alarm-time{min-width:62px}.alarm-time b{font-size:16px}.alarm-actions{gap:5px}}
+
+.alarm-permission-status{display:block;margin-top:5px;color:#d9bd7a;font-size:8px}
