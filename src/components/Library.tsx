@@ -9,6 +9,7 @@ type LocalBook = {
   subject: string;
   blob: Blob;
   savedAt: number;
+  lastPage?: number;
 };
 
 const subjects = [
@@ -108,6 +109,28 @@ async function deleteLocalBook(id: string): Promise<void> {
   });
 }
 
+async function saveBookLastPage(id: string, lastPage: number): Promise<void> {
+  const db = await openBookDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORE_NAME, 'readwrite');
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.get(id);
+    request.onsuccess = () => {
+      const book = request.result as LocalBook | undefined;
+      if (book) store.put({ ...book, lastPage });
+    };
+    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.onerror = () => {
+      const error = transaction.error || new Error('LOCAL_BOOK_PAGE_SAVE_FAILED');
+      db.close(); reject(error);
+    };
+    transaction.onabort = () => {
+      const error = transaction.error || new Error('LOCAL_BOOK_PAGE_SAVE_ABORTED');
+      db.close(); reject(error);
+    };
+  });
+}
+
 function isQuotaError(error: unknown): boolean {
   return Boolean(
     error &&
@@ -148,10 +171,17 @@ function requestPersistentLocalStorage(): void {
   }
 }
 
-function PdfReader({ src, title }: { src: string; title: string }) {
+function PdfReader({
+  src, title, initialPage, onPageChange,
+}: {
+  src: string; title: string; initialPage: number; onPageChange: (page: number) => void;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [document, setDocument] = useState<any>(null);
-  const [page, setPage] = useState(1);
+  const pageContainerRef = useRef<HTMLDivElement>(null);
+  const [pdfDocument, setPdfDocument] = useState<any>(null);
+  const [page, setPage] = useState(Math.max(1, initialPage || 1));
+  const [pageInput, setPageInput] = useState(String(Math.max(1, initialPage || 1)));
+  const [containerWidth, setContainerWidth] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -159,78 +189,115 @@ function PdfReader({ src, title }: { src: string; title: string }) {
     let active = true;
     setLoading(true);
     setError('');
-    setDocument(null);
-    setPage(1);
-    const task = pdfjsLib.getDocument({
-      url: src,
-      rangeChunkSize: 65536,
-      disableAutoFetch: false,
-      disableStream: false,
-      useWorkerFetch: true,
-    });
+    setPdfDocument(null);
+    const task = pdfjsLib.getDocument({ url: src, rangeChunkSize: 65536, disableAutoFetch: false, disableStream: false });
     task.promise.then((pdf: any) => {
-      if (!active) {
-        void pdf.destroy();
-        return;
-      }
-      setDocument(pdf);
+      if (!active) { void pdf.destroy(); return; }
+      const startPage = Math.min(Math.max(1, initialPage || 1), pdf.numPages);
+      setPdfDocument(pdf);
+      setPage(startPage);
+      setPageInput(String(startPage));
       setLoading(false);
+      onPageChange(startPage);
     }).catch((reason: unknown) => {
       console.error('EduTrack local PDF reader failed:', reason);
-      if (active) {
-        setError('تعذّرت قراءة هذا الملف. تأكد أنه ملف PDF سليم ثم أعد إضافته.');
-        setLoading(false);
-      }
+      if (active) { setError('تعذّرت قراءة هذا الملف. تأكد أنه ملف PDF سليم ثم أعد إضافته.'); setLoading(false); }
     });
-    return () => {
-      active = false;
-      void task.destroy();
-    };
+    return () => { active = false; void task.destroy(); };
   }, [src]);
 
   useEffect(() => {
+    const element = pageContainerRef.current;
+    if (!element) return;
+    const updateWidth = () => setContainerWidth(element.clientWidth);
+    updateWidth();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(updateWidth);
+      observer.observe(element);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, []);
+
+  useEffect(() => {
     let active = true;
+    let renderTask: any = null;
     async function renderPage() {
-      if (!document || !canvasRef.current) return;
+      if (!pdfDocument || !canvasRef.current || !pageContainerRef.current) return;
       try {
-        const pdfPage = await document.getPage(page);
-        if (!active || !canvasRef.current) return;
+        const pdfPage = await pdfDocument.getPage(page);
+        if (!active || !canvasRef.current || !pageContainerRef.current) return;
+        // Respect each PDF page's embedded rotation and its own page dimensions.
+        const rotation = Number(pdfPage.rotate) || 0;
+        const naturalViewport = pdfPage.getViewport({ scale: 1, rotation });
+        const availableWidth = Math.max(180, (containerWidth || pageContainerRef.current.clientWidth || 720) - 28);
+        const scale = Math.min(availableWidth / naturalViewport.width, 1.6);
+        const viewport = pdfPage.getViewport({ scale, rotation });
         const canvas = canvasRef.current;
-        const context = canvas.getContext('2d');
+        const context = canvas.getContext('2d', { alpha: false });
         if (!context) return;
-        const base = pdfPage.getViewport({ scale: 1 });
-        const scale = Math.min((canvas.parentElement?.clientWidth || 720) / base.width, 1.6);
-        const viewport = pdfPage.getViewport({ scale: Math.max(scale, 0.5) });
-        const ratio = window.devicePixelRatio || 1;
-        canvas.width = Math.floor(viewport.width * ratio);
-        canvas.height = Math.floor(viewport.height * ratio);
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.ceil(viewport.width * pixelRatio);
+        canvas.height = Math.ceil(viewport.height * pixelRatio);
         canvas.style.width = Math.floor(viewport.width) + 'px';
         canvas.style.height = Math.floor(viewport.height) + 'px';
-        context.setTransform(ratio, 0, 0, ratio, 0, 0);
-        await pdfPage.render({ canvasContext: context, viewport }).promise;
+        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, viewport.width, viewport.height);
+        renderTask = pdfPage.render({ canvasContext: context, viewport, intent: 'display' });
+        await renderTask.promise;
       } catch (reason) {
-        console.error('EduTrack local PDF page rendering failed:', reason);
-        if (active) setError('تعذّر عرض هذه الصفحة. أغلق الكتاب وأعد فتحه.');
+        const cancelled = Boolean(reason && typeof reason === 'object' && 'name' in reason && (reason as { name?: string }).name === 'RenderingCancelledException');
+        if (active && !cancelled) {
+          console.error('EduTrack local PDF page rendering failed:', reason);
+          setError('تعذّر عرض هذه الصفحة. انتقل إلى صفحة أخرى ثم أعد المحاولة.');
+        }
       }
     }
+    setError('');
     void renderPage();
-    return () => {
-      active = false;
-    };
-  }, [document, page]);
+    return () => { active = false; if (renderTask) renderTask.cancel(); };
+  }, [pdfDocument, page, containerWidth]);
+
+  function changePage(nextPage: number) {
+    if (!pdfDocument || !Number.isFinite(nextPage)) return;
+    const safePage = Math.min(Math.max(1, Math.trunc(nextPage)), pdfDocument.numPages);
+    setPage(safePage);
+    setPageInput(String(safePage));
+    onPageChange(safePage);
+  }
+
+  function submitPage(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const requestedPage = Number(pageInput.trim());
+    if (!Number.isInteger(requestedPage) || requestedPage < 1 || requestedPage > (pdfDocument?.numPages || 0)) {
+      setPageInput(String(page));
+      return;
+    }
+    changePage(requestedPage);
+  }
 
   return (
     <div className="pdfjs-reader">
       {loading && <p className="library-message">جارٍ فتح {title} من ذاكرة الجهاز…</p>}
-      {error && <div className="library-message" role="alert">{error}</div>}
-      {document && (
+      {error && <div className="library-message pdfjs-error" role="alert">{error}</div>}
+      {pdfDocument && (
         <div className="pdfjs-toolbar">
-          <button className="outline-btn" disabled={page <= 1} onClick={() => setPage(value => Math.max(1, value - 1))}>السابق</button>
-          <span>صفحة {page} من {document.numPages}</span>
-          <button className="outline-btn" disabled={page >= document.numPages} onClick={() => setPage(value => Math.min(document.numPages, value + 1))}>التالي</button>
+          <button className="outline-btn" disabled={page <= 1} onClick={() => changePage(page - 1)}>السابق</button>
+          <form className="pdfjs-page-jump" onSubmit={submitPage}>
+            <label htmlFor="edutrack-page-number">رقم الصفحة</label>
+            <input id="edutrack-page-number" type="number" inputMode="numeric" min="1" max={pdfDocument.numPages}
+              value={pageInput} onChange={event => setPageInput(event.target.value)}
+              onBlur={() => { if (!pageInput.trim()) setPageInput(String(page)); }}
+              aria-label="اكتب رقم الصفحة للانتقال إليها" />
+            <span>من {pdfDocument.numPages}</span>
+            <button className="primary-btn pdfjs-go-button" type="submit">اذهب</button>
+          </form>
+          <button className="outline-btn" disabled={page >= pdfDocument.numPages} onClick={() => changePage(page + 1)}>التالي</button>
         </div>
       )}
-      <div className="pdfjs-page">
+      <div className="pdfjs-page" ref={pageContainerRef}>
         <canvas ref={canvasRef} aria-label={'صفحة ' + page + ' من ' + title} />
       </div>
     </div>
@@ -244,7 +311,7 @@ export default function Library() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
-  const [opened, setOpened] = useState<{ title: string; url: string } | null>(null);
+  const [opened, setOpened] = useState<{ id: string; title: string; url: string; lastPage: number } | null>(null);
 
   useEffect(() => {
     requestPersistentLocalStorage();
@@ -349,7 +416,7 @@ export default function Library() {
       await deleteLocalBook(book.id);
       await refreshBooks();
       setMessage('تم حذف نسخة الكتاب من هذا الجهاز فقط.');
-      if (opened?.title === book.title) setOpened(null);
+      if (opened?.id === book.id) setOpened(null);
     } catch (error) {
       console.error('EduTrack local textbook deletion failed:', error);
       setMessage('تعذّر حذف الملف من مساحة الجهاز. أعد المحاولة.');
@@ -358,7 +425,7 @@ export default function Library() {
 
   function openBook(book: LocalBook) {
     const url = URL.createObjectURL(book.blob);
-    setOpened({ title: book.title, url });
+    setOpened({ id: book.id, title: book.title, url, lastPage: book.lastPage || 1 });
   }
 
   const shownSubjects = selectedSubject
@@ -434,6 +501,7 @@ export default function Library() {
                 <div>
                   <h3>{book.title}</h3>
                   <p>نسخة محلية داخل هذا الجهاز</p>
+                  {book.lastPage && book.lastPage > 1 && <small>آخر صفحة وصلت إليها: {book.lastPage}</small>}
                   <small>{formatSize(book.blob.size)} · {new Date(book.savedAt).toLocaleDateString('ar-JO')}</small>
                 </div>
               </div>
@@ -465,7 +533,12 @@ export default function Library() {
                 <button className="outline-btn" onClick={() => setOpened(null)}>إغلاق ✕</button>
               </div>
             </div>
-            <PdfReader src={opened.url} title={opened.title} />
+            <PdfReader key={opened.id} src={opened.url} title={opened.title} initialPage={opened.lastPage}
+              onPageChange={nextPage => {
+                setOpened(current => current?.id === opened.id ? { ...current, lastPage: nextPage } : current);
+                setBooks(current => current.map(book => book.id === opened.id ? { ...book, lastPage: nextPage } : book));
+                void saveBookLastPage(opened.id, nextPage).catch(error => console.error('EduTrack last-page bookmark save failed:', error));
+              }} />
           </div>
         </div>
       )}

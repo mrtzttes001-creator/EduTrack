@@ -124,3 +124,31 @@ button{cursor:pointer}
 
 .private-upload-label{display:inline-flex;align-items:center;justify-content:center;position:relative;margin:12px 0 18px;min-height:42px}
 .private-upload-label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+
+
+/* PDF reader: preserve source page geometry and provide independent page navigation. */
+.pdf-viewer-overlay{padding:0;align-items:stretch}
+.pdf-viewer-panel{width:100%;height:100%;max-height:100%;border:0;border-radius:0;background:#0d1d24}
+.pdf-viewer-head{flex:0 0 auto;min-height:62px;background:#10232b;border-bottom:1px solid #29414a}
+.pdf-viewer-head>div:first-child{min-width:0;max-width:72%}
+.pdf-viewer-head b{overflow-wrap:anywhere;font-size:13px}
+.pdfjs-reader{height:auto;flex:1;min-height:0;overflow:auto;padding:10px 10px 24px;background:#e8edf1;color:#17212b;overscroll-behavior:contain}
+.pdfjs-toolbar{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px;margin:0 auto 12px;max-width:900px;border:1px solid #d6dfe5;box-shadow:0 2px 8px #152b3612}
+.pdfjs-toolbar .outline-btn{min-height:36px;padding:7px 10px;font-size:11px;white-space:nowrap}
+.pdfjs-page-jump{display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-width:190px}
+.pdfjs-page-jump label{font-size:11px;font-weight:700;white-space:nowrap}
+.pdfjs-page-jump input{width:62px;height:36px;border:1px solid #c4d0d8;border-radius:8px;background:#fff;color:#17212b;text-align:center;font:700 14px Manrope,sans-serif;direction:ltr}
+.pdfjs-page-jump span{font-size:11px;color:#52636d;white-space:nowrap}
+.pdfjs-go-button{height:36px;min-height:36px;padding:6px 12px;font-size:11px;white-space:nowrap}
+.pdfjs-page{display:flex;justify-content:center;align-items:flex-start;width:100%;min-height:180px;padding:8px 0 24px;overflow:visible}
+.pdfjs-page canvas{display:block;flex:0 0 auto;max-width:100%;height:auto!important;object-fit:contain;object-position:top center;background:#fff;box-shadow:0 3px 16px #17212b24}
+.pdfjs-error{max-width:900px;margin:10px auto;padding:12px;border-radius:8px;background:#fff0f0;color:#922d2d}
+@media(max-width:600px){
+ .pdf-viewer-head{padding:9px 11px}
+ .pdfjs-reader{padding:7px 5px 18px}
+ .pdfjs-toolbar{gap:6px;padding:7px}
+ .pdfjs-toolbar .outline-btn{padding:6px 8px;font-size:10px}
+ .pdfjs-page-jump{order:0;min-width:100%;flex-basis:100%;justify-content:center}
+ .pdfjs-toolbar>.outline-btn{flex:1}
+ .pdfjs-page{padding:5px 0 20px}
+}
