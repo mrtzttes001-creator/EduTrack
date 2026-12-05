@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
-interface StudyAlarmNativePlugin { schedule(options: { alarms: { id: number; at: number; title: string; body: string }[] }): Promise<void>; cancel(options: { ids: number[] }): Promise<void>; }
+interface StudyAlarmNativePlugin {
+  schedule(options: { alarms: { id: number; at: number; title: string; body: string }[] }): Promise<void>;
+  cancel(options: { ids: number[] }): Promise<void>;
+  canUseFullScreenIntent(): Promise<{ allowed: boolean }>;
+  openFullScreenIntentSettings(): Promise<void>;
+}
 const StudyAlarmNative = registerPlugin<StudyAlarmNativePlugin>('StudyAlarmNative');
 import { LocalNotifications } from '@capacitor/local-notifications';
 
@@ -68,6 +73,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
   const [activeAlarm, setActiveAlarm] = useState<StudyAlarm | null>(null);
   const [permission, setPermission] = useState('unknown');
   const [exactPermission, setExactPermission] = useState('unknown');
+  const [fullScreenAllowed, setFullScreenAllowed] = useState(true);
   const alarmsRef = useRef(alarms);
   useEffect(() => { alarmsRef.current = alarms; }, [alarms]);
 
@@ -85,6 +91,25 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
       return;
     }
     setPermission(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
+  }, []);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const refreshFullScreenPermission = () => {
+      StudyAlarmNative.canUseFullScreenIntent()
+        .then(result => setFullScreenAllowed(result.allowed))
+        .catch(error => {
+          console.warn('EduTrack full-screen intent permission check failed:', error);
+          setFullScreenAllowed(true);
+        });
+    };
+    refreshFullScreenPermission();
+    document.addEventListener('visibilitychange', refreshFullScreenPermission);
+    window.addEventListener('focus', refreshFullScreenPermission);
+    return () => {
+      document.removeEventListener('visibilitychange', refreshFullScreenPermission);
+      window.removeEventListener('focus', refreshFullScreenPermission);
+    };
   }, []);
 
   useEffect(() => {
@@ -365,7 +390,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
             {editingAlarmId !== null && <button type="button" className="alarm-cancel-edit" onClick={() => { setEditingAlarmId(null); setTitle('موعد المذاكرة'); setSubject(subjects[0] || 'مذاكرة عامة'); setTime('16:00:00'); setDays([0, 1, 2, 3, 4]); }}>إلغاء</button>}
           </div>
           {message && <p className="alarm-message" role="status">{message}</p>}
-          <div className="alarm-permission-note"><span>◈</span><p>{Capacitor.isNativePlatform() ? 'تعمل إشعارات أندرويد المجدولة بعد إغلاق التطبيق، وفق صلاحيات النظام وإعدادات توفير البطارية.' : 'في الويب، يجب إبقاء صفحة EduTrack مفتوحة؛ المتصفح لا يضمن تشغيل المؤقت بعد إغلاق الصفحة.'}<small className="alarm-permission-status">حالة الإشعارات: {permission === 'granted' ? 'مسموح' : permission === 'denied' ? 'مرفوض' : permission === 'unsupported' ? 'غير مدعوم' : 'لم يتم التحقق بعد'} · دقة المنبّه: {exactPermission === 'granted' ? 'مسموح' : exactPermission === 'denied' ? 'غير مسموح' : exactPermission === 'prompt' || exactPermission === 'prompt-with-rationale' ? 'يتطلب موافقة' : 'لم يتم التحقق'}</small></p></div>
+          <div className="alarm-permission-note"><span>◈</span><p>{Capacitor.isNativePlatform() ? 'تعمل إشعارات أندرويد المجدولة بعد إغلاق التطبيق، وفق صلاحيات النظام وإعدادات توفير البطارية.' : 'في الويب، يجب إبقاء صفحة EduTrack مفتوحة؛ المتصفح لا يضمن تشغيل المؤقت بعد إغلاق الصفحة.'}<small className="alarm-permission-status">حالة الإشعارات: {permission === 'granted' ? 'مسموح' : permission === 'denied' ? 'مرفوض' : permission === 'unsupported' ? 'غير مدعوم' : 'لم يتم التحقق بعد'} · دقة المنبّه: {exactPermission === 'granted' ? 'مسموح' : exactPermission === 'denied' ? 'غير مسموح' : exactPermission === 'prompt' || exactPermission === 'prompt-with-rationale' ? 'يتطلب موافقة' : 'لم يتم التحقق'} · الظهور على الشاشة: {fullScreenAllowed ? 'مسموح' : 'يتطلب تفعيلاً'}</small>{Capacitor.isNativePlatform() && !fullScreenAllowed && <button type="button" className="primary-btn" style={{ marginTop: 10 }} onClick={() => void StudyAlarmNative.openFullScreenIntentSettings()}>السماح بظهور المنبّه على الشاشة</button>}</p></div>
         </div>
 
         <div className="content-card alarm-list-card">
