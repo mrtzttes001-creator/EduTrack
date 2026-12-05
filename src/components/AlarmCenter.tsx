@@ -192,26 +192,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
     return status.exact_alarm === 'granted';
   }
 
-  // Use a new channel ID so Android does not retain an older silent/low-importance channel.
-  // Android locks channel sound and importance after the channel is first created.
-  const ALARM_CHANNEL_ID = 'edutrack_study_alarm_v2';
-
-  async function ensureAlarmChannel() {
-    if (!Capacitor.isNativePlatform()) return;
-    await LocalNotifications.createChannel({
-      id: ALARM_CHANNEL_ID,
-      name: 'منبّهات الدراسة',
-      description: 'تنبيهات مواعيد الدراسة من EduTrack',
-      importance: 5,
-      visibility: 1,
-      sound: 'default',
-      vibration: true,
-      lights: true,
-      lightColor: '#4F46E5',
-    });
-  }
-
-  async function scheduleNative(alarm: StudyAlarm, oldIds: number[] = alarm.notificationIds || [], exactAllowed = true) {
+  async function scheduleNative(alarm: StudyAlarm, oldIds: number[] = alarm.notificationIds || []) {
     if (!Capacitor.isNativePlatform()) return null;
     // Android uses ONE native AlarmManager pipeline. Do not also schedule
     // Capacitor LocalNotifications with the same IDs: that second notification
@@ -255,7 +236,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
         enabled: true,
         notificationIds: days.map(day => id + day + 1),
       };
-      const scheduleWarning = Capacitor.isNativePlatform() ? await scheduleNative(alarm, existing ? existing.notificationIds : [], exactAllowed) : null;
+      const scheduleWarning = Capacitor.isNativePlatform() ? await scheduleNative(alarm, existing ? existing.notificationIds : []) : null;
       setAlarms(current => (existing
         ? current.map(item => item.id === existing.id ? alarm : item)
         : [...current, alarm]).sort((a, b) => a.time.localeCompare(b.time)));
@@ -281,7 +262,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
     const updated = { ...alarm, enabled: !alarm.enabled };
     try {
       const exactAllowed = Capacitor.isNativePlatform() && updated.enabled ? await ensureExactAlarmPermission() : true;
-      const scheduleWarning = Capacitor.isNativePlatform() ? await scheduleNative(updated, alarm.notificationIds, exactAllowed) : null;
+      const scheduleWarning = Capacitor.isNativePlatform() ? await scheduleNative(updated, alarm.notificationIds) : null;
       setAlarms(current => current.map(item => item.id === alarm.id ? updated : item));
       setMessage(scheduleWarning ? 'تم التفعيل، لكن قد يتأخر التنبيه دون إذن المنبّهات الدقيقة.' : (updated.enabled ? 'تم تفعيل المنبّه.' : 'تم إيقاف المنبّه.'));
     } catch (error) {
