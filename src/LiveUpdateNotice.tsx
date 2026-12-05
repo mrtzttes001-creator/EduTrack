@@ -151,8 +151,7 @@ export default function LiveUpdateNotice() {
     setDownloading(true);
     setDownloadPercent(0);
     setNotice(current => current ? { update: current.update, diagnostic: 'يتم فحص اتصال التنزيل…' } : current);
-    let progressListener: { remove: () => Promise<void> } | undefined;
-    let failedListener: { remove: () => Promise<void> } | undefined;
+    let updaterListener: { remove: () => Promise<void> } | undefined;
     let probeSummary = 'تعذر إجراء فحص اتصال مستقل.';
     try {
       // Probe the same URL from Android's native HTTP stack before invoking Capgo's
@@ -178,18 +177,25 @@ export default function LiveUpdateNotice() {
         probeSummary = `فشل فحص الخادم المستقل: ${detail}`;
       }
       setNotice(current => current ? { update: current.update, diagnostic: probeSummary } : current);
-      progressListener = await CapacitorUpdater.addListener('download', event => {
-        if (event.bundle?.version === notice.update.version) {
-          setDownloadPercent(Math.max(0, Math.min(100, event.percent)));
-        }
-      });
-      failedListener = await CapacitorUpdater.addListener('downloadFailed', event => {
-        if (event.version === notice.update.version) {
-          setNotice(current => current ? {
-            update: current.update,
-            error: `أبلغ محرك Android عن فشل تنزيل الحزمة (${event.version}). ${probeSummary}`,
-          } : current);
-          setDownloading(false);
+      // Capacitor Updater v9 exposes one discriminated event stream.
+      // Event payloads are nested under event.data; the old per-event listeners
+      // were removed in v9 and cause TypeScript/build failures.
+      updaterListener = await CapacitorUpdater.addListener('updaterEvent', event => {
+        if (event.type === 'download') {
+          const data = event.data;
+          if (data.version === notice.update.version) {
+            setDownloadPercent(Math.max(0, Math.min(100, data.percent)));
+          }
+        } else if (event.type === 'downloadFailed') {
+          const data = event.data;
+          if (data.version === notice.update.version) {
+            setNotice(current => current ? {
+              update: current.update,
+              error: `أبلغ محرك Android عن فشل تنزيل الحزمة (${data.version}). ${probeSummary}`,
+            } : current);
+            setDownloading(false);
+            setDownloadPercent(null);
+          }
         }
       });
       const bundle = await CapacitorUpdater.download({
@@ -208,8 +214,7 @@ export default function LiveUpdateNotice() {
       setDownloading(false);
       setDownloadPercent(null);
     } finally {
-      if (progressListener) await progressListener.remove();
-      if (failedListener) await failedListener.remove();
+      if (updaterListener) await updaterListener.remove();
     }
   };
 
