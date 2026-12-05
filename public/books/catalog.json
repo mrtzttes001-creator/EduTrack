@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "updatedAt": "2026-12-05",
   "grade": "الحادي عشر",
   "studentTrack": "BTEC",
@@ -17,7 +17,8 @@
       "version": "2026",
       "source": "minhaji",
       "semester": "الفصل الأول",
-      "viewMode": "pdf"
+      "viewMode": "pdf",
+      "pageUrl": "https://app.minhaji.net/lesson/32997/كتاب_الطالب__الفصل_الأول"
     },
     {
       "id": "grade11-islamic-s1-2026",
@@ -28,7 +29,8 @@
       "version": "2026",
       "source": "minhaji",
       "semester": "الفصل الأول",
-      "viewMode": "pdf"
+      "viewMode": "pdf",
+      "pageUrl": "https://app.minhaji.net/lesson/32966/كتاب_الطالب__الفصل_الأول"
     },
     {
       "id": "grade11-jordan-history-s1-2026",
@@ -39,7 +41,8 @@
       "version": "2026",
       "source": "minhaji",
       "semester": "الفصل الأول",
-      "viewMode": "pdf"
+      "viewMode": "pdf",
+      "pageUrl": "https://app.minhaji.net/lesson/33045/كتاب_الطالب__مسار_أكاديمي___الفصل_الأول"
     },
     {
       "id": "grade11-english-s1-2026",
@@ -50,7 +53,8 @@
       "version": "2026",
       "source": "minhaji",
       "semester": "الفصل الأول",
-      "viewMode": "page"
+      "viewMode": "page",
+      "pageUrl": "https://minhaji.net/lesson/33041/كتاب_الطالب__الفصل_الأول"
     }
   ],
   "subjects": [
