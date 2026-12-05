@@ -81,7 +81,7 @@ jobs:
           OTA_URL="${PAGES_BASE}/updates/bundle-${BUILD_VERSION}.zip"
           jq -n --arg version "$BUILD_VERSION" \
             --arg url "$OTA_URL" \
-            --arg comment "إصلاح تنزيل التحديثات المباشرة وتحسين موثوقيتها" \
+            --arg comment "تحديث جديد لاختبار اكتشاف التحديثات المباشرة" \
             '{version: $version, url: $url, comment: $comment, requiresNative: false}' \
             > /tmp/edutrack-pages/updates/latest.json
           rm -rf dist
