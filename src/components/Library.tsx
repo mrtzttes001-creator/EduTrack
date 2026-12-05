@@ -1,65 +1,151 @@
 import { useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
-import { ref as storageRef, listAll, getDownloadURL, getMetadata, uploadBytesResumable, deleteObject } from 'firebase/storage';
-import { auth, storage } from '../firebase';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
-type Book = {
+type LocalBook = {
   id: string;
-  subject: string;
   title: string;
-  url: string;
-  description?: string;
-  version?: string;
-  sizeLabel?: string;
-  source?: 'minhaji' | 'nccd';
-  viewMode?: 'pdf' | 'page';
-  pageUrl?: string;
+  subject: string;
+  blob: Blob;
+  savedAt: number;
 };
-type OfflineBook = { id: string; title: string; subject: string; blob: Blob; savedAt: number };
-type AccountBook = { id: string; title: string; subject: string; path: string; url: string; size: number; updatedAt: number };
-const subjects = [{"name":"اللغة العربية","icon":"ع"},{"name":"التربية الإسلامية","icon":"إس"},{"name":"تاريخ الأردن","icon":"ت"},{"name":"اللغة الإنجليزية","icon":"EN"}]
+
+const subjects = [
+  { name: 'اللغة العربية', icon: 'ع' },
+  { name: 'التربية الإسلامية', icon: 'إس' },
+  { name: 'تاريخ الأردن', icon: 'ت' },
+  { name: 'اللغة الإنجليزية', icon: 'EN' },
+];
 
 const DB_NAME = 'EduTrackBooks';
 const STORE_NAME = 'offlineBooks';
 
 function openBookDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) {
+      reject(new Error('LOCAL_DATABASE_UNAVAILABLE'));
+      return;
+    }
     const request = indexedDB.open(DB_NAME, 1);
     request.onupgradeneeded = () => {
       const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      }
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+    request.onerror = () => reject(request.error || new Error('LOCAL_DATABASE_OPEN_FAILED'));
+    request.onblocked = () => reject(new Error('LOCAL_DATABASE_BLOCKED'));
   });
 }
-async function getOfflineBooks(): Promise<OfflineBook[]> {
+
+async function getLocalBooks(): Promise<LocalBook[]> {
   const db = await openBookDatabase();
   return new Promise((resolve, reject) => {
-    const request = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAll();
-    request.onsuccess = () => { resolve(request.result as OfflineBook[]); db.close(); };
-    request.onerror = () => { reject(request.error); db.close(); };
+    const transaction = db.transaction(STORE_NAME, 'readonly');
+    const request = transaction.objectStore(STORE_NAME).getAll();
+    request.onsuccess = () => {
+      const books = (request.result as LocalBook[]).filter(
+        book => book && typeof book.id === 'string' && book.blob instanceof Blob,
+      );
+      resolve(books.sort((a, b) =>
+        a.subject.localeCompare(b.subject, 'ar') || a.title.localeCompare(b.title, 'ar'),
+      ));
+    };
+    request.onerror = () => reject(request.error || new Error('LOCAL_DATABASE_READ_FAILED'));
+    transaction.oncomplete = () => db.close();
+    transaction.onerror = () => db.close();
+    transaction.onabort = () => db.close();
   });
 }
-async function saveOfflineBook(book: OfflineBook): Promise<void> {
+
+async function saveLocalBook(book: LocalBook): Promise<void> {
   const db = await openBookDatabase();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).put(book);
-    tx.oncomplete = () => { db.close(); resolve(); };
-    tx.onerror = () => { db.close(); reject(tx.error); };
+    const transaction = db.transaction(STORE_NAME, 'readwrite');
+    transaction.objectStore(STORE_NAME).put(book);
+    transaction.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    transaction.onerror = () => {
+      const error = transaction.error || new Error('LOCAL_DATABASE_WRITE_FAILED');
+      db.close();
+      reject(error);
+    };
+    transaction.onabort = () => {
+      const error = transaction.error || new Error('LOCAL_DATABASE_WRITE_ABORTED');
+      db.close();
+      reject(error);
+    };
   });
 }
-async function deleteOfflineBook(id: string): Promise<void> {
+
+async function deleteLocalBook(id: string): Promise<void> {
   const db = await openBookDatabase();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).delete(id);
-    tx.oncomplete = () => { db.close(); resolve(); };
-    tx.onerror = () => { db.close(); reject(tx.error); };
+    const transaction = db.transaction(STORE_NAME, 'readwrite');
+    transaction.objectStore(STORE_NAME).delete(id);
+    transaction.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    transaction.onerror = () => {
+      const error = transaction.error || new Error('LOCAL_DATABASE_DELETE_FAILED');
+      db.close();
+      reject(error);
+    };
+    transaction.onabort = () => {
+      const error = transaction.error || new Error('LOCAL_DATABASE_DELETE_ABORTED');
+      db.close();
+      reject(error);
+    };
   });
+}
+
+function isQuotaError(error: unknown): boolean {
+  return Boolean(
+    error &&
+    typeof error === 'object' &&
+    'name' in error &&
+    ['QuotaExceededError', 'NS_ERROR_DOM_QUOTA_REACHED'].includes(String((error as { name?: string }).name)),
+  );
+}
+
+function formatSize(bytes: number): string {
+  if (bytes >= 1024 * 1024 * 1024) return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+  if (bytes >= 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+  return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+}
+
+function makeBookId(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
+  return 'book-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+}
+
+async function isPdfFile(file: File): Promise<boolean> {
+  if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') return false;
+  if (file.size < 8) return false;
+  const header = new TextDecoder().decode(await file.slice(0, 1024).arrayBuffer());
+  return header.includes('%PDF-');
+}
+
+function requestPersistentLocalStorage(): void {
+  // Ask the WebView/browser not to evict saved textbooks automatically.
+  // The app still works when this optional browser feature is unavailable.
+  try {
+    const storageManager = navigator.storage;
+    if (storageManager && typeof storageManager.persist === 'function') {
+      void storageManager.persist().catch(() => false);
+    }
+  } catch {
+    // IndexedDB remains the primary storage mechanism.
+  }
 }
 
 function PdfReader({ src, title }: { src: string; title: string }) {
@@ -75,19 +161,31 @@ function PdfReader({ src, title }: { src: string; title: string }) {
     setError('');
     setDocument(null);
     setPage(1);
-    const task = pdfjsLib.getDocument({ url: src, rangeChunkSize: 65536, disableAutoFetch: false, disableStream: false, useWorkerFetch: true });
+    const task = pdfjsLib.getDocument({
+      url: src,
+      rangeChunkSize: 65536,
+      disableAutoFetch: false,
+      disableStream: false,
+      useWorkerFetch: true,
+    });
     task.promise.then((pdf: any) => {
-      if (!active) { void pdf.destroy(); return; }
+      if (!active) {
+        void pdf.destroy();
+        return;
+      }
       setDocument(pdf);
       setLoading(false);
     }).catch((reason: unknown) => {
-      console.error('PDF.js textbook reader failed:', reason);
+      console.error('EduTrack local PDF reader failed:', reason);
       if (active) {
-        setError('تعذّر جلب صفحات الكتاب من المصدر. قد يمنع الموقع القراءة المباشرة؛ استخدم تنزيل الكتاب أو افتح مصدره الخارجي.');
+        setError('تعذّرت قراءة هذا الملف. تأكد أنه ملف PDF سليم ثم أعد إضافته.');
         setLoading(false);
       }
     });
-    return () => { active = false; void task.destroy(); };
+    return () => {
+      active = false;
+      void task.destroy();
+    };
   }, [src]);
 
   useEffect(() => {
@@ -111,220 +209,266 @@ function PdfReader({ src, title }: { src: string; title: string }) {
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
         await pdfPage.render({ canvasContext: context, viewport }).promise;
       } catch (reason) {
-        console.error('PDF page rendering failed:', reason);
-        if (active) setError('تعذّر رسم هذه الصفحة. جرّب تنزيل الكتاب ثم قراءته دون إنترنت.');
+        console.error('EduTrack local PDF page rendering failed:', reason);
+        if (active) setError('تعذّر عرض هذه الصفحة. أغلق الكتاب وأعد فتحه.');
       }
     }
     void renderPage();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [document, page]);
 
-  return <div className="pdfjs-reader">
-    {loading && <p className="library-message">جارٍ تحميل صفحات {title}…</p>}
-    {error && <div className="library-message" role="alert">{error}</div>}
-    {document && <div className="pdfjs-toolbar">
-      <button className="outline-btn" disabled={page <= 1} onClick={() => setPage(value => Math.max(1, value - 1))}>السابق</button>
-      <span>صفحة {page} من {document.numPages}</span>
-      <button className="outline-btn" disabled={page >= document.numPages} onClick={() => setPage(value => Math.min(document.numPages, value + 1))}>التالي</button>
-    </div>}
-    <div className="pdfjs-page"><canvas ref={canvasRef} aria-label={'صفحة ' + page + ' من ' + title} /></div>
-  </div>;
+  return (
+    <div className="pdfjs-reader">
+      {loading && <p className="library-message">جارٍ فتح {title} من ذاكرة الجهاز…</p>}
+      {error && <div className="library-message" role="alert">{error}</div>}
+      {document && (
+        <div className="pdfjs-toolbar">
+          <button className="outline-btn" disabled={page <= 1} onClick={() => setPage(value => Math.max(1, value - 1))}>السابق</button>
+          <span>صفحة {page} من {document.numPages}</span>
+          <button className="outline-btn" disabled={page >= document.numPages} onClick={() => setPage(value => Math.min(document.numPages, value + 1))}>التالي</button>
+        </div>
+      )}
+      <div className="pdfjs-page">
+        <canvas ref={canvasRef} aria-label={'صفحة ' + page + ' من ' + title} />
+      </div>
+    </div>
+  );
 }
 
 export default function Library() {
-  const [accountBooks, setAccountBooks] = useState<AccountBook[]>([]);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploading, setUploading] = useState(false);
-  const [offline, setOffline] = useState<OfflineBook[]>([]);
+  const [books, setBooks] = useState<LocalBook[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [saveProgress, setSaveProgress] = useState(0);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
-  const [opened, setOpened] = useState<{ title: string; url: string; source?: 'minhaji' | 'nccd'; originalUrl?: string; pageUrl?: string; view: 'pdf' | 'external' } | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
+  const [opened, setOpened] = useState<{ title: string; url: string } | null>(null);
 
   useEffect(() => {
+    requestPersistentLocalStorage();
     let active = true;
-    Promise.all([getOfflineBooks(), loadAccountBooks()]).then(([saved, account]) => {
-      if (!active) return;
-      setOffline(saved);
-      setAccountBooks(account);
-      setLoading(false);
+    getLocalBooks().then(saved => {
+      if (active) setBooks(saved);
     }).catch(error => {
-      console.error('EduTrack private library load failed:', error);
-      if (active) {
-        setMessage('تعذّر تحميل ملفات حسابك. تحقق من الاتصال وصلاحيات التخزين.');
-        setLoading(false);
-      }
+      console.error('EduTrack local library load failed:', error);
+      if (active) setMessage('تعذّر فتح مساحة الكتب المحلية. أغلق التطبيق وافتحه مجدداً، ثم حاول مرة أخرى.');
+    }).finally(() => {
+      if (active) setLoading(false);
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
-  async function refreshOffline() {
-    setOffline(await getOfflineBooks());
+  // Revoke temporary PDF URLs whenever the reader closes or the component unmounts.
+  useEffect(() => {
+    const currentUrl = opened?.url;
+    return () => {
+      if (currentUrl?.startsWith('blob:')) URL.revokeObjectURL(currentUrl);
+    };
+  }, [opened?.url]);
+
+  async function refreshBooks() {
+    setBooks(await getLocalBooks());
   }
 
-  async function loadAccountBooks(): Promise<AccountBook[]> {
-    const user = auth.currentUser;
-    if (!user) return [];
-    const root = storageRef(storage, `users/${user.uid}/books`);
-    const subjectsResult = await listAll(root);
-    const all: AccountBook[] = [];
-    for (const folder of subjectsResult.prefixes) {
-      const subject = decodeURIComponent(folder.name);
-      const files = await listAll(folder);
-      for (const item of files.items) {
-        const [url, meta] = await Promise.all([getDownloadURL(item), getMetadata(item)]);
-        all.push({ id: item.fullPath, title: meta.name || item.name, subject, path: item.fullPath, url, size: meta.size, updatedAt: Date.parse(meta.updated) || 0 });
-      }
-    }
-    return all.sort((a,b) => a.subject.localeCompare(b.subject,'ar') || a.title.localeCompare(b.title,'ar'));
-  }
-
-  async function refreshAccountBooks() {
-    setAccountBooks(await loadAccountBooks());
-  }
-
-  async function uploadAccountBook(subject: string, file?: File) {
-    if (!file) return;
-    const user = auth.currentUser;
-    if (!user) { setMessage('يجب تسجيل الدخول قبل رفع الملفات.'); return; }
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-      setMessage('يسمح برفع ملفات PDF فقط.'); return;
-    }
-    if (file.size > 500 * 1024 * 1024) {
-      setMessage('الحد الأقصى للملف الواحد 500 ميغابايت.'); return;
-    }
-    const safeName = file.name.replace(/[\\/#?%:*|"<>]/g, '_');
-    const target = storageRef(storage, `users/${user.uid}/books/${encodeURIComponent(subject)}/${Date.now()}_${safeName}`);
-    setUploading(true); setUploadProgress(0); setMessage('جارٍ رفع الملف إلى مكتبتك الخاصة…');
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const task = uploadBytesResumable(target, file, { contentType: 'application/pdf', customMetadata: { ownerUid: user.uid, subject } });
-        task.on('state_changed',
-          snapshot => setUploadProgress(Math.round(snapshot.bytesTransferred / snapshot.totalBytes * 100)),
-          reject,
-          () => resolve(),
-        );
-      });
-      await refreshAccountBooks();
-      setMessage('تم رفع الكتاب إلى حسابك بنجاح. لا يظهر هذا الملف في حسابات الطلاب الآخرين.');
-    } catch (error) {
-      console.error('Private textbook upload failed:', error);
-      setMessage('تعذّر رفع الملف. تحقق من الاتصال وصلاحيات التخزين ثم أعد المحاولة.');
-    } finally { setUploading(false); setUploadProgress(0); }
-  }
-
-  async function deleteAccountBook(book: AccountBook) {
-    if (!auth.currentUser || !book.path.startsWith(`users/${auth.currentUser.uid}/books/`)) return;
-    try {
-      await deleteObject(storageRef(storage, book.path));
-      await refreshAccountBooks();
-      if (opened?.title === book.title) setOpened(null);
-      setMessage('حُذف الملف من مكتبتك الخاصة فقط.');
-    } catch (error) {
-      console.error('Private textbook delete failed:', error);
-      setMessage('تعذّر حذف الملف. حاول مرة أخرى.');
-    }
-  }
-
-
-
-  async function openBook(book: Book) {
-    const saved = offline.find(item => item.id === book.id);
-    if (saved) {
-      const url = URL.createObjectURL(saved.blob);
-      setOpened({ title: book.title, url, source: book.source, view: 'pdf' });
-      return;
-    }
-    if (!navigator.onLine) {
-      setMessage('هذا الكتاب غير محمّل على جهازك. اتصل بالإنترنت لتحميله أولاً.');
-      return;
-    }
-    if (book.viewMode === 'page') {
-      setOpened({ title: book.title, url: book.url, source: book.source, view: 'external' });
-      return;
-    }
-    setOpened({ title: book.title, url: book.url, source: book.source, originalUrl: book.url, pageUrl: book.pageUrl, view: 'pdf' });
-  }
-
-  async function downloadBook(book: Book) {
-    if (!navigator.onLine) {
-      setMessage('يلزم الاتصال بالإنترنت لتنزيل الكتاب لأول مرة.');
-      return;
-    }
+  async function addBooksFromDevice(subject: string, selectedFiles: File[]) {
+    if (!selectedFiles.length) return;
+    setSaving(true);
+    setSaveProgress(0);
     setMessage('');
+    let savedCount = 0;
+    let invalidCount = 0;
+    let storageError: unknown = null;
+
     try {
-      const response = await fetch(book.url);
-      if (!response.ok) throw new Error('book download failed');
-      const blob = await response.blob();
-      if (blob.type && blob.type !== 'application/pdf' && !book.url.toLowerCase().endsWith('.pdf')) {
-        throw new Error('not a PDF');
+      requestPersistentLocalStorage();
+      for (let index = 0; index < selectedFiles.length; index += 1) {
+        const file = selectedFiles[index];
+        let validPdf = false;
+        try {
+          validPdf = await isPdfFile(file);
+        } catch {
+          validPdf = false;
+        }
+        if (!validPdf) {
+          invalidCount += 1;
+          setSaveProgress(Math.round(((index + 1) / selectedFiles.length) * 100));
+          continue;
+        }
+
+        try {
+          await saveLocalBook({
+            id: makeBookId(),
+            title: file.name,
+            subject,
+            blob: file,
+            savedAt: Date.now(),
+          });
+          savedCount += 1;
+        } catch (error) {
+          storageError = error;
+          break;
+        }
+        setSaveProgress(Math.round(((index + 1) / selectedFiles.length) * 100));
       }
-      await saveOfflineBook({ id: book.id, title: book.title, subject: book.subject, blob, savedAt: Date.now() });
-      await refreshOffline();
-      setMessage('تم تنزيل الكتاب وحفظه على هذا الجهاز. يمكنك قراءته دون إنترنت.');
+
+      await refreshBooks();
+      if (storageError) {
+        if (isQuotaError(storageError)) {
+          setMessage(savedCount
+            ? 'تم حفظ ' + savedCount + ' ملف محلياً، لكن مساحة الجهاز لم تكفِ لبقية الملفات.'
+            : 'مساحة التخزين المتاحة داخل الجهاز غير كافية لهذا الملف. حرّر مساحة ثم أعد المحاولة.');
+        } else {
+          console.error('EduTrack local textbook save failed:', storageError);
+          setMessage(savedCount
+            ? 'تم حفظ ' + savedCount + ' ملف محلياً، وتعذّر حفظ ملف آخر.'
+            : 'تعذّر حفظ الملف في مساحة التطبيق المحلية. أعد المحاولة.');
+        }
+      } else if (savedCount && invalidCount) {
+        setMessage('تم حفظ ' + savedCount + ' ملف PDF على هذا الجهاز، وتم تجاهل ' + invalidCount + ' ملف غير صالح.');
+      } else if (savedCount) {
+        setMessage('تم حفظ ' + savedCount + ' ملف PDF على هذا الجهاز. أصبح متاحاً للقراءة دون إنترنت.');
+      } else {
+        setMessage('لم تتم إضافة أي ملف. اختر ملفات PDF سليمة فقط.');
+      }
     } catch (error) {
-      console.error('EduTrack offline book download failed:', error);
-      setMessage('تعذّر تنزيل الكتاب. قد يكون الرابط غير متاح أو يمنع التحميل المباشر.');
+      console.error('EduTrack local library update failed:', error);
+      setMessage('تعذّر الوصول إلى مساحة الكتب المحلية. تحقق من مساحة الجهاز ثم أعد المحاولة.');
     } finally {
+      setSaving(false);
+      setSaveProgress(0);
     }
   }
 
-  async function removeOffline(book: Book) {
-    await deleteOfflineBook(book.id);
-    await refreshOffline();
-    if (opened?.title === book.title) setOpened(null);
-    setMessage('حُذفت النسخة المحمّلة من هذا الجهاز فقط. يبقى الكتاب متاحاً عبر الإنترنت.');
+  async function removeBook(book: LocalBook) {
+    if (!window.confirm('حذف "' + book.title + '" من هذا الجهاز؟')) return;
+    try {
+      await deleteLocalBook(book.id);
+      await refreshBooks();
+      setMessage('تم حذف نسخة الكتاب من هذا الجهاز فقط.');
+      if (opened?.title === book.title) setOpened(null);
+    } catch (error) {
+      console.error('EduTrack local textbook deletion failed:', error);
+      setMessage('تعذّر حذف الملف من مساحة الجهاز. أعد المحاولة.');
+    }
   }
 
-  const shownSubjects = selectedSubject ? subjects.filter(s => s.name === selectedSubject) : subjects;
+  function openBook(book: LocalBook) {
+    const url = URL.createObjectURL(book.blob);
+    setOpened({ title: book.title, url });
+  }
 
-  return <section className="page-content library-page">
-    <div className="page-intro"><span className="section-kicker">EDUTRACK DIGITAL LIBRARY</span><h1>المكتبة المدرسية</h1><p>كتب المواد المشتركة للصف الحادي عشر من كتب المسار الأكاديمي، للفصل الدراسي الأول فقط، إصدار 2026. لا يغيّر ذلك مسار EduTrack المهني BTEC.</p></div>
-    <div className="library-private-note">🔒 ملفات كل حساب خاصة به؛ لا يمكن للحسابات الأخرى عرض كتبك أو حذفها.</div>
-    {selectedSubject && <button className="outline-btn" onClick={() => setSelectedSubject(null)}>← جميع المواد</button>}
-    <div className="book-grid">{shownSubjects.map(subject => {
-      return <article className="content-card book-card library-subject-card" key={subject.name}>
-        <div className="book-cover"><span>{subject.icon}</span><i>GRADE 11</i></div>
-        <div className="book-info"><h3>{subject.name}</h3>
-          <p>{`${accountBooks.filter(book => book.subject === subject.name).length} ملف في حسابك`}</p>
-          <span className="file-status">{'مساحة ملفات خاصة بحسابك'}</span>
-          <div className="book-actions">
-            <button className="primary-btn book-action" onClick={() => setSelectedSubject(subject.name)}>عرض كتب المادة</button>
+  const shownSubjects = selectedSubject
+    ? subjects.filter(subject => subject.name === selectedSubject)
+    : subjects;
+
+  return (
+    <section className="page-content library-page">
+      <div className="page-intro">
+        <span className="section-kicker">EDUTRACK DIGITAL LIBRARY</span>
+        <h1>المكتبة المدرسية</h1>
+        <p>أضف كتب الصف الحادي عشر للفصل الدراسي الأول من جهازك، ورتّب كل كتاب داخل مادته. تبقى الملفات محفوظة محلياً داخل تطبيق EduTrack.</p>
+      </div>
+
+      <div className="library-private-note">
+        📱 تُحفظ الكتب على هذا الجهاز فقط، ولا تُرفع إلى الحساب أو Firebase ولا تُزامَن مع أجهزة أخرى.
+      </div>
+
+      {selectedSubject && (
+        <button className="outline-btn" onClick={() => setSelectedSubject(null)}>← جميع المواد</button>
+      )}
+
+      <div className="book-grid">
+        {shownSubjects.map(subject => {
+          const count = books.filter(book => book.subject === subject.name).length;
+          return (
+            <article className="content-card book-card library-subject-card" key={subject.name}>
+              <div className="book-cover">
+                <span>{subject.icon}</span>
+                <i>GRADE 11</i>
+              </div>
+              <div className="book-info">
+                <h3>{subject.name}</h3>
+                <p>{count} {count === 1 ? 'ملف محفوظ' : 'ملفات محفوظة'}</p>
+                <span className="file-status uploaded">محفوظة على الجهاز</span>
+                <div className="book-actions">
+                  <button className="primary-btn book-action" onClick={() => setSelectedSubject(subject.name)}>عرض كتب المادة</button>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {selectedSubject && (
+        <div className="library-book-list">
+          <div className="section-heading">
+            <div>
+              <span className="section-kicker">LOCAL SUBJECT LIBRARY</span>
+              <h2>{selectedSubject}</h2>
+            </div>
+          </div>
+
+          <label className="primary-btn book-action private-upload-label">
+            {saving ? 'جارٍ الحفظ على الجهاز ' + saveProgress + '%' : '＋ إضافة ملفات PDF من الجهاز'}
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              multiple
+              disabled={saving}
+              onChange={event => {
+                const files = Array.from(event.currentTarget.files || []);
+                event.currentTarget.value = '';
+                void addBooksFromDevice(selectedSubject, files);
+              }}
+            />
+          </label>
+
+          {books.filter(book => book.subject === selectedSubject).map(book => (
+            <article className="content-card library-book-row" key={book.id}>
+              <div className="library-book-meta">
+                <div className="library-pdf-icon">PDF</div>
+                <div>
+                  <h3>{book.title}</h3>
+                  <p>نسخة محلية داخل هذا الجهاز</p>
+                  <small>{formatSize(book.blob.size)} · {new Date(book.savedAt).toLocaleDateString('ar-JO')}</small>
+                </div>
+              </div>
+              <div className="book-actions">
+                <button className="primary-btn book-action" onClick={() => openBook(book)}>فتح وقراءة</button>
+                <button className="outline-btn book-action" onClick={() => void removeBook(book)}>حذف من الجهاز</button>
+              </div>
+            </article>
+          ))}
+
+          {!books.some(book => book.subject === selectedSubject) && (
+            <p className="library-message">لا توجد كتب في هذا القسم بعد. اضغط «إضافة ملفات PDF من الجهاز» واختر الكتاب من ملفات الهاتف.</p>
+          )}
+        </div>
+      )}
+
+      {loading && <p className="library-message">جارٍ فحص الكتب المحفوظة على هذا الجهاز…</p>}
+      {message && <p className="library-message" role="status">{message}</p>}
+
+      {opened && (
+        <div className="pdf-viewer-overlay" role="dialog" aria-modal="true" aria-label={opened.title}>
+          <div className="pdf-viewer-panel">
+            <div className="pdf-viewer-head">
+              <div>
+                <b>{opened.title}</b>
+                <small>ملف محلي · عارض PDF داخل EduTrack</small>
+              </div>
+              <div className="pdf-viewer-tools">
+                <button className="outline-btn" onClick={() => setOpened(null)}>إغلاق ✕</button>
+              </div>
+            </div>
+            <PdfReader src={opened.url} title={opened.title} />
           </div>
         </div>
-      </article>;
-    })}</div>
-    {selectedSubject && <div className="library-book-list">
-      <div className="section-heading"><div><span className="section-kicker">SUBJECT BOOKS</span><h2>{selectedSubject}</h2></div></div>
-      <label className="primary-btn book-action private-upload-label">
-        {uploading ? `جارٍ الرفع ${uploadProgress}%` : '＋ إضافة كتاب PDF لهذا القسم'}
-        <input type="file" accept="application/pdf,.pdf" disabled={uploading} onChange={event => { const file = event.target.files?.[0]; void uploadAccountBook(selectedSubject, file); event.currentTarget.value = ''; }} />
-      </label>
-      {accountBooks.filter(book => book.subject === selectedSubject).map(book => {
-        const saved = offline.find(item => item.id === book.id);
-        const displaySize = book.size >= 1024*1024 ? (book.size/1024/1024).toFixed(1)+' MB' : (book.size/1024).toFixed(0)+' KB';
-        const readerBook: Book = { id: book.id, subject: book.subject, title: book.title, url: book.url };
-        return <article className="content-card library-book-row" key={book.id}>
-          <div className="library-book-meta"><div className="library-pdf-icon">PDF</div><div><h3>{book.title}</h3><p>ملف خاص بهذا الحساب فقط</p><small>{displaySize} · {book.updatedAt ? new Date(book.updatedAt).toLocaleDateString('ar-JO') : '—'}</small></div></div>
-          <div className="book-actions">
-            <button className="primary-btn book-action" onClick={() => void openBook(readerBook)}>فتح وقراءة</button>
-            {saved ? <button className="outline-btn book-action" onClick={() => void removeOffline({id:book.id,title:book.title,subject:book.subject,url:book.url})}>حذف النسخة المحلية</button> : <button className="outline-btn book-action" onClick={() => void downloadBook(readerBook)}>تنزيل على الهاتف</button>}
-            <button className="outline-btn book-action" onClick={() => void deleteAccountBook(book)}>حذف من الحساب</button>
-          </div>
-        </article>;
-      })}
-      {!accountBooks.some(book => book.subject === selectedSubject) && <p className="library-message">لا توجد كتب مرفوعة في هذا القسم. أضف ملف PDF من جهازك.</p>}
-    </div>}
-    {loading && <p className="library-message">جارٍ تحميل فهرس الكتب…</p>}
-    {message && <p className="library-message" role="status">{message}</p>}
-    {opened && <div className="pdf-viewer-overlay" role="dialog" aria-modal="true" aria-label={opened.title}>
-      <div className="pdf-viewer-panel"><div className="pdf-viewer-head"><div><b>{opened.title}</b><small>{opened.source === 'minhaji' ? 'منهاجي · كتاب الطالب' : opened.source === 'nccd' ? 'المركز الوطني لتطوير المناهج' : 'عارض الكتب داخل EduTrack'}</small></div><div className="pdf-viewer-tools">
-          <button className="outline-btn" onClick={() => { if (opened.url.startsWith('blob:')) URL.revokeObjectURL(opened.url); setOpened(null); }}>إغلاق ✕</button></div></div>
-        {opened.view === "pdf" ? <PdfReader src={opened.url} title={opened.title} /> : <div className="library-source-fallback">
-          <p>الموقع المصدر يمنع عرض صفحته داخل التطبيق. افتح صفحة الكتاب في المتصفح للوصول إلى مرفق نسخة 2026.</p>
-          <a className="primary-btn book-action" href={opened.url} target="_blank" rel="noopener noreferrer">فتح صفحة الكتاب على منهاجي ↗</a>
-        </div>}
-      </div>
-    </div>}
-  </section>;
+      )}
+    </section>
+  );
 }
