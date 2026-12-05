@@ -105,8 +105,9 @@ export default function Library() {
       setMessage('هذا الكتاب غير محمّل على جهازك. اتصل بالإنترنت لتحميله أولاً.');
       return;
     }
-    const viewerUrl = book.viewMode === 'page' ? book.url : `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(book.url)}`;
-    setOpened({ title: book.title, url: viewerUrl, source: book.source, originalUrl: book.url, pageUrl: book.pageUrl, view: book.viewMode === 'page' ? 'page' : 'pdf' });
+    const isPage = book.viewMode === 'page';
+    const viewerUrl = isPage ? book.url : `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(book.url)}`;
+    setOpened({ title: book.title, url: viewerUrl, source: book.source, originalUrl: isPage ? undefined : book.url, pageUrl: book.pageUrl, view: isPage ? 'page' : 'pdf' });
   }
 
   async function downloadBook(book: Book) {
