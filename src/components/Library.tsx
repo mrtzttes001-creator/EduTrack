@@ -104,7 +104,7 @@ export default function Library() {
       setMessage('هذا الكتاب غير محمّل على جهازك. اتصل بالإنترنت لتحميله أولاً.');
       return;
     }
-    const viewerUrl = book.viewMode === 'page' ? book.url : `https://docs.google.com/gview?embedded=1&url=${encodeURIComponent(book.url)}`;
+    const viewerUrl = book.viewMode === 'page' ? book.url : `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(book.url)}`;
     setOpened({ title: book.title, url: viewerUrl, source: book.source, originalUrl: book.url });
   }
 
