@@ -71,6 +71,180 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+
+      - name: Install native full-screen alarm components
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          base = Path("android/app/src/main/java/com/mohammedaziz/edutrack")
+          base.mkdir(parents=True, exist_ok=True)
+          files = {
+          "StudyAlarmPlugin.java": r'''package com.mohammedaziz.edutrack;
+          import com.getcapacitor.*;
+          import com.getcapacitor.annotation.*;
+          import org.json.*;
+          import android.content.Context;
+          import android.provider.Settings;
+          import android.net.Uri;
+          import android.content.Intent;
+          import android.app.AlarmManager;
+          import android.os.Build;
+          import java.util.*;
+          @CapacitorPlugin(name = "StudyAlarmNative")
+          public class StudyAlarmPlugin extends Plugin {
+            @PluginMethod public void schedule(PluginCall call) {
+              JSArray alarms = call.getArray("alarms");
+              if (alarms == null) { call.reject("alarms is required"); return; }
+              Context c = getContext();
+              AlarmManager manager = (AlarmManager)c.getSystemService(Context.ALARM_SERVICE);
+              if (Build.VERSION.SDK_INT >= 31 && !manager.canScheduleExactAlarms()) {
+                Intent settings = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + c.getPackageName()));
+                c.startActivity(settings);
+                call.reject("Exact alarm permission is required");
+                return;
+              }
+              try {
+                for (int i=0;i<alarms.length();i++) {
+                  JSONObject item=alarms.getJSONObject(i);
+                  AlarmReceiver.schedule(c, item.getInt("id"), item.getLong("at"),
+                    item.optString("title","حان وقت الدراسة"), item.optString("body","EduTrack"));
+                }
+                call.resolve();
+              } catch(Exception e) { call.reject("Could not schedule native alarm", e); }
+            }
+            @PluginMethod public void cancel(PluginCall call) {
+              JSArray ids=call.getArray("ids");
+              if(ids!=null) for(int i=0;i<ids.length();i++) {
+                try { AlarmReceiver.cancel(getContext(), ids.getInt(i)); } catch(Exception ignored) {}
+              }
+              call.resolve();
+            }
+          }''',
+          "AlarmReceiver.java": r'''package com.mohammedaziz.edutrack;
+          import android.app.*;
+          import android.content.*;
+          import android.os.*;
+          import android.graphics.BitmapFactory;
+          import android.media.AudioAttributes;
+          import android.net.Uri;
+          import android.provider.Settings;
+          public class AlarmReceiver extends BroadcastReceiver {
+            static final String CHANNEL="edutrack_fullscreen_alarm";
+            static PendingIntent pending(Context c,int id,String title,String body) {
+              Intent i=new Intent(c,AlarmReceiver.class).setAction("com.mohammedaziz.edutrack.ALARM."+id)
+                .putExtra("alarmId",id).putExtra("alarmTitle",title).putExtra("alarmBody",body);
+              return PendingIntent.getBroadcast(c,id,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            }
+            static void ensureChannel(Context c) {
+              if(Build.VERSION.SDK_INT>=26) {
+                NotificationManager nm=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
+                NotificationChannel ch=new NotificationChannel(CHANNEL,"منبّهات EduTrack",NotificationManager.IMPORTANCE_HIGH);
+                ch.setDescription("منبّهات الدراسة مع صوت وواجهة على شاشة القفل");
+                ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                ch.enableVibration(true);
+                ch.setBypassDnd(false);
+                Uri sound=Settings.System.DEFAULT_ALARM_ALERT_URI;
+                ch.setSound(sound,new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+                nm.createNotificationChannel(ch);
+              }
+            }
+            static void schedule(Context c,int id,long at,String title,String body) {
+              AlarmManager am=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);
+              PendingIntent pi=pending(c,id,title,body);
+              if(Build.VERSION.SDK_INT>=23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi);
+              else am.setExact(AlarmManager.RTC_WAKEUP,at,pi);
+            }
+            static void cancel(Context c,int id) {
+              AlarmManager am=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);
+              PendingIntent pi=pending(c,id,"",""); am.cancel(pi); pi.cancel();
+              ((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(id);
+            }
+            @Override public void onReceive(Context c,Intent intent) {
+              int id=intent.getIntExtra("alarmId",0);
+              String title=intent.getStringExtra("alarmTitle"), body=intent.getStringExtra("alarmBody");
+              ensureChannel(c);
+              Intent full=new Intent(c,AlarmRingingActivity.class).putExtra("alarmId",id).putExtra("alarmTitle",title).putExtra("alarmBody",body)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+              PendingIntent fullPi=PendingIntent.getActivity(c,id,full,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+              Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL):new Notification.Builder(c);
+              b.setSmallIcon(c.getApplicationInfo().icon).setLargeIcon(BitmapFactory.decodeResource(c.getResources(),c.getApplicationInfo().icon))
+                .setContentTitle(title==null?"حان وقت الدراسة":title).setContentText(body==null?"EduTrack":body)
+                .setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setPriority(Notification.PRIORITY_MAX).setAutoCancel(false).setOngoing(true)
+                .setFullScreenIntent(fullPi,true).setContentIntent(fullPi);
+              ((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(id,b.build());
+              // Keep weekly alarms active until the student disables them.
+              schedule(c,id,System.currentTimeMillis()+7L*24*60*60*1000,title,body);
+            }
+          }''',
+          "AlarmRingingActivity.java": r'''package com.mohammedaziz.edutrack;
+          import android.app.*;
+          import android.os.*;
+          import android.content.*;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
+          import android.media.*;
+          import android.view.*;
+          import android.widget.*;
+          public class AlarmRingingActivity extends Activity {
+            private Ringtone ringtone; private int alarmId;
+            private String alarmTitle,alarmBody;
+            @Override protected void onCreate(Bundle state) {
+              super.onCreate(state);
+              if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true);}
+              getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON|WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+              alarmId=getIntent().getIntExtra("alarmId",0);
+              alarmTitle=getIntent().getStringExtra("alarmTitle"); alarmBody=getIntent().getStringExtra("alarmBody");
+              render(); startSound();
+            }
+            private GradientDrawable bg(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;}
+            private void render(){
+              android.widget.LinearLayout root=new android.widget.LinearLayout(this);root.setOrientation(1);root.setGravity(Gravity.CENTER);root.setPadding(36,45,36,40);root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff102e32,0xff08171e}));
+              ImageView logo=new ImageView(this);logo.setImageDrawable(getPackageManager().getApplicationIcon(getPackageName()));android.widget.LinearLayout.LayoutParams lp=new android.widget.LinearLayout.LayoutParams(104,104);lp.bottomMargin=24;root.addView(logo,lp);
+              TextView brand=new TextView(this);brand.setText("EDUTRACK · STUDY ALARM");brand.setTextColor(0xffdfc27c);brand.setTextSize(12);brand.setGravity(Gravity.CENTER);root.addView(brand);
+              TextView headline=new TextView(this);headline.setText("حان وقت الدراسة");headline.setTextColor(Color.WHITE);headline.setTextSize(29);headline.setTypeface(null,Typeface.BOLD);headline.setGravity(Gravity.CENTER);headline.setPadding(0,28,0,16);root.addView(headline);
+              TextView subject=new TextView(this);subject.setText(alarmBody==null?"":alarmBody);subject.setTextColor(0xffe4c47e);subject.setTextSize(21);subject.setGravity(Gravity.CENTER);root.addView(subject);
+              TextView name=new TextView(this);name.setText(alarmTitle==null?"":alarmTitle);name.setTextColor(0xffc1d3cf);name.setTextSize(16);name.setGravity(Gravity.CENTER);name.setPadding(0,10,0,40);root.addView(name);
+              Button snooze=new Button(this);snooze.setText("غفوة 5 دقائق");snooze.setOnClickListener(v->{stopSound();AlarmReceiver.schedule(this,alarmId,System.currentTimeMillis()+5*60*1000,alarmTitle,alarmBody);finish();});root.addView(snooze,new android.widget.LinearLayout.LayoutParams(-1,-2));
+              Button stop=new Button(this);stop.setText("إيقاف المنبّه");stop.setOnClickListener(v->{stopSound();((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(alarmId);finish();});root.addView(stop,new android.widget.LinearLayout.LayoutParams(-1,-2));
+              setContentView(root);
+            }
+            private void startSound(){
+              try{android.net.Uri uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);ringtone=RingtoneManager.getRingtone(this,uri);if(ringtone!=null){if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);ringtone.play();}}catch(Exception ignored){}
+            }
+            private void stopSound(){try{if(ringtone!=null&&ringtone.isPlaying())ringtone.stop();}catch(Exception ignored){}}
+            @Override protected void onDestroy(){stopSound();super.onDestroy();}
+          }'''
+          }
+          for name, content in files.items():
+            (base/name).write_text(content, encoding="utf-8")
+          manifest=Path("android/app/src/main/AndroidManifest.xml")
+          s=manifest.read_text(encoding="utf-8")
+          perms=[
+            '    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />',
+            '    <uses-permission android:name="android.permission.WAKE_LOCK" />',
+            '    <uses-permission android:name="android.permission.VIBRATE" />'
+          ]
+          for p in perms:
+            if p.split('"')[1] not in s: s=s.replace("<application",p+"\n    <application",1)
+          receiver='''        <receiver android:name=".AlarmReceiver" android:enabled="true" android:exported="false" />
+                  <activity android:name=".AlarmRingingActivity" android:exported="false" android:excludeFromRecents="true" android:showWhenLocked="true" android:turnScreenOn="true" android:launchMode="singleTop" />'''
+          if ".AlarmReceiver" not in s: s=s.replace("</application>",receiver+"\n    </application>")
+          manifest.write_text(s,encoding="utf-8")
+          main=base/"MainActivity.java"
+          main.write_text("""package com.mohammedaziz.edutrack;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+            @Override public void onCreate(Bundle savedInstanceState) {
+              registerPlugin(StudyAlarmPlugin.class);
+              super.onCreate(savedInstanceState);
+            }
+          }
+          """,encoding="utf-8")
+          PY
+
       - name: Enable exact Android alarms
         run: |
           python3 - <<'PY'

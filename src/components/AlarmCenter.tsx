@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+interface StudyAlarmNativePlugin { schedule(options: { alarms: { id: number; at: number; title: string; body: string }[] }): Promise<void>; cancel(options: { ids: number[] }): Promise<void>; }
+const StudyAlarmNative = registerPlugin<StudyAlarmNativePlugin>('StudyAlarmNative');
 import { LocalNotifications } from '@capacitor/local-notifications';
 
 type StudyAlarm = {
@@ -188,8 +191,14 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
     await ensureAlarmChannel();
     if (oldIds.length) {
       try { await LocalNotifications.cancel({ notifications: oldIds.map(id => ({ id })) }); } catch { /* already cancelled */ }
+      try { await StudyAlarmNative.cancel({ ids: oldIds }); } catch (error) { console.warn('Native alarm cancellation failed:', error); }
     }
     if (!alarm.enabled) return;
+    const nativeEntries = alarm.days.map(day => {
+      const occurrence = nextOccurrence(alarm.time, [day]);
+      return occurrence ? { id: alarm.id + day + 1, at: occurrence.getTime(), title: 'حان وقت الدراسة', body: alarm.subject + ' · ' + alarm.title } : null;
+    }).filter((entry): entry is { id: number; at: number; title: string; body: string } => entry !== null);
+    await StudyAlarmNative.schedule({ alarms: nativeEntries });
     const notifications = alarm.days.map(day => ({
       id: alarm.id + day + 1,
       title: 'حان وقت الدراسة',
@@ -281,6 +290,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
     try {
       if (Capacitor.isNativePlatform() && alarm.notificationIds.length) {
         await LocalNotifications.cancel({ notifications: alarm.notificationIds.map(id => ({ id })) });
+        await StudyAlarmNative.cancel({ ids: alarm.notificationIds });
       }
       setAlarms(current => current.filter(item => item.id !== alarm.id));
       setMessage('تم حذف المنبّه.');
