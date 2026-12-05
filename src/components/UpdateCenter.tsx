@@ -81,8 +81,10 @@ export default function UpdateCenter() {
       setState('available');
       setMessage('يتوفر إصدار جديد. يمكنك تنزيله وتطبيقه مباشرة من هنا.');
     } catch (error) {
+      // Never expose raw network/plugin errors: they may contain internal download URLs.
+      console.error('[EduTrack] Update check failed:', error);
       setState('error');
-      setMessage(error instanceof Error ? error.message : 'حدث خطأ أثناء البحث عن التحديثات.');
+      setMessage('تعذّر إكمال البحث عن التحديثات. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
     }
   };
 
