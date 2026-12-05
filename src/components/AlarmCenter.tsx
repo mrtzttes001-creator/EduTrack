@@ -1,0 +1,288 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
+
+type StudyAlarm = {
+  id: number;
+  title: string;
+  subject: string;
+  time: string;
+  days: number[];
+  enabled: boolean;
+  notificationIds: number[];
+};
+
+const STORAGE_PREFIX = 'edutrack_study_alarms_v1_';
+const weekDays = [
+  { value: 0, label: 'الأحد', short: 'ح' },
+  { value: 1, label: 'الاثنين', short: 'ن' },
+  { value: 2, label: 'الثلاثاء', short: 'ث' },
+  { value: 3, label: 'الأربعاء', short: 'ر' },
+  { value: 4, label: 'الخميس', short: 'خ' },
+  { value: 5, label: 'الجمعة', short: 'ج' },
+  { value: 6, label: 'السبت', short: 'س' },
+];
+const subjects = ['اللغة العربية', 'اللغة الإنجليزية', 'التربية الإسلامية', 'تاريخ الأردن', 'الرياضيات', 'الحاسوب', 'استكشاف الأعمال', 'تمويل الأعمال', 'مذاكرة عامة'];
+
+function readAlarms(key: string): StudyAlarm[] {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+
+function nextOccurrence(time: string, days: number[]) {
+  const [hour, minute] = time.split(':').map(Number);
+  const now = new Date();
+  for (let offset = 0; offset < 8; offset += 1) {
+    const candidate = new Date(now);
+    candidate.setDate(now.getDate() + offset);
+    candidate.setHours(hour, minute, 0, 0);
+    if (days.includes(candidate.getDay()) && candidate.getTime() > now.getTime()) return candidate;
+  }
+  return null;
+}
+
+function formatDays(days: number[]) {
+  if (days.length === 7) return 'كل أيام الأسبوع';
+  if (days.length === 5 && [0, 1, 2, 3, 4].every(day => days.includes(day))) return 'أيام الدراسة';
+  return weekDays.filter(day => days.includes(day.value)).map(day => day.label).join('، ');
+}
+
+export default function AlarmCenter({ userId }: { userId: string }) {
+  const storageKey = STORAGE_PREFIX + userId;
+  const [alarms, setAlarms] = useState<StudyAlarm[]>(() => readAlarms(storageKey));
+  const [title, setTitle] = useState('موعد المذاكرة');
+  const [subject, setSubject] = useState(subjects[0]);
+  const [time, setTime] = useState('16:00');
+  const [days, setDays] = useState<number[]>([0, 1, 2, 3, 4]);
+  const [message, setMessage] = useState('');
+  const [activeAlarm, setActiveAlarm] = useState<StudyAlarm | null>(null);
+  const [permission, setPermission] = useState('unknown');
+
+  const enabledCount = useMemo(() => alarms.filter(alarm => alarm.enabled).length, [alarms]);
+
+  useEffect(() => {
+    localStorage.setItem(storageKey, JSON.stringify(alarms));
+  }, [alarms, storageKey]);
+
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) {
+      LocalNotifications.checkPermissions().then(result => setPermission(result.display)).catch(() => setPermission('unknown'));
+      return;
+    }
+    setPermission(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
+  }, []);
+
+  // Browser alarms are foreground-only: browsers do not guarantee timers after a tab is closed.
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) return;
+    const timers: number[] = [];
+    alarms.filter(alarm => alarm.enabled).forEach(alarm => {
+      const next = nextOccurrence(alarm.time, alarm.days);
+      if (!next) return;
+      const delay = Math.max(0, next.getTime() - Date.now());
+      const timer = window.setTimeout(() => {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          new Notification('حان وقت الدراسة | EduTrack', {
+            body: alarm.subject + ' · ' + alarm.title,
+            tag: 'edutrack-alarm-' + alarm.id,
+            requireInteraction: true,
+          });
+        }
+        if ('vibrate' in navigator) navigator.vibrate([300, 150, 300, 150, 500]);
+        setActiveAlarm(alarm);
+      }, delay);
+      timers.push(timer);
+    });
+    return () => timers.forEach(window.clearTimeout);
+  }, [alarms]);
+
+  async function requestAlarmPermission() {
+    if (Capacitor.isNativePlatform()) {
+      const result = await LocalNotifications.requestPermissions();
+      setPermission(result.display);
+      return result.display === 'granted';
+    }
+    if (typeof Notification === 'undefined') {
+      setPermission('unsupported');
+      return false;
+    }
+    const result = await Notification.requestPermission();
+    setPermission(result);
+    return result === 'granted';
+  }
+
+  async function scheduleNative(alarm: StudyAlarm) {
+    if (!Capacitor.isNativePlatform()) return;
+    const oldIds = alarm.notificationIds || [];
+    if (oldIds.length) {
+      try { await LocalNotifications.cancel({ notifications: oldIds.map(id => ({ id })) }); } catch { /* already cancelled */ }
+    }
+    if (!alarm.enabled) return;
+    const notifications = alarm.days.map(day => ({
+      id: alarm.id + day + 1,
+      title: 'حان وقت الدراسة',
+      body: alarm.subject + ' · ' + alarm.title,
+      schedule: {
+        on: {
+          weekday: day + 1,
+          hour: Number(alarm.time.slice(0, 2)),
+          minute: Number(alarm.time.slice(3, 5)),
+        },
+        allowWhileIdle: true,
+      },
+      sound: 'default',
+      ongoing: false,
+      autoCancel: false,
+      extra: { alarmId: alarm.id, subject: alarm.subject },
+    }));
+    if (notifications.length) await LocalNotifications.schedule({ notifications });
+  }
+
+  async function addAlarm() {
+    if (!time || days.length === 0 || !title.trim()) {
+      setMessage('أدخل اسم المنبّه والوقت وحدد يوماً واحداً على الأقل.');
+      return;
+    }
+    try {
+      const granted = await requestAlarmPermission();
+      if (!granted) {
+        setMessage(Capacitor.isNativePlatform()
+          ? 'اسمح بإشعارات EduTrack من إعدادات الهاتف لتفعيل المنبّه.'
+          : 'اسمح بالإشعارات من المتصفح. يعمل منبّه الويب ما دامت صفحة المنصة مفتوحة.');
+        return;
+      }
+      const id = Math.floor(Date.now() % 1000000000);
+      const alarm: StudyAlarm = {
+        id,
+        title: title.trim(),
+        subject,
+        time,
+        days: [...days].sort(),
+        enabled: true,
+        notificationIds: days.map(day => id + day + 1),
+      };
+      if (Capacitor.isNativePlatform()) await scheduleNative(alarm);
+      setAlarms(current => [...current, alarm].sort((a, b) => a.time.localeCompare(b.time)));
+      setTitle('موعد المذاكرة');
+      setMessage(Capacitor.isNativePlatform()
+        ? 'تم ضبط المنبّه على أندرويد. سيصل إشعار مجدول حتى عند إغلاق التطبيق.'
+        : 'تم ضبط المنبّه. اترك صفحة EduTrack مفتوحة ليعمل في الوقت المحدد.');
+    } catch (error) {
+      console.error('EduTrack alarm scheduling failed:', error);
+      setMessage('تعذّر ضبط المنبّه. تحقق من صلاحيات الإشعارات ثم حاول مجدداً.');
+    }
+  }
+
+  async function toggleAlarm(alarm: StudyAlarm) {
+    const updated = { ...alarm, enabled: !alarm.enabled };
+    try {
+      if (Capacitor.isNativePlatform()) await scheduleNative(updated);
+      setAlarms(current => current.map(item => item.id === alarm.id ? updated : item));
+    } catch (error) {
+      console.error('EduTrack alarm update failed:', error);
+      setMessage('تعذّر تحديث المنبّه. تحقق من صلاحيات الإشعارات.');
+    }
+  }
+
+  async function deleteAlarm(alarm: StudyAlarm) {
+    try {
+      if (Capacitor.isNativePlatform() && alarm.notificationIds.length) {
+        await LocalNotifications.cancel({ notifications: alarm.notificationIds.map(id => ({ id })) });
+      }
+      setAlarms(current => current.filter(item => item.id !== alarm.id));
+      setMessage('تم حذف المنبّه.');
+    } catch (error) {
+      console.error('EduTrack alarm deletion failed:', error);
+      setMessage('تعذّر حذف الإشعار المجدول.');
+    }
+  }
+
+  function snooze() {
+    if (!activeAlarm) return;
+    const alarm = activeAlarm;
+    setActiveAlarm(null);
+    if (Capacitor.isNativePlatform()) {
+      const id = alarm.id + 1000000000;
+      void LocalNotifications.schedule({
+        notifications: [{
+          id,
+          title: 'تذكير الدراسة | EduTrack',
+          body: alarm.subject + ' · ' + alarm.title,
+          schedule: { at: new Date(Date.now() + 5 * 60 * 1000), allowWhileIdle: true },
+          sound: 'default',
+        }],
+      });
+    } else {
+      window.setTimeout(() => {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          new Notification('تذكير الدراسة | EduTrack', { body: alarm.subject + ' · ' + alarm.title });
+        }
+        setActiveAlarm(alarm);
+      }, 5 * 60 * 1000);
+    }
+  }
+
+  return (
+    <section className="page-content alarm-page">
+      <div className="page-intro alarm-intro">
+        <span className="section-kicker">STUDY PLANNER · SMART ALARM</span>
+        <h1>منبّهك الدراسي</h1>
+        <p>نظّم مواعيد المذاكرة، واختر المادة وأيام التكرار، واترك EduTrack يذكّرك بوقتك.</p>
+      </div>
+
+      <div className="alarm-hero content-card">
+        <div className="alarm-hero-copy">
+          <span className="alarm-live-label"><i /> تنظيم وقتك يبدأ من هنا</span>
+          <h2>كل موعد دراسة،<br /><em>خطوة نحو إنجازك.</em></h2>
+          <p>منبّهات مرتبطة بموادك الدراسية، بتكرار أسبوعي وإشعارات مخصصة.</p>
+          <div className="alarm-hero-stats">
+            <div><b>{alarms.length}</b><small>إجمالي المنبّهات</small></div>
+            <div><b>{enabledCount}</b><small>منبّهات مفعّلة</small></div>
+          </div>
+        </div>
+        <div className="alarm-hero-art" aria-hidden="true">
+          <div className="alarm-orbit alarm-orbit-one" />
+          <div className="alarm-orbit alarm-orbit-two" />
+          <div className="alarm-clock-face"><span>EDU</span><b>⏰</b><small>TIME TO LEARN</small></div>
+        </div>
+      </div>
+
+      <div className="alarm-layout">
+        <div className="content-card alarm-form-card">
+          <div className="card-heading"><div><span className="section-kicker">NEW REMINDER</span><h3>إنشاء منبّه جديد</h3></div><span className="alarm-form-icon">＋</span></div>
+          <label className="alarm-field">اسم المنبّه<input value={title} onChange={event => setTitle(event.target.value)} maxLength={48} placeholder="مثلاً: مراجعة قبل الاختبار" /></label>
+          <label className="alarm-field">المادة الدراسية<select value={subject} onChange={event => setSubject(event.target.value)}>{subjects.map(item => <option key={item}>{item}</option>)}</select></label>
+          <label className="alarm-field">وقت التنبيه<input type="time" value={time} onChange={event => setTime(event.target.value)} /></label>
+          <div className="alarm-field"><span>تكرار المنبّه</span><div className="alarm-days">{weekDays.map(day => <button type="button" key={day.value} className={days.includes(day.value) ? 'selected' : ''} aria-pressed={days.includes(day.value)} onClick={() => setDays(current => current.includes(day.value) ? current.filter(value => value !== day.value) : [...current, day.value])}><b>{day.short}</b><small>{day.label}</small></button>)}</div></div>
+          <button className="primary-btn alarm-submit" onClick={addAlarm}>حفظ وضبط المنبّه <span>←</span></button>
+          {message && <p className="alarm-message" role="status">{message}</p>}
+          <div className="alarm-permission-note"><span>◈</span><p>{Capacitor.isNativePlatform() ? 'تعمل إشعارات أندرويد المجدولة بعد إغلاق التطبيق، وفق صلاحيات النظام وإعدادات توفير البطارية.' : 'في الويب، يجب إبقاء صفحة EduTrack مفتوحة؛ المتصفح لا يضمن تشغيل المؤقت بعد إغلاق الصفحة.'}</p></div>
+        </div>
+
+        <div className="content-card alarm-list-card">
+          <div className="card-heading"><div><span className="section-kicker">YOUR SCHEDULE</span><h3>منبّهاتك الحالية</h3></div><span className="alarm-count">{enabledCount} نشط</span></div>
+          {alarms.length === 0 ? <div className="empty-state alarm-empty"><span>◷</span><b>لا توجد منبّهات بعد</b><small>أنشئ أول منبّه لتنظيم مواعيد دراستك.</small></div> : <div className="alarm-list">{alarms.map(alarm => <article className={'alarm-item ' + (!alarm.enabled ? 'is-disabled' : '')} key={alarm.id}>
+            <div className="alarm-time"><b>{alarm.time}</b><small>{alarm.enabled ? 'مفعّل' : 'متوقف'}</small></div>
+            <div className="alarm-details"><b>{alarm.title}</b><span>{alarm.subject}</span><small>{formatDays(alarm.days)}</small></div>
+            <div className="alarm-actions"><button type="button" onClick={() => void toggleAlarm(alarm)} aria-label={alarm.enabled ? 'إيقاف المنبّه' : 'تشغيل المنبّه'} className={'alarm-switch ' + (alarm.enabled ? 'on' : '')}><i /></button><button type="button" onClick={() => void deleteAlarm(alarm)} className="alarm-delete" aria-label="حذف المنبّه">×</button></div>
+          </article>)}</div>}
+        </div>
+      </div>
+
+      {activeAlarm && <div className="alarm-ringing" role="alertdialog" aria-modal="true" aria-label="منبّه الدراسة">
+        <div className="alarm-ringing-card">
+          <div className="alarm-ringing-icon">⏰</div>
+          <span>EDUTRACK · STUDY TIME</span>
+          <h2>حان وقت الدراسة!</h2>
+          <p>{activeAlarm.subject}</p>
+          <small>{activeAlarm.title}</small>
+          <div className="alarm-ringing-actions"><button onClick={snooze}>غفوة 5 دقائق</button><button onClick={() => setActiveAlarm(null)}>إيقاف</button></div>
+        </div>
+      </div>}
+    </section>
+  );
+}
