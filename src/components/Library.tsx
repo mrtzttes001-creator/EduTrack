@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
+import { ref as storageRef, listAll, getDownloadURL, getMetadata, uploadBytesResumable, deleteObject } from 'firebase/storage';
+import { auth, storage } from '../firebase';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
@@ -16,6 +18,7 @@ type Book = {
   pageUrl?: string;
 };
 type OfflineBook = { id: string; title: string; subject: string; blob: Blob; savedAt: number };
+type AccountBook = { id: string; title: string; subject: string; path: string; url: string; size: number; updatedAt: number };
 const subjects = [{"name":"اللغة العربية","icon":"ع"},{"name":"التربية الإسلامية","icon":"إس"},{"name":"تاريخ الأردن","icon":"ت"},{"name":"اللغة الإنجليزية","icon":"EN"}]
 
 const DB_NAME = 'EduTrackBooks';
@@ -129,6 +132,9 @@ function PdfReader({ src, title }: { src: string; title: string }) {
 }
 
 export default function Library() {
+  const [accountBooks, setAccountBooks] = useState<AccountBook[]>([]);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploading, setUploading] = useState(false);
   const [catalog, setCatalog] = useState<Book[]>([]);
   const [offline, setOffline] = useState<OfflineBook[]>([]);
   const [loading, setLoading] = useState(true);
@@ -140,17 +146,11 @@ export default function Library() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      fetch(`${import.meta.env.BASE_URL}books/catalog.json`, { cache: 'no-store' }).then(async r => {
-        if (!r.ok) throw new Error('catalog unavailable');
-        const data = await r.json();
-        return Array.isArray(data.books) ? data.books as Book[] : [];
-      }),
-      getOfflineBooks(),
-    ]).then(([books, saved]) => {
+    Promise.all([getOfflineBooks(), loadAccountBooks()]).then(([saved, account]) => {
       if (!active) return;
-      setCatalog(books);
+      setCatalog([]);
       setOffline(saved);
+      setAccountBooks(account);
       setLoading(false);
     }).catch(error => {
       console.error('EduTrack book catalog load failed:', error);
@@ -165,6 +165,72 @@ export default function Library() {
   async function refreshOffline() {
     setOffline(await getOfflineBooks());
   }
+
+  async function loadAccountBooks(): Promise<AccountBook[]> {
+    const user = auth.currentUser;
+    if (!user) return [];
+    const root = storageRef(storage, `users/${user.uid}/books`);
+    const subjectsResult = await listAll(root);
+    const all: AccountBook[] = [];
+    for (const folder of subjectsResult.prefixes) {
+      const subject = decodeURIComponent(folder.name);
+      const files = await listAll(folder);
+      for (const item of files.items) {
+        const [url, meta] = await Promise.all([getDownloadURL(item), getMetadata(item)]);
+        all.push({ id: item.fullPath, title: meta.name || item.name, subject, path: item.fullPath, url, size: meta.size, updatedAt: Date.parse(meta.updated) || 0 });
+      }
+    }
+    return all.sort((a,b) => a.subject.localeCompare(b.subject,'ar') || a.title.localeCompare(b.title,'ar'));
+  }
+
+  async function refreshAccountBooks() {
+    setAccountBooks(await loadAccountBooks());
+  }
+
+  async function uploadAccountBook(subject: string, file?: File) {
+    if (!file) return;
+    const user = auth.currentUser;
+    if (!user) { setMessage('يجب تسجيل الدخول قبل رفع الملفات.'); return; }
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      setMessage('يسمح برفع ملفات PDF فقط.'); return;
+    }
+    if (file.size > 500 * 1024 * 1024) {
+      setMessage('الحد الأقصى للملف الواحد 500 ميغابايت.'); return;
+    }
+    const safeName = file.name.replace(/[\\/#?%:*|"<>]/g, '_');
+    const target = storageRef(storage, `users/${user.uid}/books/${encodeURIComponent(subject)}/${Date.now()}_${safeName}`);
+    setUploading(true); setUploadProgress(0); setMessage('جارٍ رفع الملف إلى مكتبتك الخاصة…');
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const task = uploadBytesResumable(target, file, { contentType: 'application/pdf', customMetadata: { ownerUid: user.uid, subject } });
+        task.on('state_changed',
+          snapshot => setUploadProgress(Math.round(snapshot.bytesTransferred / snapshot.totalBytes * 100)),
+          reject,
+          () => resolve(),
+        );
+      });
+      await refreshAccountBooks();
+      setMessage('تم رفع الكتاب إلى حسابك بنجاح. لا يظهر هذا الملف في حسابات الطلاب الآخرين.');
+    } catch (error) {
+      console.error('Private textbook upload failed:', error);
+      setMessage('تعذّر رفع الملف. تحقق من الاتصال وصلاحيات التخزين ثم أعد المحاولة.');
+    } finally { setUploading(false); setUploadProgress(0); }
+  }
+
+  async function deleteAccountBook(book: AccountBook) {
+    if (!auth.currentUser || !book.path.startsWith(`users/${auth.currentUser.uid}/books/`)) return;
+    try {
+      await deleteObject(storageRef(storage, book.path));
+      await refreshAccountBooks();
+      if (opened?.title === book.title) setOpened(null);
+      setMessage('حُذف الملف من مكتبتك الخاصة فقط.');
+    } catch (error) {
+      console.error('Private textbook delete failed:', error);
+      setMessage('تعذّر حذف الملف. حاول مرة أخرى.');
+    }
+  }
+
+
 
   async function openBook(book: Book) {
     const saved = offline.find(item => item.id === book.id);
@@ -223,36 +289,41 @@ export default function Library() {
 
   return <section className="page-content library-page">
     <div className="page-intro"><span className="section-kicker">EDUTRACK DIGITAL LIBRARY</span><h1>المكتبة المدرسية</h1><p>كتب المواد المشتركة للصف الحادي عشر من كتب المسار الأكاديمي، للفصل الدراسي الأول فقط، إصدار 2026. لا يغيّر ذلك مسار EduTrack المهني BTEC.</p></div>
-    <div className="library-private-note">☁️ الكتب الرئيسية تُستضاف مركزياً؛ لا تُستهلك مساحة جهازك إلا عند اختيار التنزيل دون إنترنت.</div>
+    <div className="library-private-note">🔒 ملفات كل حساب خاصة به؛ لا يمكن للحسابات الأخرى عرض كتبك أو حذفها.</div>
     {selectedSubject && <button className="outline-btn" onClick={() => setSelectedSubject(null)}>← جميع المواد</button>}
     <div className="book-grid">{shownSubjects.map(subject => {
       const books = catalog.filter(book => book.subject === subject.name);
       return <article className="content-card book-card library-subject-card" key={subject.name}>
         <div className="book-cover"><span>{subject.icon}</span><i>GRADE 11</i></div>
         <div className="book-info"><h3>{subject.name}</h3>
-          <p>{books.length ? `${books.length} كتاب متاح` : 'سيتم إضافة الكتب الرئيسية لهذه المادة قريباً.'}</p>
-          <span className="file-status">{books.length ? 'المكتبة المركزية' : 'لا توجد كتب منشورة بعد'}</span>
+          <p>{`${accountBooks.filter(book => book.subject === subject.name).length} ملف في حسابك`}</p>
+          <span className="file-status">{'مساحة ملفات خاصة بحسابك'}</span>
           <div className="book-actions">
-            <button className="primary-btn book-action" disabled={!books.length} onClick={() => setSelectedSubject(subject.name)}>عرض كتب المادة</button>
+            <button className="primary-btn book-action" onClick={() => setSelectedSubject(subject.name)}>عرض كتب المادة</button>
           </div>
         </div>
       </article>;
     })}</div>
     {selectedSubject && <div className="library-book-list">
       <div className="section-heading"><div><span className="section-kicker">SUBJECT BOOKS</span><h2>{selectedSubject}</h2></div></div>
-      {catalog.filter(book => book.subject === selectedSubject).map(book => {
-        const isSaved = offline.some(item => item.id === book.id);
-        const isBusy = busy === book.id;
+      <label className="primary-btn book-action private-upload-label">
+        {uploading ? `جارٍ الرفع ${uploadProgress}%` : '＋ إضافة كتاب PDF لهذا القسم'}
+        <input type="file" accept="application/pdf,.pdf" disabled={uploading} onChange={event => { const file = event.target.files?.[0]; void uploadAccountBook(selectedSubject, file); event.currentTarget.value = ''; }} />
+      </label>
+      {accountBooks.filter(book => book.subject === selectedSubject).map(book => {
+        const saved = offline.find(item => item.id === book.id);
+        const displaySize = book.size >= 1024*1024 ? (book.size/1024/1024).toFixed(1)+' MB' : (book.size/1024).toFixed(0)+' KB';
+        const readerBook: Book = { id: book.id, subject: book.subject, title: book.title, url: book.url };
         return <article className="content-card library-book-row" key={book.id}>
-          <div className="library-book-meta"><div className="library-pdf-icon">PDF</div><div><h3>{book.title}</h3><p>{book.description || 'الكتاب المدرسي الرئيسي'}</p><small>{book.sizeLabel || 'ملف PDF'}{book.version ? ` · الإصدار ${book.version}` : ''}</small></div></div>
+          <div className="library-book-meta"><div className="library-pdf-icon">PDF</div><div><h3>{book.title}</h3><p>ملف خاص بهذا الحساب فقط</p><small>{displaySize} · {book.updatedAt ? new Date(book.updatedAt).toLocaleDateString('ar-JO') : '—'}</small></div></div>
           <div className="book-actions">
-            <button className="primary-btn book-action" onClick={() => void openBook(book)}>فتح وقراءة</button>
-            {book.viewMode === 'page' ? <span className="file-status">صفحة المصدر · افتحها خارج التطبيق للوصول إلى مرفق 2026</span> : isSaved
-              ? <button className="outline-btn book-action" onClick={() => void removeOffline(book)}>محفوظ دون إنترنت · حذف النسخة</button>
-              : <button className="outline-btn book-action" disabled={!!busy} onClick={() => void downloadBook(book)}>{isBusy ? 'جارٍ التنزيل ' + progress + '%' : 'تنزيل للقراءة دون إنترنت'}</button>}
+            <button className="primary-btn book-action" onClick={() => void openBook(readerBook)}>فتح وقراءة</button>
+            {saved ? <button className="outline-btn book-action" onClick={() => void removeOffline({id:book.id,title:book.title,subject:book.subject,url:book.url})}>حذف النسخة المحلية</button> : <button className="outline-btn book-action" onClick={() => void downloadBook(readerBook)}>تنزيل على الهاتف</button>}
+            <button className="outline-btn book-action" onClick={() => void deleteAccountBook(book)}>حذف من الحساب</button>
           </div>
         </article>;
       })}
+      {!accountBooks.some(book => book.subject === selectedSubject) && <p className="library-message">لا توجد كتب مرفوعة في هذا القسم. أضف ملف PDF من جهازك.</p>}
     </div>}
     {loading && <p className="library-message">جارٍ تحميل فهرس الكتب…</p>}
     {message && <p className="library-message" role="status">{message}</p>}
