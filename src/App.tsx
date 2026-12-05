@@ -9,8 +9,10 @@ import { db, auth } from './firebase';
 import DayInfoPanel from './components/DayInfoPanel';
 import UpdateCenter from './components/UpdateCenter';
 import Library from './components/Library';
+import AlarmCenter from './components/AlarmCenter';
+import './components/alarm.css';
 
-type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'updates';
+type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates';
 type Grade = { id: string; subject: string; title: string; date: string; mark: number; total: number; note: string; type: string };
 
 const nav: { id: Page; label: string; short: string }[] = [
@@ -21,7 +23,8 @@ const nav: { id: Page; label: string; short: string }[] = [
   { id: 'performance', label: 'التحصيل', short: '05' },
   { id: 'teachers', label: 'المعلمون', short: '06' },
   { id: 'library', label: 'المكتبة', short: '07' },
-  { id: 'updates', label: 'التحديثات', short: '08' },
+  { id: 'alarm', label: 'المنبّه الدراسي', short: '08' },
+  { id: 'updates', label: 'التحديثات', short: '09' },
 ];
 
 const timetable = [
@@ -215,7 +218,7 @@ export default function App({ user }: { user: User }) {
         <div className="side-caption">مساحة الطالب</div>
         <nav className="side-nav" aria-label="التنقل الرئيسي">
           {nav.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)}>
-            <Icon name={item.id === 'dashboard' ? 'home' : item.id === 'timetable' ? 'calendar' : item.id === 'btec' ? 'award' : item.id === 'grades' ? 'chart' : item.id === 'performance' ? 'chart' : item.id === 'teachers' ? 'users' : item.id === 'updates' ? 'refresh' : 'book'} />
+            <Icon name={item.id === 'dashboard' ? 'home' : item.id === 'timetable' ? 'calendar' : item.id === 'btec' ? 'award' : item.id === 'grades' ? 'chart' : item.id === 'performance' ? 'chart' : item.id === 'teachers' ? 'users' : item.id === 'updates' ? 'refresh' : item.id === 'alarm' ? 'calendar' : 'book'} />
             <span>{item.label}</span><small>{item.short}</small>
           </button>)}
         </nav>
@@ -325,6 +328,8 @@ export default function App({ user }: { user: User }) {
         </section>}
 
         {page === 'teachers' && <section className="page-content"><div className="page-intro"><span className="section-kicker">PEOPLE & SUBJECTS</span><h1>دليل المعلمين</h1><p>أسماء المعلمين والمواد كما وردت في بيانات المنصة الأصلية.</p></div><div className="teacher-grid">{teachers.map((teacher, i) => <article className="content-card teacher-card" key={teacher.name}><div className={`teacher-avatar avatar-${i % 4}`}>{teacher.initials}</div><div><h3>{teacher.name}</h3><p>{teacher.subject}</p></div><span className="teacher-index">0{i + 1}</span></article>)}</div></section>}
+
+        {page === 'alarm' && <AlarmCenter userId={user.uid} />}
 
         {page === 'updates' && <section className="page-content"><UpdateCenter /></section>}
 
