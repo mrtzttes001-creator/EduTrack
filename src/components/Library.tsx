@@ -98,7 +98,7 @@ export default function Library() {
     const saved = offline.find(item => item.id === book.id);
     if (saved) {
       const url = URL.createObjectURL(saved.blob);
-      setOpened({ title: book.title, url });
+      setOpened({ title: book.title, url, source: book.source, view: 'pdf' });
       return;
     }
     if (!navigator.onLine) {
