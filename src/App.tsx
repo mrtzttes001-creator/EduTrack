@@ -1,3 +1,79 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
+import { StatusBar, Style } from '@capacitor/status-bar';
+import type { User } from 'firebase/auth';
+import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { signOut } from 'firebase/auth';
+import { db, auth } from './firebase';
+import DayInfoPanel from './components/DayInfoPanel';
+import UpdateCenter from './components/UpdateCenter';
+
+type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'updates';
+type Grade = { id: string; subject: string; title: string; date: string; mark: number; total: number; note: string; type: string };
+
+const nav: { id: Page; label: string; short: string }[] = [
+  { id: 'dashboard', label: 'الرئيسية', short: '01' },
+  { id: 'timetable', label: 'الجدول', short: '02' },
+  { id: 'btec', label: 'مسار الأعمال', short: '03' },
+  { id: 'grades', label: 'العلامات', short: '04' },
+  { id: 'performance', label: 'التحصيل', short: '05' },
+  { id: 'teachers', label: 'المعلمون', short: '06' },
+  { id: 'library', label: 'المكتبة', short: '07' },
+  { id: 'updates', label: 'التحديثات', short: '08' },
+];
+
+const timetable = [
+  { day: 'الأحد', lessons: ['اللغة العربية', 'اللغة الإنجليزية', 'استكشاف الأعمال', 'استكشاف الأعمال', 'استكشاف الأعمال', 'استكشاف الأعمال'] },
+  { day: 'الاثنين', lessons: ['تاريخ الأردن', 'اللغة الإنجليزية', 'التربية الإسلامية', 'تمويل الأعمال', 'تمويل الأعمال', 'تمويل الأعمال'] },
+  { day: 'الثلاثاء', lessons: ['استكشاف الأعمال', 'استكشاف الأعمال', 'استكشاف الأعمال', 'اللغة العربية', 'التربية الإسلامية', 'اللغة الإنجليزية'] },
+  { day: 'الأربعاء', lessons: ['تمويل الأعمال', 'تمويل الأعمال', 'اللغة العربية', 'تاريخ الأردن', 'اللغة الإنجليزية'] },
+  { day: 'الخميس', lessons: ['اللغة الإنجليزية', 'التربية الإسلامية', 'الحاسوب', 'الحاسوب', 'تمويل الأعمال'] },
+];
+
+const businessPathSubjects = ['استكشاف الأعمال', 'تمويل الأعمال'];
+const subjects = [...new Set(timetable.flatMap(day => day.lessons))].filter(subject => !businessPathSubjects.includes(subject));
+
+const tasks = [
+  { title: 'تمرين 1.1: تقرير مقارنة مؤسستي أعمال', criteria: 'A.P1 · A.P2 · A.M1 · B.P3 · B.M2 · AB.D1', detail: 'قارن بين شركتين: السمات والغايات والأهداف، أصحاب المصلحة وتأثيرهم، الهيكل التنظيمي، وتقييم أسباب نجاح كل شركة.' },
+  { title: 'تمرين 1.2: تقرير تحليل بيئة الأعمال والسوق', criteria: 'C.P4 · C.P5 · C.M3', detail: 'تحليل شامل باستخدام SWOT وPESTLE، هيكل السوق، العرض والطلب، وتقييم تأثير العوامل على الشركة.' },
+  { title: 'تمرين 1.3: عرض تقييمي حول الابتكار والتطوير', criteria: 'C.P4 · C.M3 · C.D2', detail: 'دور الابتكار في استمرارية الشركة، تقييم نجاح حالات الابتكار، وكيف استخدمت الشركة الابتكار لمراجعة تقلبات السوق.' },
+];
+
+const teachers = [
+  { name: 'الأستاذ يزيد البلاونة', subject: 'استكشاف الأعمال', initials: 'يز' },
+  { name: 'الأستاذ وليد', subject: 'التربية الإسلامية', initials: 'ول' },
+  { name: 'الأستاذ محمد الشطي', subject: 'اللغة العربية', initials: 'مح' },
+  { name: 'الأستاذ مروان', subject: 'الحاسوب', initials: 'مر' },
+  { name: 'الأستاذ موسى', subject: 'اللغة الإنجليزية', initials: 'مو' },
+  { name: 'الأستاذ عامر', subject: 'تمويل الأعمال', initials: 'عا' },
+];
+
+const books = [
+  { title: 'التربية الإسلامية', teacher: 'الأستاذ وليد', file: 'islamic11.pdf', icon: 'إس' },
+  { title: 'اللغة العربية', teacher: 'الأستاذ محمد الشطي', file: 'arabic11.pdf', icon: 'ع' },
+  { title: 'اللغة الإنجليزية', teacher: 'الأستاذ موسى', file: 'english11.pdf', icon: 'EN' },
+  { title: 'تاريخ الأردن', teacher: 'غير محدد', file: 'history11.pdf', icon: 'ت' },
+];
+
+function readGrades(): Grade[] {
+  try { return JSON.parse(localStorage.getItem('edu_grades') || '[]') as Grade[]; } catch { return []; }
+}
+function readTasks(): Record<number, string> {
+  try { return JSON.parse(localStorage.getItem('edu_tasks') || '{}') as Record<number, string>; } catch { return {}; }
+}
+function Icon({ name }: { name: string }) {
+  const paths: Record<string, string> = {
+    home: 'M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6',
+    calendar: 'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16',
+    book: 'M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22zM4 4.5V22',
+    chart: 'M4 19V5M4 19h17M8 15l3-4 3 2 5-7',
+    users: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M23 11h-6',
+    award: 'm12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
+    bookOpen: 'M3 5.5A2.5 2.5 0 0 1 5.5 3H12v17H5.5A2.5 2.5 0 0 0 3 22zM21 5.5A2.5 2.5 0 0 0 18.5 3H12v17h6.5a2.5 2.5 0 0 1 2.5 2z',
+    refresh: 'M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3',
+  };
+  return <svg viewBox="0 0 24 24" aria-hidden="true" className="nav-icon"><path d={paths[name] || paths.home} /></svg>;
 }
 
 export default function App({ user }: { user: User }) {
@@ -13,3 +89,252 @@ export default function App({ user }: { user: User }) {
   const [form, setForm] = useState({ subject: '', title: '', date: '', mark: '', total: '100', note: '', type: 'واجب' });
   const [notice, setNotice] = useState('');
   const average = useMemo(() => grades.length ? Math.round(grades.reduce((sum, g) => sum + (g.mark / g.total) * 100, 0) / grades.length) : null, [grades]);
+
+  // Native Android behavior: match the dark EduTrack shell and handle the system back button.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    void StatusBar.setStyle({ style: Style.Light });
+    void StatusBar.setBackgroundColor({ color: '#09151d' });
+
+    const backButtonListener = CapacitorApp.addListener('backButton', () => {
+      if (mobileMenu) {
+        setMobileMenu(false);
+      } else if (page !== 'dashboard') {
+        setPage('dashboard');
+      } else {
+        void CapacitorApp.exitApp();
+      }
+    });
+
+    return () => {
+      void backButtonListener.then(listener => listener.remove());
+    };
+  }, [mobileMenu, page]);
+
+  useEffect(() => {
+    const dataRef = doc(db, 'users', user.uid, 'private', 'studentData');
+    let active = true;
+    initializedRef.current = false;
+    setCloudReady(false);
+    setSyncStatus('جارٍ تحميل بياناتك…');
+
+    const unsubscribe = onSnapshot(dataRef, async snapshot => {
+      if (!active) return;
+      try {
+        if (!initializedRef.current) {
+          initializedRef.current = true;
+          if (snapshot.exists()) {
+            const data = snapshot.data();
+            const initialGrades = Array.isArray(data.grades) ? data.grades as Grade[] : [];
+            const initialTasks = data.taskState && typeof data.taskState === 'object' ? data.taskState as Record<number, string> : {};
+            gradesRef.current = initialGrades;
+            taskStateRef.current = initialTasks;
+            setGrades(initialGrades);
+            setTaskState(initialTasks);
+            localStorage.setItem('edu_cloud_migration_v1', 'done');
+          } else {
+            const alreadyMigrated = localStorage.getItem('edu_cloud_migration_v1') === 'done';
+            const legacyGrades = alreadyMigrated ? [] : readGrades();
+            const legacyTasks = alreadyMigrated ? {} : readTasks();
+            gradesRef.current = legacyGrades;
+            taskStateRef.current = legacyTasks;
+            setGrades(legacyGrades);
+            setTaskState(legacyTasks);
+            await setDoc(dataRef, { grades: legacyGrades, taskState: legacyTasks, updatedAt: serverTimestamp() });
+            localStorage.setItem('edu_cloud_migration_v1', 'done');
+          }
+          if (active) {
+            setCloudReady(true);
+            setSyncStatus('متصل · تُحفظ بياناتك سحابياً');
+          }
+          return;
+        }
+
+        // Apply changes made by another device, but ignore this client's pending writes.
+        if (!snapshot.metadata.hasPendingWrites && snapshot.exists()) {
+          const data = snapshot.data();
+          const remoteGrades = Array.isArray(data.grades) ? data.grades as Grade[] : [];
+          const remoteTasks = data.taskState && typeof data.taskState === 'object' ? data.taskState as Record<number, string> : {};
+          if (JSON.stringify(remoteGrades) !== JSON.stringify(gradesRef.current)) {
+            gradesRef.current = remoteGrades;
+            setGrades(remoteGrades);
+          }
+          if (JSON.stringify(remoteTasks) !== JSON.stringify(taskStateRef.current)) {
+            taskStateRef.current = remoteTasks;
+            setTaskState(remoteTasks);
+          }
+        }
+      } catch (error) {
+        console.error('EduTrack cloud initialization failed:', error);
+        if (active) setSyncStatus('تعذّر تحميل البيانات · تحقق من قواعد Firestore');
+      }
+    }, error => {
+      console.error('EduTrack Firestore listener failed:', error);
+      if (active) setSyncStatus('تعذّر الاتصال بقاعدة البيانات');
+    });
+
+    return () => { active = false; unsubscribe(); };
+  }, [user.uid]);
+
+  useEffect(() => {
+    if (!cloudReady) return;
+    gradesRef.current = grades;
+    taskStateRef.current = taskState;
+    localStorage.setItem('edu_grades', JSON.stringify(grades));
+    localStorage.setItem('edu_tasks', JSON.stringify(taskState));
+    const dataRef = doc(db, 'users', user.uid, 'private', 'studentData');
+    setDoc(dataRef, { grades, taskState, updatedAt: serverTimestamp() })
+      .then(() => setSyncStatus('متصل · تُحفظ بياناتك سحابياً'))
+      .catch(error => {
+        console.error('EduTrack cloud save failed:', error);
+        setSyncStatus('تعذّر حفظ التغييرات · تحقق من الاتصال');
+      });
+  }, [grades, taskState, cloudReady, user.uid]);
+
+  function go(next: Page) { setPage(next); setMobileMenu(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  function addGrade() {
+    const mark = Number(form.mark); const total = Number(form.total);
+    if (!subjects.includes(form.subject) || !form.title.trim() || !form.date || !['واجب', 'امتحان', 'علامات مشاركة'].includes(form.type) || form.mark === '' || !Number.isFinite(mark) || !Number.isFinite(total) || total <= 0 || mark < 0 || mark > total) {
+      setNotice('اختر مادة ونوع التقييم، وأدخل الاسم والتاريخ والعلامة والدرجة الكلية بشكل صحيح.'); return;
+    }
+    setGrades(current => [...current, { id: `${Date.now()}-${Math.random()}`, subject: form.subject.trim(), title: form.title.trim(), date: form.date, mark, total, note: form.note.trim(), type: form.type }]);
+    setForm({ subject: '', title: '', date: '', mark: '', total: '100', note: '', type: 'واجب' });
+    setNotice('تمت إضافة العلامة وحفظها في حسابك.');
+  }
+  function removeGrade(id: string) { setGrades(current => current.filter(g => g.id !== id)); }
+  function cycleTask(index: number) {
+    const states = ['لم يبدأ', 'قيد العمل', 'مكتمل'];
+    setTaskState(current => ({ ...current, [index]: states[(states.indexOf(current[index] || 'لم يبدأ') + 1) % states.length] }));
+  }
+
+  const title = nav.find(item => item.id === page)?.label || 'الرئيسية';
+  return (
+    <div className="app-shell" dir="rtl">
+      <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
+        <div className="brand">
+          <div className="brand-mark"><svg viewBox="0 0 48 48" role="img" aria-label="EduTrack"><path d="M8 12.5c6.2-3.1 12-2.5 16 1.4v24c-4-3.9-9.8-4.5-16-1.4zM40 12.5c-6.2-3.1-12-2.5-16 1.4v24c4-3.9 9.8-4.5 16-1.4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11.5 19.5c3.5-1.1 6.7-.7 9.5 1.2M36.5 19.5c-3.5-1.1-6.7-.7-9.5 1.2M18 10.5 24 5l6 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div><strong>EduTrack</strong><small>منصة التعليم المتكاملة</small></div>
+        </div>
+        <div className="side-caption">مساحة الطالب</div>
+        <nav className="side-nav" aria-label="التنقل الرئيسي">
+          {nav.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)}>
+            <Icon name={item.id === 'dashboard' ? 'home' : item.id === 'timetable' ? 'calendar' : item.id === 'btec' ? 'award' : item.id === 'grades' ? 'chart' : item.id === 'performance' ? 'chart' : item.id === 'teachers' ? 'users' : item.id === 'updates' ? 'refresh' : 'book'} />
+            <span>{item.label}</span><small>{item.short}</small>
+          </button>)}
+        </nav>
+        <div className="sidebar-bottom"><div className="mini-orbit">✦</div><b>خطوة كل يوم</b><p>نظّم دراستك، تابع تقدمك، وراجع أهدافك باستمرار.</p></div>
+        <div className="side-foot">EDUTRACK · BTEC</div>
+      </aside>
+
+      <main className="main-area">
+        <header className="topbar">
+          <button className="menu-toggle" onClick={() => setMobileMenu(v => !v)} aria-label="فتح القائمة">☰</button>
+          <div className="breadcrumb"><span>EduTrack</span><i>/</i><b>{title}</b></div>
+          <div className="topbar-right"><span className="live-dot" /><span className="account-email">{user.email}</span><span className="sync-label">{syncStatus}</span><button className="signout-btn" onClick={() => signOut(auth)}>تسجيل الخروج</button><div className="avatar">{(user.email || "ط").slice(0, 1).toUpperCase()}</div></div>
+        </header>
+
+        {page === 'dashboard' && <section className="page-content">
+          <div className="welcome-panel">
+            <div className="welcome-glow glow-one" /><div className="welcome-glow glow-two" />
+            <div className="welcome-copy"><span className="eyebrow"><i /> مساحة التعلّم الخاصة بك</span><h1>خطّط ليومك،<br /><em>وابنِ إنجازك.</em></h1><p>كل ما تحتاجه لمتابعة دراستك في مكان واحد؛ من الجدول والمهام إلى العلامات والتحصيل الأكاديمي.</p>
+              <button className="primary-btn" onClick={() => go('timetable')}>استعرض جدولك <span>←</span></button>
+            </div>
+            <div className="welcome-art" aria-hidden="true"><div className="orbit orbit-a" /><div className="orbit orbit-b" /><div className="art-core"><svg viewBox="0 0 48 48" role="img" aria-label="EduTrack"><path d="M8 12.5c6.2-3.1 12-2.5 16 1.4v24c-4-3.9-9.8-4.5-16-1.4zM40 12.5c-6.2-3.1-12-2.5-16 1.4v24c4-3.9 9.8-4.5 16-1.4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11.5 19.5c3.5-1.1 6.7-.7 9.5 1.2M36.5 19.5c-3.5-1.1-6.7-.7-9.5 1.2M18 10.5 24 5l6 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><small>LEARN<br />TRACK<br />GROW</small></div><div className="float-card float-top">✦ <b>تعلّم مستمر</b></div><div className="float-card float-bottom"><span>↗</span><b>تقدّم بخطوات ثابتة</b></div></div>
+            <div className="panel-index">01 <span>—</span> 07</div>
+          </div>
+
+          <DayInfoPanel />
+
+          <div className="section-heading"><div><span className="section-kicker">نظرة عامة</span><h2>ملخصك الدراسي</h2></div><span className="muted-date">{new Intl.DateTimeFormat('ar-JO', { dateStyle: 'full' }).format(new Date())}</span></div>
+          <div className="stats-grid">
+            <button className="stat-card" onClick={() => go('timetable')}><span className="stat-icon teal">▦</span><span className="stat-label">أيام الجدول</span><strong>5 <small>أيام</small></strong><span className="stat-foot">عرض الجدول الأسبوعي ↗</span></button>
+            <button className="stat-card" onClick={() => go('btec')}><span className="stat-icon gold">✦</span><span className="stat-label">تمارين الوحدة الأولى</span><strong>3 <small>تمارين</small></strong><span className="stat-foot">متابعة متطلبات BTEC ↗</span></button>
+            <button className="stat-card" onClick={() => go('grades')}><span className="stat-icon blue">▤</span><span className="stat-label">التقييمات المسجلة</span><strong>{grades.length} <small>تقييمات</small></strong><span className="stat-foot">إدارة سجل العلامات ↗</span></button>
+            <button className="stat-card" onClick={() => go('performance')}><span className="stat-icon violet">↗</span><span className="stat-label">المتوسط العام</span><strong>{average === null ? '—' : average + '%'} </strong><span className="stat-foot">تحليل التحصيل الأكاديمي ↗</span></button>
+          </div>
+
+          <div className="dashboard-lower">
+            <div className="content-card task-preview"><div className="card-heading"><div><span className="section-kicker">BTEC · الوحدة الأولى</span><h3>استكشاف الأعمال</h3></div><button className="text-action" onClick={() => go('btec')}>عرض الكل ↗</button></div><p className="card-desc">تابع حالة التمارين ومتطلبات التقييم.</p>
+              {tasks.map((task, i) => <div className="task-row" key={task.title}><div className="task-number">0{i + 1}</div><div className="task-info"><b>{task.title}</b><small>{task.criteria}</small></div><span className={`status ${taskState[i] === 'مكتمل' ? 'done' : taskState[i] === 'قيد العمل' ? 'working' : ''}`}>{taskState[i] || 'لم يبدأ'}</span></div>)}
+            </div>
+            <div className="content-card quick-card"><span className="section-kicker">وصول سريع</span><h3>ماذا تريد أن تنجز؟</h3><p className="card-desc">انتقل مباشرة إلى القسم الذي تحتاجه.</p>
+              <button className="quick-link" onClick={() => go('grades')}><span className="quick-symbol">＋</span><span><b>إضافة علامة جديدة</b><small>سجّل نتائج تقييماتك</small></span><i>←</i></button>
+              <button className="quick-link" onClick={() => go('library')}><span className="quick-symbol">▤</span><span><b>الكتب المدرسية</b><small>الوصول إلى ملفات الكتب</small></span><i>←</i></button>
+              <button className="quick-link" onClick={() => go('teachers')}><span className="quick-symbol">♧</span><span><b>دليل المعلمين</b><small>المواد وأسماء المعلمين</small></span><i>←</i></button>
+            </div>
+          </div>
+          <footer className="page-footer"><span>EduTrack</span><span>منصة متابعة الصف الحادي عشر · BTEC</span></footer>
+        </section>}
+
+        {page === 'timetable' && <section className="page-content">
+          <div className="page-intro"><span className="section-kicker">تنظيم الأسبوع</span><h1>الجدول المدرسي</h1><p>الجدول الذي زوّدتني به، موزّع على الحصص الست لكل يوم مدرج.</p></div>
+          <div className="timetable-grid">{timetable.map((day, index) => <article className="day-card" key={day.day}><div className="day-head"><div><small>DAY 0{index + 1}</small><h3>{day.day}</h3></div><span>{day.lessons.length} حصص</span></div>{day.lessons.map((lesson, i) => <div className="lesson" key={i}><span className="lesson-no">{String(i + 1).padStart(2, '0')}</span><span className={`subject-dot dot-${lesson === 'استكشاف الأعمال' ? 'green' : lesson === 'تمويل الأعمال' ? 'gold' : lesson === 'اللغة الإنجليزية' ? 'blue' : 'muted'}`} /><b>{lesson}</b></div>)}</article>)}</div>
+          
+        </section>}
+
+        {page === 'btec' && <section className="page-content">
+          <div className="page-intro"><span className="section-kicker">BTEC · BUSINESS PATHWAY</span><h1>مسار الأعمال</h1><p>يجمع هذا المسار مادتي استكشاف الأعمال وتمويل الأعمال في قسم واحد، مع فصل محتوى كل مادة.</p></div>
+          <div className="content-card criteria-card">
+            <div className="card-heading"><div><span className="section-kicker">المادة الأولى · Exploring Business</span><h3>استكشاف الأعمال — الوحدة الأولى</h3></div><span className="unit-chip">UNIT 01</span></div>
+            <p className="card-desc">نوع الوحدة: تقييم داخلي (Internal Assessment). الهدف العام: دراسة أهداف المؤسسات، هياكلها، وبيئة أعمالها.</p>
+            <div className="criteria-table">
+              <div className="criteria-head"><span>نتاج التعلم</span><span>Pass</span><span>Merit</span><span>Distinction</span></div>
+              <div className="criteria-row"><b>نتاج التعلم (أ): استكشاف سمات مؤسسات الأعمال وتحليل أسباب نجاحها</b><span>A.P1: شرح سمات مؤسستي أعمال متباينتين<br/>A.P2: شرح كيفية تأثير أصحاب المصلحة في مؤسستي أعمال متباينتين</span><span>A.M1: تقييم العلاقة والتواصل مع أصحاب المصلحة في مؤسستي أعمال متباينتين باستخدام بحث مستقل</span><span className="distinction">AB.D1: تقييم أسباب نجاح مؤسستي أعمال متباينتين، مع التفكير والربط بالأدلة المجمعة حول الهيكل والهدف والعمليات</span></div>
+              <div className="criteria-row"><b>نتاج التعلم (ب): دراسة كيفية تنظيم مؤسسات الأعمال</b><span>B.P3: دراسة الهياكل التنظيمية والغايات والأهداف لمؤسستي أعمال متباينتين</span><span>B.M2: تحليل الكيفية التي يسمح من خلالها هيكلا مؤسستي أعمال متباينتين لكل منهما بتحقيق غاياتها وأهدافها</span><span className="empty-cell">—</span></div>
+              <div className="criteria-row"><b>نتاج التعلم (ج): دراسة بيئة عمل مؤسسات الأعمال</b><span>C.P4: مناقشة البيئة الداخلية والخارجية والتنافسية في شركة معينة<br/>C.P5: تحديد مجموعة متنوعة من التقنيات لإجراء تحليل الحالة لشركة معينة</span><span>C.M3: تقييم تأثير بيئة الأعمال في شركة معينة ومدى استجابتها المتوقعة للتغيرات السوقية</span><span className="distinction">C.D2: تقييم مدى تأثير بيئة الأعمال في شركة معينة، باستخدام مجموعة متنوعة من تقنيات تحليل الحالة التنافسية والابتكار</span></div>
+            </div>
+          </div>
+          <div className="section-heading"><div><span className="section-kicker">ASSESSMENT TASKS</span><h2>التمارين التقييمية — استكشاف الأعمال</h2></div><span className="muted-date">3 تمارين</span></div>
+          <div className="task-list">{tasks.map((task, i) => <article className="content-card full-task" key={task.title}><div className="task-number large">0{i + 1}</div><div className="full-task-body"><div className="task-title-line"><h3>{task.title}</h3><span className={`status ${taskState[i] === 'مكتمل' ? 'done' : taskState[i] === 'قيد العمل' ? 'working' : ''}`}>{taskState[i] || 'لم يبدأ'}</span></div><p>{task.detail}</p><small>المعايير: {task.criteria}</small><button className="outline-btn" onClick={() => cycleTask(i)}>تغيير الحالة ↻</button></div></article>)}</div>
+          <div className="content-card criteria-card">
+            <div className="card-heading"><div><span className="section-kicker">المادة الثانية · BUSINESS FINANCE</span><h3>تمويل الأعمال</h3></div><span className="unit-chip">BTEC</span></div>
+            <p className="card-desc">الوحدة الثالثة · تمويل الأعمال. تشمل نتاجات التعلم A وB وC ومعايير النجاح والتفوق والامتياز والتمارين التقييمية 3.1 و3.2.</p>
+            <div className="section-heading"><div><span className="section-kicker">ASSESSMENT CRITERIA</span><h2>معايير التقييم — تمويل الأعمال</h2></div></div>
+            <div className="criteria-table">
+              <div className="criteria-head"><span>نتاج التعلم</span><span>Pass · النجاح</span><span>Merit · التفوق</span><span>Distinction · الامتياز</span></div>
+              <div className="criteria-row"><b>نتاج التعلم (أ): استكشاف أنواع تمويل الأعمال المتاحة في مراحل مختلفة من نمو الشركة</b><span>A.P1: شرح مصادر ومدى ملاءمة التمويل المتاح في سياقات الأعمال المختلفة.<br/>A.P2: شرح مصادر ومدى ملاءمة الإيرادات المتاحة في سياق أعمال محدد.</span><span>A.M1: تحليل أنواع تمويل الأعمال المطلوبة في سياق أعمال محدد.</span><span className="distinction">A.D1: تقييم الأنواع المناسبة لتمويل الأعمال المستخدمة في سياق أعمال محدد.</span></div>
+              <div className="criteria-row"><b>نتاج التعلم (ب): فهم آلية استخدام أدوات التخطيط المالي لتحليل البيانات المالية وتقييم مخاطر الأعمال التجارية</b><span>B.P3: شرح الغرض من أدوات التخطيط المالي في مراجعة البيانات المالية في سياق أعمال محدد.<br/>B.P4: إجراء الحسابات المناسبة باستخدام أدوات التخطيط المالي لتحديد المخاطر المالية في سياق أعمال محدد.</span><span>B.M2: تحليل العوامل التي تؤثر في المخاطر المالية في سياق أعمال محدد.</span><span className="distinction">B.D2: تقييم تأثير العوامل المختلفة في المخاطر المالية في سياق أعمال معين.</span></div>
+              <div className="criteria-row"><b>نتاج التعلم (ج): فهم كيفية إعداد القوائم المالية لمنشأة فردية واستخدامها لتحليل وتقييم أداء الشركة</b><span>C.P5: إعداد وتفسير القوائم المالية للمنشآت الفردية.<br/>C.P6: شرح طرق تحسين الربحية والسيولة والكفاءة في سياق أعمال معين.</span><span>C.M3: تقييم أداء الأعمال لمنشأة فردية من خلال معالجة البيانات المالية وتقديم اقتراحات لتحسين أداء المنشأة.</span><span className="distinction">C.D3: تقديم أساس لتوصيات تحسين أداء الأعمال لمنشأة فردية، الناشئة عن الإعداد الشخصي وتفسير البيانات المالية للأعمال.</span></div>
+            </div>
+            <div className="section-heading"><div><span className="section-kicker">ASSESSMENT TASKS</span><h2>التمارين التقييمية — تمويل الأعمال</h2></div><span className="muted-date">تمرينان</span></div>
+            <div className="task-list">
+              <article className="content-card full-task"><div className="task-number large">01</div><div className="full-task-body"><div className="task-title-line"><h3>تمرين تقييمي 3.1: مصادر التمويل والإيرادات</h3></div><small>المعايير: A.P1 · A.P2 · A.M1 · A.D1</small><p>إعداد تقرير أو عرض تقديمي لعرض نتائج البحث حول مصادر التمويل والإيرادات المتاحة لثلاثة عملاء تجاريين: شركة جديدة، وشركة قائمة، وشركة غير ربحية، مع أدلة مستمدة من مصادر ذات صلة.</p><p><b>المتطلبات:</b> التمييز بين مصادر تمويل الأعمال ومصادر إيرادات الأعمال، وتحديد السمات الرئيسة لمصادر التمويل والإيرادات المختلفة. شرح كيفية وصول الشركات إلى مصادر التمويل والإيرادات في مراحل تطورها أو قطاعاتها المختلفة، ومقارنة أوجه التشابه والاختلاف والمزايا والعيوب والمخاطر، ثم تقييم مدى ملاءمة أنواع التمويل وتقديم استنتاج مبرر.</p></div></article>
+              <article className="content-card full-task"><div className="task-number large">02</div><div className="full-task-body"><div className="task-title-line"><h3>تمرين تقييمي 3.2: التخطيط المالي والقوائم المالية</h3></div><small>المعايير: B.P3 · B.P4 · B.M2 · B.D2 · C.P5 · C.P6 · C.M3 · C.D3</small><p>إعداد محاضرة في يوم مهني لتعريف الطلاب بتمويل الأعمال، مقسمة إلى ثلاثة أجزاء:</p><p><b>الجزء الأول — أدوات التخطيط المالي:</b> شرح استخدام توقعات التدفق النقدي، وقوائم التدفق النقدي، وتحليل نقطة التعادل، مع توضيح الغرض والقيود.</p><p><b>الجزء الثاني — دراسة حالة وتحليل المخاطر:</b> استخدام بيانات النشاط التجاري المختار أو البيانات المقدمة لإعداد توقعات التدفق النقدي ومخطط تعادل معنْون بالكامل. تحليل مخاطر مثل زيادة التكاليف أو انخفاض سعر البيع أو إيرادات المبيعات، وإظهار أثر التغييرات في التوقعات والتعادل والمركز المالي، وتحديد الإجراءات المناسبة. يجب أن تكون التوقعات والحسابات دقيقة.</p><p><b>الجزء الثالث — القوائم المالية وتقييم الأداء:</b> شرح الغرض والمكونات الرئيسة لقائمة الدخل الشامل وقائمة المركز المالي، وإعدادهما من بيانات المنشأة الفردية بشكل عمودي مهني ودقيق وكامل. تحليل الأداء باستخدام نسب الربحية والكفاءة والفعالية، واقتراح تحسينات مالية تستند إلى تحليل النسب.</p></div></article>
+            </div>
+          </div>
+        </section>}
+        
+        {page === 'grades' && <section className="page-content">
+          <div className="page-intro"><span className="section-kicker">RECORD & REVIEW</span><h1>سجل العلامات</h1><p>أضف نتائج تقييماتك واحتفظ بسجلها في حسابك.</p></div>
+          <div className="grade-layout"><div className="content-card grade-form"><div className="card-heading"><div><span className="section-kicker">تسجيل نتيجة</span><h3>إضافة تقييم</h3></div><span className="form-plus">＋</span></div>
+            <label>المادة المشتركة<select value={form.subject} onChange={e => setForm({ ...form, subject: e.target.value })}><option value="">اختر المادة</option>{subjects.map(subject => <option key={subject} value={subject}>{subject}</option>)}</select></label>
+            <label>اسم التقييم<input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="مثال: اختبار الوحدة الأولى" /></label>
+            <div className="form-two"><label>تاريخ التقييم<input type="date" required value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} /></label><label>نوع التقييم<select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}><option value="واجب">واجب</option><option value="امتحان">امتحان</option><option value="علامات مشاركة">علامات مشاركة</option></select></label></div>
+            <div className="form-two"><label>العلامة<input type="number" min="0" value={form.mark} onChange={e => setForm({ ...form, mark: e.target.value })} placeholder="0" /></label><label>الدرجة الكلية<input type="number" min="1" value={form.total} onChange={e => setForm({ ...form, total: e.target.value })} /></label></div>
+            <label>ملاحظات<input value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} placeholder="ملاحظات اختيارية" /></label>
+            {notice && <p className="form-notice" role="status">{notice}</p>}<button className="primary-btn form-submit" onClick={addGrade}>حفظ العلامة <span>←</span></button>
+          </div>
+          <div className="content-card grade-summary"><span className="section-kicker">ملخص السجل</span><h3>نظرة على نتائجك</h3><div className="summary-big">{average === null ? '—' : average + '%'}<small>المتوسط العام</small></div><div className="summary-divider" /><div className="summary-line"><span>عدد التقييمات</span><b>{grades.length}</b></div><div className="summary-line"><span>الواجبات</span><b>{grades.filter(g => g.type === 'واجب').length}</b></div><div className="summary-line"><span>الامتحانات</span><b>{grades.filter(g => g.type === 'امتحان').length}</b></div><div className="summary-line"><span>المشاركة</span><b>{grades.filter(g => g.type === 'علامات مشاركة').length}</b></div></div></div>
+          <div className="content-card records-card"><div className="card-heading"><div><span className="section-kicker">YOUR RECORDS</span><h3>التقييمات المسجلة</h3></div><span className="record-count">{grades.length} سجل</span></div>
+            {grades.length === 0 ? <div className="empty-state"><span>▤</span><b>لا توجد علامات مسجلة بعد</b><small>ابدأ بإضافة أول تقييم من النموذج أعلاه.</small></div> : <div className="records-table-wrap"><table className="records-table"><thead><tr><th>المادة</th><th>التقييم</th><th>التاريخ</th><th>النتيجة</th><th>النوع</th><th>إجراء</th></tr></thead><tbody>{grades.map(g => <tr key={g.id}><td>{g.subject}</td><td>{g.title}<small>{g.note}</small></td><td>{g.date || '—'}</td><td><b>{g.mark} / {g.total}</b></td><td>{['واجب', 'امتحان', 'علامات مشاركة'].includes(g.type) ? g.type : g.type}</td><td><button className="delete-btn" onClick={() => removeGrade(g.id)}>حذف</button></td></tr>)}</tbody></table></div>}
+          </div>
+        </section>}
+
+        {page === 'performance' && <section className="page-content">
+          <div className="page-intro"><span className="section-kicker">ACADEMIC INSIGHTS</span><h1>التحصيل الأكاديمي</h1><p>ملخص مبني على العلامات التي أدخلتها في سجل العلامات.</p></div>
+          <div className="performance-hero content-card"><div><span className="section-kicker">المتوسط العام</span><div className="performance-number">{average === null ? '—' : average + '%'}</div><p>{grades.length ? `تم احتساب المتوسط من ${grades.length} تقييم مسجل.` : 'أضف علاماتك أولاً لعرض التحليل الأكاديمي.'}</p></div><div className="ring-wrap"><div className="progress-ring" style={{ '--progress': `${average ?? 0}%` } as React.CSSProperties}><span>{average === null ? '—' : average + '%'}</span></div><small>المعدل المسجل</small></div></div>
+          <div className="section-heading"><div><span className="section-kicker">حسب المادة</span><h2>تفصيل الأداء</h2></div></div>
+          {grades.length === 0 ? <div className="content-card empty-state"><span>◌</span><b>لا تتوفر بيانات كافية</b><small>ستظهر مقارنة المواد بعد تسجيل التقييمات.</small><button className="outline-btn" onClick={() => go('grades')}>اذهب إلى سجل العلامات</button></div> : <div className="subject-performance">{Object.entries(grades.reduce<Record<string, number[]>>((acc, g) => { (acc[g.subject] ||= []).push(g.mark / g.total * 100); return acc; }, {})).map(([subject, marks]) => { const avg = Math.round(marks.reduce((a, b) => a + b, 0) / marks.length); return <div className="content-card subject-progress" key={subject}><div><b>{subject}</b><span>{avg}%</span></div><div className="progress-track"><i style={{ width: `${avg}%` }} /></div><small>{marks.length} تقييم</small></div>; })}</div>}
+        </section>}
+
+        {page === 'teachers' && <section className="page-content"><div className="page-intro"><span className="section-kicker">PEOPLE & SUBJECTS</span><h1>دليل المعلمين</h1><p>أسماء المعلمين والمواد كما وردت في بيانات المنصة الأصلية.</p></div><div className="teacher-grid">{teachers.map((teacher, i) => <article className="content-card teacher-card" key={teacher.name}><div className={`teacher-avatar avatar-${i % 4}`}>{teacher.initials}</div><div><h3>{teacher.name}</h3><p>{teacher.subject}</p></div><span className="teacher-index">0{i + 1}</span></article>)}</div></section>}
+
+        {page === 'updates' && <section className="page-content"><UpdateCenter /></section>}
+
+        {page === 'library' && <section className="page-content"><div className="page-intro"><span className="section-kicker">STUDY MATERIALS</span><h1>الكتب المدرسية</h1><p>قائمة الكتب الموجودة في النموذج الأصلي. يلزم رفع ملفات PDF إلى المستودع حتى يعمل العرض داخل المنصة.</p></div><div className="book-grid">{books.map(book => <article className="content-card book-card" key={book.title}><div className="book-cover"><span>{book.icon}</span><i>GRADE 11</i></div><div className="book-info"><h3>{book.title}</h3><p>{book.teacher}</p><small>{book.file}</small><span className="file-status">يتطلب إرفاق ملف PDF</span></div></article>)}</div><div className="info-note">ملفات الكتب الأربعة غير موجودة ضمن الملفات التي تم التحقق منها في المستودع؛ لذلك لم أضع روابط قراءة وهمية.</div></section>}
+      </main>
+      {mobileMenu && <button className="mobile-scrim" aria-label="إغلاق القائمة" onClick={() => setMobileMenu(false)} />}
+    </div>
+  );
+}
