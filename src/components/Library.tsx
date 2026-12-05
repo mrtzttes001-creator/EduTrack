@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import * as pdfjsLib from 'pdfjs-dist';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
 type Book = {
   id: string;
@@ -56,6 +59,75 @@ async function deleteOfflineBook(id: string): Promise<void> {
   });
 }
 
+function PdfReader({ src, title }: { src: string; title: string }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [document, setDocument] = useState<any>(null);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
+    setDocument(null);
+    setPage(1);
+    const task = pdfjsLib.getDocument({ url: src, rangeChunkSize: 65536, disableAutoFetch: false, disableStream: false, useWorkerFetch: true });
+    task.promise.then((pdf: any) => {
+      if (!active) { void pdf.destroy(); return; }
+      setDocument(pdf);
+      setLoading(false);
+    }).catch((reason: unknown) => {
+      console.error('PDF.js textbook reader failed:', reason);
+      if (active) {
+        setError('تعذّر جلب صفحات الكتاب من المصدر. قد يمنع الموقع القراءة المباشرة؛ استخدم تنزيل الكتاب أو افتح مصدره الخارجي.');
+        setLoading(false);
+      }
+    });
+    return () => { active = false; void task.destroy(); };
+  }, [src]);
+
+  useEffect(() => {
+    let active = true;
+    async function renderPage() {
+      if (!document || !canvasRef.current) return;
+      try {
+        const pdfPage = await document.getPage(page);
+        if (!active || !canvasRef.current) return;
+        const canvas = canvasRef.current;
+        const context = canvas.getContext('2d');
+        if (!context) return;
+        const base = pdfPage.getViewport({ scale: 1 });
+        const scale = Math.min((canvas.parentElement?.clientWidth || 720) / base.width, 1.6);
+        const viewport = pdfPage.getViewport({ scale: Math.max(scale, 0.5) });
+        const ratio = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(viewport.width * ratio);
+        canvas.height = Math.floor(viewport.height * ratio);
+        canvas.style.width = Math.floor(viewport.width) + 'px';
+        canvas.style.height = Math.floor(viewport.height) + 'px';
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        await pdfPage.render({ canvasContext: context, viewport }).promise;
+      } catch (reason) {
+        console.error('PDF page rendering failed:', reason);
+        if (active) setError('تعذّر رسم هذه الصفحة. جرّب تنزيل الكتاب ثم قراءته دون إنترنت.');
+      }
+    }
+    void renderPage();
+    return () => { active = false; };
+  }, [document, page]);
+
+  return <div className="pdfjs-reader">
+    {loading && <p className="library-message">جارٍ تحميل صفحات {title}…</p>}
+    {error && <div className="library-message" role="alert">{error}</div>}
+    {document && <div className="pdfjs-toolbar">
+      <button className="outline-btn" disabled={page <= 1} onClick={() => setPage(value => Math.max(1, value - 1))}>السابق</button>
+      <span>صفحة {page} من {document.numPages}</span>
+      <button className="outline-btn" disabled={page >= document.numPages} onClick={() => setPage(value => Math.min(document.numPages, value + 1))}>التالي</button>
+    </div>}
+    <div className="pdfjs-page"><canvas ref={canvasRef} aria-label={'صفحة ' + page + ' من ' + title} /></div>
+  </div>;
+}
+
 export default function Library() {
   const [catalog, setCatalog] = useState<Book[]>([]);
   const [offline, setOffline] = useState<OfflineBook[]>([]);
@@ -63,7 +135,7 @@ export default function Library() {
   const [busy, setBusy] = useState('');
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
-  const [opened, setOpened] = useState<{ title: string; url: string; source?: 'minhaji' | 'nccd'; originalUrl?: string; pageUrl?: string; view: 'pdf' | 'page' } | null>(null);
+  const [opened, setOpened] = useState<{ title: string; url: string; source?: 'minhaji' | 'nccd'; originalUrl?: string; pageUrl?: string; view: 'pdf' | 'external' } | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
 
   useEffect(() => {
@@ -105,9 +177,11 @@ export default function Library() {
       setMessage('هذا الكتاب غير محمّل على جهازك. اتصل بالإنترنت لتحميله أولاً.');
       return;
     }
-    const isPage = book.viewMode === 'page';
-    const viewerUrl = isPage ? book.url : `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(book.url)}`;
-    setOpened({ title: book.title, url: viewerUrl, source: book.source, originalUrl: isPage ? undefined : book.url, pageUrl: book.pageUrl, view: isPage ? 'page' : 'pdf' });
+    if (book.viewMode === 'page') {
+      setOpened({ title: book.title, url: book.url, source: book.source, view: 'external' });
+      return;
+    }
+    setOpened({ title: book.title, url: book.url, source: book.source, originalUrl: book.url, pageUrl: book.pageUrl, view: 'pdf' });
   }
 
   async function downloadBook(book: Book) {
@@ -187,7 +261,10 @@ export default function Library() {
           {opened.pageUrl && opened.view === 'pdf' && <button className="outline-btn" onClick={() => setOpened({ ...opened, url: opened.pageUrl!, view: 'page' })}>عرض صفحة الكتاب</button>}
           {opened.originalUrl && opened.view === 'page' && <button className="outline-btn" onClick={() => setOpened({ ...opened, url: `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(opened.originalUrl!)}`, view: 'pdf' })}>العودة إلى معاينة PDF</button>}
           <button className="outline-btn" onClick={() => { if (opened.url.startsWith('blob:')) URL.revokeObjectURL(opened.url); setOpened(null); }}>إغلاق ✕</button></div></div>
-        <iframe title={opened.title} src={opened.url} referrerPolicy="strict-origin-when-cross-origin" allow="fullscreen" />
+        {opened.view === "pdf" ? <PdfReader src={opened.url} title={opened.title} /> : <div className="library-source-fallback">
+          <p>الموقع المصدر يمنع عرض صفحته داخل التطبيق. افتح صفحة الكتاب في المتصفح للوصول إلى مرفق نسخة 2026.</p>
+          <a className="primary-btn book-action" href={opened.url} target="_blank" rel="noopener noreferrer">فتح صفحة الكتاب على منهاجي ↗</a>
+        </div>}
       </div>
     </div>}
   </section>;
