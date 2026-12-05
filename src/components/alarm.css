@@ -1,0 +1,69 @@
+.alarm-page{padding-bottom:48px}
+.alarm-intro{margin-bottom:20px}
+.alarm-hero{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:250px;padding:30px 36px;overflow:hidden;background:radial-gradient(circle at 75% 45%,rgba(221,183,102,.14),transparent 25%),linear-gradient(112deg,#123b3a,#143039 58%,#1b4a45)}
+.alarm-hero-copy{position:relative;z-index:2;max-width:570px}
+.alarm-live-label{display:inline-flex;align-items:center;gap:8px;color:#a8d1bd;font-size:10px}
+.alarm-live-label i{width:7px;height:7px;border-radius:50%;background:#79d1a8;box-shadow:0 0 12px #79d1a8}
+.alarm-hero h2{font-size:29px;line-height:1.55;margin:13px 0 8px;color:#edf4ee}
+.alarm-hero h2 em{font-style:normal;color:#e3bd70}
+.alarm-hero-copy>p{font-size:11px;line-height:1.9;color:#a5bbb5;max-width:430px}
+.alarm-hero-stats{display:flex;gap:28px;margin-top:22px}
+.alarm-hero-stats div{display:flex;flex-direction:column;gap:4px}
+.alarm-hero-stats b{font:800 21px Manrope;color:#e5c27c}
+.alarm-hero-stats small{font-size:9px;color:#9eb8b0}
+.alarm-hero-art{position:relative;width:210px;height:190px;flex:0 0 210px;display:grid;place-items:center}
+.alarm-orbit{position:absolute;border:1px solid #d5bc7935;border-radius:50%;transform:rotate(-25deg)}
+.alarm-orbit-one{width:180px;height:180px}
+.alarm-orbit-two{width:145px;height:205px;transform:rotate(35deg);border-color:#8fc9ae38}
+.alarm-clock-face{width:112px;height:112px;border-radius:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:linear-gradient(145deg,#244b48,#102c32);border:1px solid #789e815c;box-shadow:0 15px 40px #061a1a88,inset 0 1px #ffffff20;transform:rotate(-7deg)}
+.alarm-clock-face span{font:800 8px Manrope;letter-spacing:3px;color:#d9bd7a}
+.alarm-clock-face b{font-size:39px;line-height:1.15}
+.alarm-clock-face small{font:700 7px Manrope;letter-spacing:1.2px;color:#9ab7a8}
+.alarm-layout{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:15px;margin-top:16px;align-items:start}
+.alarm-form-card,.alarm-list-card{padding:21px}
+.alarm-form-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#294137;color:#e2bf78;font-size:22px}
+.alarm-field{display:block;margin-top:17px;color:#a8b9b8;font-size:10px}
+.alarm-field input,.alarm-field select{display:block;width:100%;margin-top:7px;padding:12px 13px;border:1px solid #2b444d;border-radius:10px;background:#0b1a23;color:#e6efec;font:inherit;font-size:12px;outline:none}
+.alarm-field input:focus,.alarm-field select:focus{border-color:#77aa92;box-shadow:0 0 0 3px #77aa921b}
+.alarm-field input[type=time]{direction:ltr;text-align:left;min-height:42px;color-scheme:dark}
+.alarm-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:9px}
+.alarm-days button{min-width:0;min-height:53px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid #2b444d;border-radius:9px;background:#0c1b24;color:#8da4a6;cursor:pointer}
+.alarm-days button b{font-size:13px}
+.alarm-days button small{font-size:7px}
+.alarm-days button.selected{background:#23443d;border-color:#65927d;color:#e4c47f;box-shadow:inset 0 0 0 1px #65927d35}
+.alarm-submit{width:100%;justify-content:center;margin-top:19px;min-height:44px}
+.alarm-message{padding:10px 12px;border-radius:9px;background:#28372e;color:#e2c77f;font-size:10px;line-height:1.8}
+.alarm-permission-note{display:flex;gap:9px;align-items:flex-start;margin-top:16px;padding:11px 12px;border:1px solid #2c4445;border-radius:10px;background:#10252a}
+.alarm-permission-note>span{color:#d8b66d;font-size:17px}
+.alarm-permission-note p{margin:0;color:#91aaa7;font-size:9px;line-height:1.9}
+.alarm-count{padding:7px 10px;border:1px solid #31534b;border-radius:8px;background:#18332e;color:#a8d3ba;font-size:9px}
+.alarm-empty{min-height:210px}
+.alarm-list{display:grid;gap:9px;margin-top:18px}
+.alarm-item{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #29424a;border-radius:12px;background:linear-gradient(110deg,#142b33,#10232c);transition:opacity .2s,border-color .2s}
+.alarm-item.is-disabled{opacity:.55}
+.alarm-time{min-width:73px;display:flex;flex-direction:column;gap:4px}
+.alarm-time b{font:800 19px Manrope;color:#e5c27c;direction:ltr;text-align:right}
+.alarm-time small{font-size:8px;color:#83b79e}
+.alarm-details{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.alarm-details b{font-size:11px;color:#e1ebe6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.alarm-details span{font-size:9px;color:#9fc4b2}
+.alarm-details small{font-size:8px;color:#788f96;line-height:1.6}
+.alarm-actions{display:flex;align-items:center;gap:8px}
+.alarm-switch{width:36px;height:21px;border:1px solid #42575b;border-radius:20px;background:#26383e;padding:2px;cursor:pointer}
+.alarm-switch i{display:block;width:15px;height:15px;border-radius:50%;background:#82969a;transition:transform .2s,background .2s}
+.alarm-switch.on{background:#285b49;border-color:#5e9d7d}
+.alarm-switch.on i{background:#c5e1c9;transform:translateX(-15px)}
+.alarm-delete{width:25px;height:25px;border:1px solid #654047;border-radius:8px;background:#38282d;color:#e7a5a5;font-size:17px;line-height:1;cursor:pointer}
+.alarm-ringing{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:rgba(3,12,17,.94);backdrop-filter:blur(16px)}
+.alarm-ringing-card{width:min(100%,390px);padding:35px 25px;text-align:center;border:1px solid #45655b;border-radius:25px;background:radial-gradient(circle at 50% 0%,#28534a,#10252c 68%);box-shadow:0 25px 100px #0009}
+.alarm-ringing-icon{font-size:48px;animation:alarm-ring 1.2s ease-in-out infinite}
+.alarm-ringing-card>span{display:block;margin-top:12px;font:700 9px Manrope;letter-spacing:2px;color:#d8b66d}
+.alarm-ringing-card h2{margin:15px 0 8px;font-size:25px;color:#f0f3e9}
+.alarm-ringing-card p{margin:0;color:#e5c27c;font-size:16px;font-weight:700}
+.alarm-ringing-card>small{display:block;margin-top:7px;color:#9bb2aa;font-size:11px}
+.alarm-ringing-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:27px}
+.alarm-ringing-actions button{min-height:43px;border:1px solid #547767;border-radius:10px;background:#24453d;color:#e4eee6;font:600 11px 'IBM Plex Sans Arabic';cursor:pointer}
+.alarm-ringing-actions button:last-child{background:#d9b66d;border-color:#d9b66d;color:#182a2c}
+@keyframes alarm-ring{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+@media(max-width:850px){.alarm-layout{grid-template-columns:1fr}.alarm-hero{padding:25px}.alarm-hero-art{width:165px;flex-basis:165px;transform:scale(.85)}}
+@media(max-width:560px){.alarm-hero{min-height:270px;padding:22px 19px}.alarm-hero h2{font-size:23px}.alarm-hero-copy{max-width:75%}.alarm-hero-copy>p{font-size:9px}.alarm-hero-art{position:absolute;left:-18px;bottom:2px;opacity:.5;transform:scale(.72)}.alarm-hero-stats{gap:17px}.alarm-hero-stats b{font-size:18px}.alarm-form-card,.alarm-list-card{padding:15px}.alarm-days{gap:3px}.alarm-days button{min-height:48px}.alarm-days button small{font-size:6px}.alarm-item{gap:8px;padding:10px}.alarm-time{min-width:62px}.alarm-time b{font-size:16px}.alarm-actions{gap:5px}}
