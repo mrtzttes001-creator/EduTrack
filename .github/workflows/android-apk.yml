@@ -390,6 +390,11 @@ jobs:
               FrameLayout.LayoutParams haloP=new FrameLayout.LayoutParams(260,260,Gravity.CENTER);clockWrap.addView(halo,haloP);
               View ring=new View(this);GradientDrawable ringBg=new GradientDrawable();ringBg.setShape(GradientDrawable.OVAL);ringBg.setColor(0x182caaa3);ringBg.setStroke(2,0x7775cfc1);ring.setBackground(ringBg);
               FrameLayout.LayoutParams ringP=new FrameLayout.LayoutParams(226,226,Gravity.CENTER);clockWrap.addView(ring,ringP);
+              FrameLayout orbitPath=new FrameLayout(this);
+              FrameLayout.LayoutParams orbitP=new FrameLayout.LayoutParams(226,226,Gravity.CENTER);clockWrap.addView(orbitPath,orbitP);
+              View orbitDot=new View(this);GradientDrawable dotBg=new GradientDrawable();dotBg.setShape(GradientDrawable.OVAL);dotBg.setColor(0xfff4d99a);orbitDot.setBackground(dotBg);orbitDot.setElevation(8);
+              FrameLayout.LayoutParams dotP=new FrameLayout.LayoutParams(11,11,Gravity.TOP|Gravity.CENTER_HORIZONTAL);dotP.topMargin=3;orbitPath.addView(orbitDot,dotP);
+              ObjectAnimator orbitMotion=ObjectAnimator.ofFloat(orbitPath,"rotation",0f,360f);orbitMotion.setDuration(18000);orbitMotion.setRepeatCount(ValueAnimator.INFINITE);orbitMotion.setInterpolator(new LinearInterpolator());orbitMotion.start();
               LinearLayout clockFace=new LinearLayout(this);clockFace.setOrientation(LinearLayout.VERTICAL);clockFace.setGravity(Gravity.CENTER);
               clockFace.setBackground(rounded(0xe817343a,120,0x5574bcb0));
               FrameLayout.LayoutParams faceP=new FrameLayout.LayoutParams(194,194,Gravity.CENTER);clockWrap.addView(clockFace,faceP);
@@ -431,23 +436,30 @@ jobs:
               ambientAnimator=ValueAnimator.ofFloat(0.94f,1.06f);ambientAnimator.setDuration(2400);
               ambientAnimator.setRepeatMode(ValueAnimator.REVERSE);ambientAnimator.setRepeatCount(ValueAnimator.INFINITE);
               ambientAnimator.setInterpolator(new AccelerateDecelerateInterpolator());
-              ambientAnimator.addUpdateListener(a->{float v=(Float)a.getAnimatedValue();halo.setScaleX(v);halo.setScaleY(v);ring.setAlpha(.65f+(v-.94f)*1.5f);if(backdrop!=null)backdrop.setPhase((v-.94f)/.12f*6.28318f);});
+              ambientAnimator.addUpdateListener(a->{float v=(Float)a.getAnimatedValue();halo.setScaleX(v);halo.setScaleY(v);ring.setAlpha(.65f+(v-.94f)*1.5f);});
               ambientAnimator.start();
             }
             private class AmbientBackdrop extends View {
-              private Paint p=new Paint(3);private float phase=0.5f;
-              AmbientBackdrop(Context c){super(c);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+              private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+              private Shader baseShader,glowShader;
+              private float[] starsX=new float[34],starsY=new float[34],starsR=new float[34];
+              AmbientBackdrop(Context c){super(c);setWillNotDraw(false);setLayerType(View.LAYER_TYPE_HARDWARE,null);}
+              @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
+                super.onSizeChanged(w,h,oldW,oldH);
+                baseShader=new LinearGradient(0,0,w,h,new int[]{0xff12343a,0xff0b2028,0xff07151c},null,Shader.TileMode.CLAMP);
+                glowShader=new RadialGradient(w*.5f,h*.30f,Math.max(w*.72f,1),new int[]{0x5539b6a9,0x18318e88,0x000b2028},null,Shader.TileMode.CLAMP);
+                java.util.Random random=new java.util.Random(73);
+                for(int i=0;i<starsX.length;i++){starsX[i]=random.nextFloat()*w;starsY[i]=random.nextFloat()*h;starsR[i]=.7f+random.nextFloat()*1.4f;}
+              }
               @Override protected void onDraw(Canvas c){
                 super.onDraw(c);float w=getWidth(),h=getHeight();
-                p.setShader(new LinearGradient(0,0,w,h,new int[]{0xff102e34,0xff0b2028,0xff07151c},null,Shader.TileMode.CLAMP));
-                c.drawRect(0,0,w,h,p);p.setShader(null);
-                float x=w*(.5f+.24f*(float)Math.sin(phase)),y=h*.34f;
-                p.setShader(new RadialGradient(x,y,Math.max(w*.62f,1),new int[]{0x4439b6a9,0x11318e88,0x000b2028},null,Shader.TileMode.CLAMP));
-                c.drawRect(0,0,w,h,p);p.setShader(null);
-                p.setColor(0x22d8c18a);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);
-                c.drawCircle(w*.5f,h*.34f,w*.40f,p);p.setStyle(Paint.Style.FILL);
+                if(baseShader!=null){p.setShader(baseShader);c.drawRect(0,0,w,h,p);}
+                if(glowShader!=null){p.setShader(glowShader);c.drawRect(0,0,w,h,p);}
+                p.setShader(null);p.setStyle(Paint.Style.FILL);
+                for(int i=0;i<starsX.length;i++){p.setColor((i%4==0)?0x55e8ca88:0x2e9ddbd0);c.drawCircle(starsX[i],starsY[i],starsR[i],p);}
+                p.setColor(0x1ed8c18a);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);
+                c.drawCircle(w*.5f,h*.30f,w*.39f,p);p.setStyle(Paint.Style.FILL);
               }
-              void setPhase(float v){phase=v;invalidate();}
             }
             private void startSound(){
               try{android.net.Uri uri=AlarmReceiver.resolveSound(this,soundUri);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);ringtone=RingtoneManager.getRingtone(this,uri);if(ringtone!=null){ringtone.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);ringtone.play();}}catch(Exception ignored){}
