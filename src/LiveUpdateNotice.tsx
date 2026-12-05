@@ -17,6 +17,7 @@ type LiveUpdate = {
 type NoticeState = {
   update: LiveUpdate;
   error?: string;
+  diagnostic?: string;
 };
 
 async function readLatestManifest(): Promise<LiveUpdate> {
@@ -146,7 +147,32 @@ export default function LiveUpdateNotice() {
     if (!notice || notice.update.requiresNative || downloading) return;
 
     setDownloading(true);
+    setNotice(current => current ? { update: current.update, diagnostic: 'يتم فحص استجابة خادم التنزيل…' } : current);
+    let probeSummary = 'تعذر إجراء فحص اتصال مستقل.';
     try {
+      // Probe the same URL from Android's native HTTP stack before invoking Capgo's
+      // WorkManager downloader. This distinguishes a server/HTTP response problem
+      // from a failure inside the updater download worker.
+      try {
+        const probe = await CapacitorHttp.request({
+          url: notice.update.url,
+          method: 'HEAD',
+          headers: { Accept: 'application/zip', 'Cache-Control': 'no-cache' },
+          connectTimeout: 15000,
+          readTimeout: 15000,
+          responseType: 'text',
+        });
+        const headers = probe.headers || {};
+        const header = (name: string) => {
+          const key = Object.keys(headers).find(item => item.toLowerCase() === name);
+          return key ? String(headers[key]) : 'غير متاح';
+        };
+        probeSummary = `فحص الخادم: HTTP ${probe.status} | النوع: ${header('content-type')} | الحجم: ${header('content-length')} | Range: ${header('accept-ranges')}`;
+      } catch (probeError) {
+        const detail = probeError instanceof Error ? probeError.message : String(probeError);
+        probeSummary = `فشل فحص الخادم المستقل: ${detail}`;
+      }
+      setNotice(current => current ? { update: current.update, diagnostic: probeSummary } : current);
       const bundle = await CapacitorUpdater.download({
         url: notice.update.url,
         version: notice.update.version,
@@ -154,8 +180,11 @@ export default function LiveUpdateNotice() {
 
       await CapacitorUpdater.set({ id: bundle.id });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'تعذر تنزيل التحديث.';
-      setNotice(current => current ? { update: current.update, error: message } : current);
+      const message = error instanceof Error ? error.message : String(error);
+      setNotice(current => current ? {
+        update: current.update,
+        error: `${message}\n${probeSummary}`,
+      } : current);
       setDownloading(false);
     }
   };
@@ -191,7 +220,8 @@ export default function LiveUpdateNotice() {
           <strong>{update.version.slice(0, 12)}</strong>
         </div>
 
-        {error && <p className="edu-update-error" role="alert">{error}</p>}
+        {notice.diagnostic && !error && <p className="edu-update-error" role="status">{notice.diagnostic}</p>}
+        {error && <p className="edu-update-error" role="alert" style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{error}</p>}
 
         {requiresNative ? (
           <div className="edu-update-actions">
