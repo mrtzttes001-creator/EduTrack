@@ -164,8 +164,28 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
     return status.exact_alarm === 'granted';
   }
 
+  // Use a new channel ID so Android does not retain an older silent/low-importance channel.
+  // Android locks channel sound and importance after the channel is first created.
+  const ALARM_CHANNEL_ID = 'edutrack_study_alarm_v2';
+
+  async function ensureAlarmChannel() {
+    if (!Capacitor.isNativePlatform()) return;
+    await LocalNotifications.createChannel({
+      id: ALARM_CHANNEL_ID,
+      name: 'منبّهات الدراسة',
+      description: 'تنبيهات مواعيد الدراسة من EduTrack',
+      importance: 5,
+      visibility: 1,
+      sound: 'default',
+      vibration: true,
+      lights: true,
+      lightColor: '#4F46E5',
+    });
+  }
+
   async function scheduleNative(alarm: StudyAlarm, oldIds: number[] = alarm.notificationIds || [], exactAllowed = true) {
     if (!Capacitor.isNativePlatform()) return null;
+    await ensureAlarmChannel();
     if (oldIds.length) {
       try { await LocalNotifications.cancel({ notifications: oldIds.map(id => ({ id })) }); } catch { /* already cancelled */ }
     }
@@ -183,9 +203,10 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
         },
         allowWhileIdle: true,
       },
+      channelId: ALARM_CHANNEL_ID,
       ongoing: false,
       autoCancel: true,
-      foreground: true,
+      sound: 'default',
       isExactNotification: exactAllowed,
       extra: { alarmId: alarm.id, subject: alarm.subject },
     }));
@@ -281,7 +302,8 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
           title: 'تذكير الدراسة | EduTrack',
           body: alarm.subject + ' · ' + alarm.title,
           schedule: { at: new Date(Date.now() + 5 * 60 * 1000), allowWhileIdle: true },
-          foreground: true,
+          channelId: ALARM_CHANNEL_ID,
+          sound: 'default',
           isExactNotification: true,
         }],
       });
