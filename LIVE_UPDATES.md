@@ -7,8 +7,9 @@ EduTrack live web updates are hosted entirely on the existing GitHub Pages site.
 On every deployment to `main`, GitHub Actions:
 1. Builds the public website using the normal GitHub Pages base path.
 2. Builds a second Capacitor-compatible web bundle using relative asset paths.
-3. Packages that mobile bundle as a ZIP file.
+3. Packages that mobile bundle as a versioned ZIP file under `/updates/`.
 4. Publishes the ZIP and `updates/latest.json` alongside the website.
+5. Points the manifest directly to the ZIP on GitHub Pages, avoiding GitHub Release redirects and secondary asset-host downloads. A backup copy is also retained as a GitHub Release asset.
 
 The installed Android app checks:
 
