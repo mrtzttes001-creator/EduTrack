@@ -54,6 +54,7 @@ async function readLatestManifest(): Promise<LiveUpdate> {
 export default function LiveUpdateNotice() {
   const [notice, setNotice] = useState<NoticeState | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [downloadPercent, setDownloadPercent] = useState<number | null>(null);
   const checkingRef = useRef(false);
 
   useEffect(() => {
@@ -148,7 +149,10 @@ export default function LiveUpdateNotice() {
     if (!notice || notice.update.requiresNative || downloading) return;
 
     setDownloading(true);
-    setNotice(current => current ? { update: current.update, diagnostic: 'يتم فحص استجابة خادم التنزيل…' } : current);
+    setDownloadPercent(0);
+    setNotice(current => current ? { update: current.update, diagnostic: 'يتم فحص اتصال التنزيل…' } : current);
+    let progressListener: { remove: () => Promise<void> } | undefined;
+    let failedListener: { remove: () => Promise<void> } | undefined;
     let probeSummary = 'تعذر إجراء فحص اتصال مستقل.';
     try {
       // Probe the same URL from Android's native HTTP stack before invoking Capgo's
@@ -157,8 +161,8 @@ export default function LiveUpdateNotice() {
       try {
         const probe = await CapacitorHttp.request({
           url: notice.update.url,
-          method: 'HEAD',
-          headers: { Accept: 'application/zip', 'Cache-Control': 'no-cache' },
+          method: 'GET',
+          headers: { Accept: 'application/zip', Range: 'bytes=0-0', 'Cache-Control': 'no-cache' },
           connectTimeout: 15000,
           readTimeout: 15000,
           responseType: 'text',
@@ -168,16 +172,30 @@ export default function LiveUpdateNotice() {
           const key = Object.keys(headers).find(item => item.toLowerCase() === name);
           return key ? String(headers[key]) : 'غير متاح';
         };
-        probeSummary = `فحص الخادم: HTTP ${probe.status} | النوع: ${header('content-type')} | الحجم: ${header('content-length')} | Range: ${header('accept-ranges')}`;
+        probeSummary = `اختبار GET: HTTP ${probe.status} | النوع: ${header('content-type')} | الحجم: ${header('content-length')} | Content-Range: ${header('content-range')} | Range: ${header('accept-ranges')}`;
       } catch (probeError) {
         const detail = probeError instanceof Error ? probeError.message : String(probeError);
         probeSummary = `فشل فحص الخادم المستقل: ${detail}`;
       }
       setNotice(current => current ? { update: current.update, diagnostic: probeSummary } : current);
+      progressListener = await CapacitorUpdater.addListener('download', event => {
+        if (event.bundle?.version === notice.update.version) {
+          setDownloadPercent(Math.max(0, Math.min(100, event.percent)));
+        }
+      });
+      failedListener = await CapacitorUpdater.addListener('downloadFailed', event => {
+        if (event.version === notice.update.version) {
+          setNotice(current => current ? {
+            update: current.update,
+            error: `أبلغ محرك Android عن فشل تنزيل الحزمة (${event.version}). ${probeSummary}`,
+          } : current);
+          setDownloading(false);
+        }
+      });
       const bundle = await CapacitorUpdater.download({
         url: notice.update.url,
         version: notice.update.version,
-        checksum: notice.update.checksum,
+        ...(notice.update.checksum ? { checksum: notice.update.checksum } : {}),
       });
 
       await CapacitorUpdater.set({ id: bundle.id });
@@ -188,6 +206,10 @@ export default function LiveUpdateNotice() {
         error: `${message}\n${probeSummary}`,
       } : current);
       setDownloading(false);
+      setDownloadPercent(null);
+    } finally {
+      if (progressListener) await progressListener.remove();
+      if (failedListener) await failedListener.remove();
     }
   };
 
@@ -238,7 +260,7 @@ export default function LiveUpdateNotice() {
               onClick={() => void applyUpdate()}
               disabled={downloading}
             >
-              {downloading ? 'جارٍ تنزيل التحديث…' : 'تنزيل التحديث وتطبيقه'}
+              {downloading ? `جارٍ تنزيل التحديث… ${downloadPercent ?? 0}%` : 'تنزيل التحديث وتطبيقه'}
             </button>
             <button
               className="edu-update-secondary"
