@@ -71,3 +71,32 @@ button{cursor:pointer}
 .day-weather strong{display:flex;align-items:center;gap:8px}
 .weather-icon{font-size:21px}
 @media(max-width:760px){.day-info-panel{grid-template-columns:1fr 1fr;gap:15px;padding:17px}.day-info-divider{display:none}.day-weather{grid-column:1/-1;border-top:1px solid #355057;padding-top:13px}.day-info-block strong{font-size:16px}.day-clock strong{font-size:23px}}
+
+
+/* Dedicated, user-triggered update center */
+.update-center{max-width:900px;margin:0 auto}
+.update-center-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:18px;padding:30px;background:linear-gradient(135deg,#102a31,#153b39);border:1px solid #315750;border-radius:20px;box-shadow:0 18px 45px #0002}
+.update-center-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:17px;background:#254c43;color:#e3bd69;font-size:31px}
+.update-center-copy h2{font-size:22px;margin:7px 0}
+.update-center-copy p{color:#a9bfba;font-size:13px;line-height:1.9;margin:0}
+.update-release-details{width:100%;padding:15px 17px;border:1px solid #35534d;border-radius:12px;background:#0c2229}
+.update-release-details>div{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#9eb5b0;font-size:12px}
+.update-release-details strong{color:#e7c574;font:700 14px Manrope}
+.update-release-details p{margin:10px 0 0;color:#afc2bb;font-size:12px;line-height:1.8}
+.update-center-status{display:flex;align-items:center;gap:9px;color:#9bb3ae;font-size:11px}
+.update-status-dot{width:8px;height:8px;border-radius:50%;background:#82969a}
+.update-center-status[data-state="current"] .update-status-dot,.update-center-status[data-state="installed"] .update-status-dot{background:#5bc69b}
+.update-center-status[data-state="available"] .update-status-dot{background:#e0b65e}
+.update-center-status[data-state="error"] .update-status-dot{background:#e47777}
+.update-center-actions{display:flex;flex-wrap:wrap;gap:10px;width:100%}
+.update-center-actions button{min-width:190px}
+.update-center-actions button:disabled{opacity:.55;cursor:not-allowed}
+.update-install-btn{border:1px solid #4c8574;border-radius:10px;background:#1d4b40;color:#d9f1e5;padding:12px 18px;font:700 12px inherit}
+.update-progress{width:100%}
+.update-progress-label{display:flex;justify-content:space-between;color:#9fb7b0;font-size:11px;margin-bottom:8px}
+.update-progress-label strong{color:#e7c574;font-variant-numeric:tabular-nums}
+.update-progress-track{height:8px;border-radius:20px;background:#294448;overflow:hidden}
+.update-progress-track i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#4caa8b,#dfb65e);transition:width .25s}
+.update-center-note,.update-center-footnote{color:#819a9b;font-size:10px;line-height:1.8;margin:0}
+.update-center-footnote{margin-top:16px}
+@media(max-width:760px){.update-center-card{padding:21px}.update-center-actions{flex-direction:column}.update-center-actions button{width:100%}}
