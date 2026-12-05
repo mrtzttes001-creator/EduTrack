@@ -342,7 +342,6 @@ jobs:
               t.setGravity(Gravity.CENTER);t.setIncludeFontPadding(false);
               t.setTypeface(Typeface.create("sans-serif",bold?Typeface.BOLD:Typeface.NORMAL));return t;
             }
-            private LinearLayout.Layouts params(int w,int h){return null;}
             private void animateIn(View v,long delay){
               v.setAlpha(0f);v.setTranslationY(28f);
               v.animate().alpha(1f).translationY(0f).setStartDelay(delay).setDuration(650).setInterpolator(new DecelerateInterpolator()).start();
