@@ -89,7 +89,7 @@ jobs:
           jq -n --arg version "$BUILD_VERSION" \
             --arg url "$OTA_URL" \
             --arg checksum "$OTA_CHECKSUM" \
-            --arg comment "إصلاح التحديثات المباشرة والتحقق من سلامة الحزمة" \
+            --arg comment "إصدار اختباري: تحسين البحث اليدوي عن التحديثات وإخفاء روابط التنزيل" \
             '{version: $version, url: $url, checksum: $checksum, comment: $comment, requiresNative: false}' \
             > /tmp/edutrack-pages/updates/latest.json
           rm -rf dist
