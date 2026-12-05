@@ -242,8 +242,8 @@ jobs:
           main = candidates[0]
           source = main.read_text(encoding="utf-8")
           if "StudyAlarmPlugin.class" not in source:
-            source = source.replace("import com.getcapacitor.BridgeActivity;", "import com.getcapacitor.BridgeActivity;\\nimport com.mohammedaziz.edutrack.StudyAlarmPlugin;")
-            source = source.replace("public class MainActivity extends BridgeActivity {", "public class MainActivity extends BridgeActivity {\\n    @Override public void onCreate(android.os.Bundle savedInstanceState) {\\n        registerPlugin(StudyAlarmPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }")
+            source = source.replace("import com.getcapacitor.BridgeActivity;", "import com.getcapacitor.BridgeActivity;\nimport com.mohammedaziz.edutrack.StudyAlarmPlugin;")
+            source = source.replace("public class MainActivity extends BridgeActivity {", "public class MainActivity extends BridgeActivity {\n    @Override public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(StudyAlarmPlugin.class);\n        super.onCreate(savedInstanceState);\n    }")
           main.write_text(source, encoding="utf-8")
           print("Registered StudyAlarmPlugin in", main)
           if "StudyAlarmPlugin.class" not in main.read_text(encoding="utf-8"):
