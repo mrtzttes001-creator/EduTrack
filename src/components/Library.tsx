@@ -137,8 +137,6 @@ export default function Library() {
   const [uploading, setUploading] = useState(false);
   const [offline, setOffline] = useState<OfflineBook[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState('');
-  const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
   const [opened, setOpened] = useState<{ title: string; url: string; source?: 'minhaji' | 'nccd'; originalUrl?: string; pageUrl?: string; view: 'pdf' | 'external' } | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
@@ -253,8 +251,6 @@ export default function Library() {
       setMessage('يلزم الاتصال بالإنترنت لتنزيل الكتاب لأول مرة.');
       return;
     }
-    setBusy(book.id);
-    setProgress(0);
     setMessage('');
     try {
       const response = await fetch(book.url);
@@ -264,15 +260,12 @@ export default function Library() {
         throw new Error('not a PDF');
       }
       await saveOfflineBook({ id: book.id, title: book.title, subject: book.subject, blob, savedAt: Date.now() });
-      setProgress(100);
       await refreshOffline();
       setMessage('تم تنزيل الكتاب وحفظه على هذا الجهاز. يمكنك قراءته دون إنترنت.');
     } catch (error) {
       console.error('EduTrack offline book download failed:', error);
       setMessage('تعذّر تنزيل الكتاب. قد يكون الرابط غير متاح أو يمنع التحميل المباشر.');
     } finally {
-      setBusy('');
-      setTimeout(() => setProgress(0), 700);
     }
   }
 
