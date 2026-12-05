@@ -9,6 +9,14 @@ type LiveUpdate = {
   version: string;
   url: string;
   comment?: string;
+  releaseNotes?: string;
+  displayVersion?: string;
+  sizeBytes?: number;
+  publishedAt?: string;
+  changeType?: 'feature' | 'improvement' | 'fix' | 'security' | 'change';
+  changedAreas?: string[];
+  changedFiles?: number;
+  securityFixes?: string[];
   checksum: string;
   requiresNative?: boolean;
 };
@@ -66,6 +74,7 @@ export default function UpdateCenter() {
       const latest = await readLatestManifest();
       validateUpdate(latest);
       setLastChecked(new Intl.DateTimeFormat('ar-JO', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date()));
+      setUpdate(latest);
       if (latest.version === CURRENT_BUILD_VERSION) {
         setState('current');
         setMessage('أنت تستخدم أحدث إصدار من EduTrack.');
@@ -73,11 +82,9 @@ export default function UpdateCenter() {
       }
       if (latest.requiresNative) {
         setState('available');
-        setUpdate(latest);
         setMessage('يتطلب هذا التحديث تثبيت إصدار جديد من تطبيق Android.');
         return;
       }
-      setUpdate(latest);
       setState('available');
       setMessage('يتوفر إصدار جديد. يمكنك تنزيله وتطبيقه مباشرة من هنا.');
     } catch (error) {
@@ -139,9 +146,15 @@ export default function UpdateCenter() {
           <h2>تحديث EduTrack</h2>
           <p>{message}</p>
         </div>
-        {state === 'available' && update && (
+        {update && (
           <div className="update-release-details">
-            <div><span>الإصدار المتاح</span><strong dir="ltr">{update.version.slice(0, 12)}</strong></div>
+            <div><span>{state === 'current' ? 'الإصدار المثبّت' : 'الإصدار المتاح'}</span><strong dir="ltr">{update.displayVersion || update.version.slice(0, 12)}</strong></div>
+            <div><span>حجم حزمة التحديث</span><strong>{typeof update.sizeBytes === 'number' ? (update.sizeBytes / 1048576).toFixed(2) + ' MB' : 'غير متاح لهذا الإصدار'}</strong></div>
+            {update.publishedAt && <div><span>تاريخ النشر</span><strong>{new Intl.DateTimeFormat('ar-JO', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(update.publishedAt))}</strong></div>}
+            {update.releaseNotes && <p><strong>ملخص هذا الإصدار:</strong> {update.releaseNotes}</p>}
+            {update.changedAreas && update.changedAreas.length > 0 && <div><span>الأجزاء التي شملها التغيير</span><strong>{update.changedAreas.join('، ')}</strong></div>}
+            {typeof update.changedFiles === 'number' && <div><span>الملفات التي تغيّرت</span><strong>{update.changedFiles}</strong></div>}
+            {update.securityFixes && update.securityFixes.length > 0 && <p><strong>إصلاحات أمنية:</strong> {update.securityFixes.join('، ')}</p>}
             {update.comment && <p>{update.comment}</p>}
           </div>
         )}
