@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "updatedAt": "2026-12-05",
   "grade": "الحادي عشر",
   "studentTrack": "BTEC",
@@ -13,40 +13,44 @@
       "subject": "اللغة العربية",
       "title": "كتاب الطالب – اللغة العربية – الفصل الأول 2026",
       "url": "https://minhaji.net/download/103250",
-      "description": "كتاب الطالب · الصف الحادي عشر · المسار الأكاديمي · الفصل الأول · إصدار 2026",
+      "description": "كتاب الطالب · النسخة المحدثة 2026 · الفصل الأول",
       "version": "2026",
       "source": "minhaji",
-      "semester": "الفصل الأول"
+      "semester": "الفصل الأول",
+      "viewMode": "pdf"
     },
     {
       "id": "grade11-islamic-s1-2026",
       "subject": "التربية الإسلامية",
       "title": "كتاب الطالب – التربية الإسلامية – الفصل الأول 2026",
       "url": "https://app.minhaji.net/download/103602",
-      "description": "كتاب الطالب · الصف الحادي عشر · الفصل الأول · إصدار 2026",
+      "description": "كتاب الطالب · النسخة المحدثة 2026 · الفصل الأول",
       "version": "2026",
       "source": "minhaji",
-      "semester": "الفصل الأول"
+      "semester": "الفصل الأول",
+      "viewMode": "pdf"
     },
     {
       "id": "grade11-jordan-history-s1-2026",
       "subject": "تاريخ الأردن",
       "title": "كتاب الطالب – تاريخ الأردن – الفصل الأول 2026",
-      "url": "https://app.minhaji.net/lesson/33045/كتاب_الطالب__الفصل_الأول",
-      "description": "كتاب الطالب · الصف الحادي عشر · المسار الأكاديمي · الفصل الأول · إصدار 2026",
+      "url": "https://minhaji.net/download/103601",
+      "description": "كتاب الطالب · المسار الأكاديمي · النسخة المحدثة 2026 · الفصل الأول",
       "version": "2026",
       "source": "minhaji",
-      "semester": "الفصل الأول"
+      "semester": "الفصل الأول",
+      "viewMode": "pdf"
     },
     {
       "id": "grade11-english-s1-2026",
       "subject": "اللغة الإنجليزية",
       "title": "كتاب الطالب – اللغة الإنجليزية – الفصل الأول 2026",
       "url": "https://minhaji.net/lesson/33041/كتاب_الطالب__الفصل_الأول",
-      "description": "كتاب الطالب · الصف الحادي عشر · الفصل الأول · إصدار 2026",
+      "description": "صفحة الكتاب لدى منهاجي · تتضمن مرفق نسخة 2026 · الفصل الأول",
       "version": "2026",
       "source": "minhaji",
-      "semester": "الفصل الأول"
+      "semester": "الفصل الأول",
+      "viewMode": "page"
     }
   ],
   "subjects": [
