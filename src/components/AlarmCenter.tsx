@@ -135,7 +135,6 @@ export default function AlarmCenter({ userId }: { userId: string }) {
         },
         allowWhileIdle: true,
       },
-      sound: 'default',
       ongoing: false,
       autoCancel: false,
       extra: { alarmId: alarm.id, subject: alarm.subject },
@@ -214,7 +213,6 @@ export default function AlarmCenter({ userId }: { userId: string }) {
           title: 'تذكير الدراسة | EduTrack',
           body: alarm.subject + ' · ' + alarm.title,
           schedule: { at: new Date(Date.now() + 5 * 60 * 1000), allowWhileIdle: true },
-          sound: 'default',
         }],
       });
     } else {
