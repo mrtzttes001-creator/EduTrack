@@ -94,6 +94,7 @@ export default function AlarmCenter({ userId }: { userId: string }) {
         }
         if ('vibrate' in navigator) navigator.vibrate([300, 150, 300, 150, 500]);
         setActiveAlarm(alarm);
+        setAlarms(current => [...current]);
       }, delay);
       timers.push(timer);
     });
