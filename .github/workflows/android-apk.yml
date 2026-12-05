@@ -171,6 +171,7 @@ jobs:
           import android.os.*;
           import android.graphics.BitmapFactory;
           import android.media.AudioAttributes;
+          import android.media.RingtoneManager;
           import android.net.Uri;
           import android.provider.Settings;
           public class AlarmReceiver extends BroadcastReceiver {
