@@ -179,7 +179,7 @@ export default function Library() {
     {loading && <p className="library-message">جارٍ تحميل فهرس الكتب…</p>}
     {message && <p className="library-message" role="status">{message}</p>}
     {opened && <div className="pdf-viewer-overlay" role="dialog" aria-modal="true" aria-label={opened.title}>
-      <div className="pdf-viewer-panel"><div className="pdf-viewer-head"><div><b>{opened.title}</b><small>{opened.source === 'minhaji' ? 'منهاجي · المسار الأكاديمي 2026–2027' : 'المصدر الرسمي للمناهج · 2026–2027' : 'عارض الكتب داخل EduTrack'}</small></div><button className="outline-btn" onClick={() => { if (opened.url.startsWith('blob:')) URL.revokeObjectURL(opened.url); setOpened(null); }}>إغلاق ✕</button></div>
+      <div className="pdf-viewer-panel"><div className="pdf-viewer-head"><div><b>{opened.title}</b><small>{opened.source === 'minhaji' ? 'منهاجي · كتاب الطالب' : opened.source === 'nccd' ? 'المركز الوطني لتطوير المناهج' : 'عارض الكتب داخل EduTrack'}</small></div><button className="outline-btn" onClick={() => { if (opened.url.startsWith('blob:')) URL.revokeObjectURL(opened.url); setOpened(null); }}>إغلاق ✕</button></div>
         <iframe title={opened.title} src={opened.url} referrerPolicy="strict-origin-when-cross-origin" allow="fullscreen" />
       </div>
     </div>}
