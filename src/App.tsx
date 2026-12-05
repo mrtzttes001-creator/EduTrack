@@ -8,6 +8,7 @@ import { signOut } from 'firebase/auth';
 import { db, auth } from './firebase';
 import DayInfoPanel from './components/DayInfoPanel';
 import UpdateCenter from './components/UpdateCenter';
+import Library from './components/Library';
 
 type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'updates';
 type Grade = { id: string; subject: string; title: string; date: string; mark: number; total: number; note: string; type: string };
@@ -332,7 +333,7 @@ export default function App({ user }: { user: User }) {
 
         {page === 'updates' && <section className="page-content"><UpdateCenter /></section>}
 
-        {page === 'library' && <section className="page-content"><div className="page-intro"><span className="section-kicker">STUDY MATERIALS</span><h1>الكتب المدرسية</h1><p>قائمة الكتب الموجودة في النموذج الأصلي. يلزم رفع ملفات PDF إلى المستودع حتى يعمل العرض داخل المنصة.</p></div><div className="book-grid">{books.map(book => <article className="content-card book-card" key={book.title}><div className="book-cover"><span>{book.icon}</span><i>GRADE 11</i></div><div className="book-info"><h3>{book.title}</h3><p>{book.teacher}</p><small>{book.file}</small><span className="file-status">يتطلب إرفاق ملف PDF</span></div></article>)}</div><div className="info-note">ملفات الكتب الأربعة غير موجودة ضمن الملفات التي تم التحقق منها في المستودع؛ لذلك لم أضع روابط قراءة وهمية.</div></section>}
+        {page === 'library' && <Library user={user} />}
       </main>
       {mobileMenu && <button className="mobile-scrim" aria-label="إغلاق القائمة" onClick={() => setMobileMenu(false)} />}
     </div>
