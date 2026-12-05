@@ -51,6 +51,8 @@ jobs:
         run: |
           mkdir -p /tmp/edutrack-pages/updates
           (cd dist && zip -qr "/tmp/edutrack-pages/updates/bundle-${BUILD_VERSION}.zip" .)
+          OTA_CHECKSUM="$(sha256sum "/tmp/edutrack-pages/updates/bundle-${BUILD_VERSION}.zip" | cut -d ' ' -f 1)"
+          echo "OTA_CHECKSUM=$OTA_CHECKSUM" >> "$GITHUB_ENV"
 
       # Also keep a GitHub Release copy as a manual recovery/backup download.
       - name: Publish OTA bundle release asset
@@ -84,8 +86,9 @@ jobs:
           OTA_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-${BUILD_VERSION}/bundle-${BUILD_VERSION}.zip"
           jq -n --arg version "$BUILD_VERSION" \
             --arg url "$OTA_URL" \
-            --arg comment "تحديث جديد لاختبار اكتشاف التحديثات المباشرة" \
-            '{version: $version, url: $url, comment: $comment, requiresNative: false}' \
+            --arg checksum "$OTA_CHECKSUM" \
+            --arg comment "إصلاح التحديثات المباشرة والتحقق من سلامة الحزمة" \
+            '{version: $version, url: $url, checksum: $checksum, comment: $comment, requiresNative: false}' \
             > /tmp/edutrack-pages/updates/latest.json
           rm -rf dist
           mv /tmp/edutrack-pages dist
