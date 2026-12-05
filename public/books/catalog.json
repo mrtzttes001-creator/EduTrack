@@ -1,122 +1,58 @@
 {
-  "version": 3,
+  "version": 4,
   "updatedAt": "2026-12-05",
   "grade": "الحادي عشر",
-  "track": "المسار الأكاديمي",
-  "curriculum": "الأردني المعتمد",
-  "edition": "2026–2027",
+  "studentTrack": "BTEC",
+  "referenceBooksTrack": "المسار الأكاديمي",
+  "curriculum": "الأردني",
+  "edition": "2026",
+  "semester": "الفصل الأول",
   "books": [
     {
-      "id": "academic-2026-1",
-      "subject": "التربية الإسلامية",
-      "title": "التربية الإسلامية – الصف الحادي عشر 2026–2027",
-      "url": "https://www.nccd.gov.jo/ar/pages/TextBooksGrade/118",
-      "description": "الكتاب الرسمي للصف الحادي عشر 2026–2027؛ اختر المادة والفصل من الفهرس",
-      "version": "2026–2027",
-      "source": "nccd"
-    },
-    {
-      "id": "academic-2026-2",
+      "id": "grade11-arabic-s1-2026",
       "subject": "اللغة العربية",
-      "title": "اللغة العربية – الصف الحادي عشر 2026–2027",
-      "url": "https://www.nccd.gov.jo/ar/pages/TextBooksGrade/118",
-      "description": "الكتاب الرسمي للصف الحادي عشر 2026–2027؛ اختر المادة والفصل من الفهرس",
-      "version": "2026–2027",
-      "source": "nccd"
+      "title": "كتاب الطالب – اللغة العربية – الفصل الأول 2026",
+      "url": "https://minhaji.net/lesson/32997/كتاب_الطالب__الفصل_الأول",
+      "description": "كتاب الطالب · الصف الحادي عشر · المسار الأكاديمي · الفصل الأول · إصدار 2026",
+      "version": "2026",
+      "source": "minhaji",
+      "semester": "الفصل الأول"
     },
     {
-      "id": "academic-2026-3",
-      "subject": "الرياضيات",
-      "title": "الرياضيات – الصف الحادي عشر 2026–2027",
-      "url": "https://www.nccd.gov.jo/ar/pages/TextBooksGrade/118",
-      "description": "الكتاب الرسمي للصف الحادي عشر 2026–2027؛ اختر المادة والفصل من الفهرس",
-      "version": "2026–2027",
-      "source": "nccd"
+      "id": "grade11-islamic-s1-2026",
+      "subject": "التربية الإسلامية",
+      "title": "كتاب الطالب – التربية الإسلامية – الفصل الأول 2026",
+      "url": "https://app.minhaji.net/lesson/32966/كتاب_الطالب__الفصل_الأول",
+      "description": "كتاب الطالب · الصف الحادي عشر · الفصل الأول · إصدار 2026",
+      "version": "2026",
+      "source": "minhaji",
+      "semester": "الفصل الأول"
     },
     {
-      "id": "academic-2026-4",
-      "subject": "الفيزياء",
-      "title": "الفيزياء – الصف الحادي عشر 2026–2027",
-      "url": "https://www.nccd.gov.jo/ar/pages/TextBooksGrade/118",
-      "description": "الكتاب الرسمي للصف الحادي عشر 2026–2027؛ اختر المادة والفصل من الفهرس",
-      "version": "2026–2027",
-      "source": "nccd"
-    },
-    {
-      "id": "academic-2026-5",
-      "subject": "الكيمياء",
-      "title": "الكيمياء – الصف الحادي عشر 2026–2027",
-      "url": "https://www.nccd.gov.jo/ar/pages/TextBooksGrade/118",
-      "description": "الكتاب الرسمي للصف الحادي عشر 2026–2027؛ اختر المادة والفصل من الفهرس",
-      "version": "2026–2027",
-      "source": "nccd"
-    },
-    {
-      "id": "academic-2026-6",
-      "subject": "العلوم الحياتية",
-      "title": "العلوم الحياتية – الصف الحادي عشر 2026–2027",
-      "url": "https://www.nccd.gov.jo/ar/pages/TextBooksGrade/118",
-      "description": "الكتاب الرسمي للصف الحادي عشر 2026–2027؛ اختر المادة والفصل من الفهرس",
-      "version": "2026–2027",
-      "source": "nccd"
-    },
-    {
-      "id": "academic-2026-7",
-      "subject": "علوم الأرض والبيئة",
-      "title": "علوم الأرض والبيئة – الصف الحادي عشر 2026–2027",
-      "url": "https://www.nccd.gov.jo/ar/pages/TextBooksGrade/118",
-      "description": "الكتاب الرسمي للصف الحادي عشر 2026–2027؛ اختر المادة والفصل من الفهرس",
-      "version": "2026–2027",
-      "source": "nccd"
-    },
-    {
-      "id": "academic-2026-8",
+      "id": "grade11-jordan-history-s1-2026",
       "subject": "تاريخ الأردن",
-      "title": "تاريخ الأردن – الصف الحادي عشر 2026–2027",
-      "url": "https://www.nccd.gov.jo/ar/pages/TextBooksGrade/118",
-      "description": "الكتاب الرسمي للصف الحادي عشر 2026–2027؛ اختر المادة والفصل من الفهرس",
-      "version": "2026–2027",
-      "source": "nccd"
+      "title": "كتاب الطالب – تاريخ الأردن – الفصل الأول 2026",
+      "url": "https://app.minhaji.net/lesson/33045/كتاب_الطالب__الفصل_الأول",
+      "description": "كتاب الطالب · الصف الحادي عشر · المسار الأكاديمي · الفصل الأول · إصدار 2026",
+      "version": "2026",
+      "source": "minhaji",
+      "semester": "الفصل الأول"
     },
     {
-      "id": "academic-2026-9",
+      "id": "grade11-english-s1-2026",
       "subject": "اللغة الإنجليزية",
-      "title": "اللغة الإنجليزية – الصف الحادي عشر 2026–2027",
-      "url": "https://www.nccd.gov.jo/ar/pages/TextBooksGrade/118",
-      "description": "الكتاب الرسمي للصف الحادي عشر 2026–2027؛ اختر المادة والفصل من الفهرس",
-      "version": "2026–2027",
-      "source": "nccd"
-    },
-    {
-      "id": "academic-2026-10",
-      "subject": "الثقافة المالية",
-      "title": "الثقافة المالية – الصف الحادي عشر 2026–2027",
-      "url": "https://www.nccd.gov.jo/ar/pages/TextBooksGrade/118",
-      "description": "الكتاب الرسمي للصف الحادي عشر 2026–2027؛ اختر المادة والفصل من الفهرس",
-      "version": "2026–2027",
-      "source": "nccd"
-    },
-    {
-      "id": "academic-2026-11",
-      "subject": "المهارات الرقمية",
-      "title": "المهارات الرقمية – الصف الحادي عشر 2026–2027",
-      "url": "https://www.nccd.gov.jo/ar/pages/TextBooksGrade/118",
-      "description": "الكتاب الرسمي للصف الحادي عشر 2026–2027؛ اختر المادة والفصل من الفهرس",
-      "version": "2026–2027",
-      "source": "nccd"
+      "title": "كتاب الطالب – اللغة الإنجليزية – الفصل الأول 2026",
+      "url": "https://minhaji.net/lesson/33041/كتاب_الطالب__الفصل_الأول",
+      "description": "كتاب الطالب · الصف الحادي عشر · الفصل الأول · إصدار 2026",
+      "version": "2026",
+      "source": "minhaji",
+      "semester": "الفصل الأول"
     }
   ],
   "subjects": [
-    "التربية الإسلامية",
     "اللغة العربية",
-    "الرياضيات",
-    "الفيزياء",
-    "الكيمياء",
-    "العلوم الحياتية",
-    "علوم الأرض والبيئة",
+    "التربية الإسلامية",
     "تاريخ الأردن",
-    "اللغة الإنجليزية",
-    "الثقافة المالية",
-    "المهارات الرقمية"
+    "اللغة الإنجليزية"
   ]
 }
