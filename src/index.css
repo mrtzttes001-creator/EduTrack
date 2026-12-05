@@ -154,3 +154,14 @@ button{cursor:pointer}
 }
 
 .pdf-viewer-panel:has(.pdfjs-reader){width:100%;height:100%;max-height:100%;border-radius:0}
+
+
+/* Isolate the PDF rendering surface from the app's global Arabic RTL layout.
+   The toolbar remains RTL; the PDF canvas and its scroll surface use neutral LTR
+   coordinates so each page is rendered exactly as encoded in the source PDF. */
+.pdf-viewer-panel .pdfjs-reader{direction:ltr;unicode-bidi:normal}
+.pdf-viewer-panel .pdfjs-toolbar{direction:rtl;unicode-bidi:isolate}
+.pdf-viewer-panel .pdfjs-page{direction:ltr;unicode-bidi:normal}
+.pdf-viewer-panel .pdfjs-page canvas{direction:ltr;unicode-bidi:normal;transform:none}
+.pdf-viewer-panel .pdfjs-page-jump{direction:rtl;unicode-bidi:isolate}
+.pdf-viewer-panel .pdfjs-page-jump input{direction:ltr;unicode-bidi:isolate}

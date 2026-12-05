@@ -232,7 +232,7 @@ function PdfReader({
         const rotation = Number(pdfPage.rotate) || 0;
         const naturalViewport = pdfPage.getViewport({ scale: 1, rotation });
         const availableWidth = Math.max(180, (containerWidth || pageContainerRef.current.clientWidth || 720) - 28);
-        const scale = Math.min(availableWidth / naturalViewport.width, 1.6);
+        const scale = availableWidth / naturalViewport.width;
         const viewport = pdfPage.getViewport({ scale, rotation });
         const canvas = canvasRef.current;
         const context = canvas.getContext('2d', { alpha: false });
