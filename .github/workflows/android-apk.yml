@@ -93,29 +93,101 @@ jobs:
           import android.app.AlarmManager;
           import android.os.Build;
           import android.media.RingtoneManager;
+          import android.media.Ringtone;
+          import android.media.AudioAttributes;
           import android.database.Cursor;
           import java.util.*;
           @CapacitorPlugin(name = "StudyAlarmNative")
           public class StudyAlarmPlugin extends Plugin {
+            private Ringtone activePreview;
+
             @PluginMethod public void listRingtones(PluginCall call) {
-              JSArray result = new JSArray();
-              RingtoneManager manager = new RingtoneManager(getContext());
-              manager.setType(RingtoneManager.TYPE_ALARM);
-              Cursor cursor = manager.getCursor();
-              try {
-                while (cursor != null && cursor.moveToNext()) {
-                  Uri uri = manager.getRingtoneUri(cursor.getPosition());
-                  if (uri == null) continue;
-                  JSObject item = new JSObject();
-                  item.put("title", cursor.getString(RingtoneManager.TITLE_COLUMN_INDEX));
-                  item.put("uri", uri.toString());
-                  result.put(item);
+              LinkedHashMap<String,String> available = new LinkedHashMap<>();
+              int[] types = new int[] {
+                RingtoneManager.TYPE_ALL,
+                RingtoneManager.TYPE_ALARM,
+                RingtoneManager.TYPE_RINGTONE,
+                RingtoneManager.TYPE_NOTIFICATION
+              };
+              for (int type : types) {
+                RingtoneManager manager = new RingtoneManager(getContext());
+                manager.setType(type);
+                Cursor cursor = null;
+                try {
+                  cursor = manager.getCursor();
+                  while (cursor != null && cursor.moveToNext()) {
+                    Uri uri = manager.getRingtoneUri(cursor.getPosition());
+                    if (uri == null) continue;
+                    String title = cursor.getString(RingtoneManager.TITLE_COLUMN_INDEX);
+                    if (title == null || title.trim().isEmpty()) title = "نغمة من الهاتف";
+                    if (!available.containsKey(uri.toString())) available.put(uri.toString(), title);
+                  }
+                } catch (Exception ignored) {
+                  // Some Android vendors restrict one ringtone category; continue with the others.
+                } finally {
+                  if (cursor != null) cursor.close();
                 }
-              } finally { if (cursor != null) cursor.close(); }
+              }
+
+              Uri alarmDefault = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+              Uri callDefault = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+              Uri notificationDefault = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+              if (alarmDefault != null) available.putIfAbsent(alarmDefault.toString(), "نغمة المنبّه الافتراضية");
+              if (callDefault != null) available.putIfAbsent(callDefault.toString(), "نغمة المكالمات الافتراضية");
+              if (notificationDefault != null) available.putIfAbsent(notificationDefault.toString(), "نغمة الإشعارات الافتراضية");
+
+              JSArray result = new JSArray();
+              for (Map.Entry<String,String> entry : available.entrySet()) {
+                JSObject item = new JSObject();
+                item.put("title", entry.getValue());
+                item.put("uri", entry.getKey());
+                result.put(item);
+              }
               JSObject response = new JSObject();
               response.put("ringtones", result);
               call.resolve(response);
             }
+
+            private void stopPreviewInternal() {
+              try {
+                if (activePreview != null && activePreview.isPlaying()) activePreview.stop();
+              } catch (Exception ignored) {}
+              activePreview = null;
+            }
+
+            @PluginMethod public void previewRingtone(PluginCall call) {
+              try {
+                stopPreviewInternal();
+                String selected = call.getString("uri");
+                if (selected == null || selected.isEmpty()) selected = "default";
+                Uri uri = AlarmReceiver.resolveSound(getContext(), selected);
+                if (uri == null) {
+                  call.reject("No system ringtone is available");
+                  return;
+                }
+                Ringtone preview = RingtoneManager.getRingtone(getContext(), uri);
+                if (preview == null) {
+                  call.reject("Could not load the selected ringtone");
+                  return;
+                }
+                preview.setAudioAttributes(new AudioAttributes.Builder()
+                  .setUsage(AudioAttributes.USAGE_ALARM)
+                  .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                  .build());
+                activePreview = preview;
+                preview.play();
+                call.resolve();
+              } catch (Exception e) {
+                stopPreviewInternal();
+                call.reject("Could not preview selected ringtone", e);
+              }
+            }
+
+            @PluginMethod public void stopRingtonePreview(PluginCall call) {
+              stopPreviewInternal();
+              call.resolve();
+            }
+
             @PluginMethod public void schedule(PluginCall call) {
               JSArray alarms = call.getArray("alarms");
               if (alarms == null) { call.reject("alarms is required"); return; }
@@ -177,7 +249,12 @@ jobs:
           public class AlarmReceiver extends BroadcastReceiver {
             static String channelFor(String soundUri) { return "edutrack_alarm_" + Integer.toHexString((soundUri==null?"default":soundUri).hashCode()); }
             static Uri resolveSound(Context c,String soundUri) {
-              if(soundUri==null || soundUri.isEmpty() || "default".equals(soundUri)) return RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+              if(soundUri==null || soundUri.isEmpty() || "default".equals(soundUri)) {
+                Uri selected=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+                if(selected==null) selected=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+                if(selected==null) selected=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+                return selected;
+              }
               return Uri.parse(soundUri);
             }
             static PendingIntent pending(Context c,int id,String title,String body,String soundUri) {
@@ -263,7 +340,7 @@ jobs:
               setContentView(root);
             }
             private void startSound(){
-              try{android.net.Uri uri=AlarmReceiver.resolveSound(this,soundUri);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);ringtone=RingtoneManager.getRingtone(this,uri);if(ringtone!=null){if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);ringtone.play();}}catch(Exception ignored){}
+              try{android.net.Uri uri=AlarmReceiver.resolveSound(this,soundUri);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);ringtone=RingtoneManager.getRingtone(this,uri);if(ringtone!=null){ringtone.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);ringtone.play();}}catch(Exception ignored){}
             }
             private void stopSound(){try{if(ringtone!=null&&ringtone.isPlaying())ringtone.stop();}catch(Exception ignored){}}
             @Override protected void onDestroy(){stopSound();super.onDestroy();}
