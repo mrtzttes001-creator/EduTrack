@@ -88,7 +88,7 @@ jobs:
           # GitHub Pages remains the manifest host, while the ZIP is served by
           # the release asset endpoint that this workflow verifies above.
           OTA_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-${BUILD_VERSION}/bundle-${BUILD_VERSION}.zip"
-          ARCHIVE="/tmp/edutrack-pages/updates/bundle-\${BUILD_VERSION}.zip"
+          ARCHIVE="/tmp/edutrack-pages/updates/bundle-${BUILD_VERSION}.zip"
           UPDATE_SIZE="$(stat -c%s "$ARCHIVE")"
           export UPDATE_SIZE OTA_URL OTA_CHECKSUM BUILD_VERSION
           python3 - <<'PY'
