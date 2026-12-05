@@ -14,6 +14,8 @@ on:
       - 'src/LiveUpdateNotice.tsx'
       - 'src/live-updates.css'
       - 'src/main.tsx'
+      - 'src/components/AlarmCenter.tsx'
+      - 'src/components/alarm.css'
       - 'android/**'
       - '.github/workflows/android-apk.yml'
       - '.github/workflows/android-release.yml'
