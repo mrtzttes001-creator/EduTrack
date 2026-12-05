@@ -50,12 +50,7 @@ const teachers = [
   { name: 'الأستاذ عامر', subject: 'تمويل الأعمال', initials: 'عا' },
 ];
 
-const books = [
-  { title: 'التربية الإسلامية', teacher: 'الأستاذ وليد', file: 'islamic11.pdf', icon: 'إس' },
-  { title: 'اللغة العربية', teacher: 'الأستاذ محمد الشطي', file: 'arabic11.pdf', icon: 'ع' },
-  { title: 'اللغة الإنجليزية', teacher: 'الأستاذ موسى', file: 'english11.pdf', icon: 'EN' },
-  { title: 'تاريخ الأردن', teacher: 'غير محدد', file: 'history11.pdf', icon: 'ت' },
-];
+
 
 function readGrades(): Grade[] {
   try { return JSON.parse(localStorage.getItem('edu_grades') || '[]') as Grade[]; } catch { return []; }
