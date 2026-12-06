@@ -1,17 +1,25 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import {
-  createUserWithEmailAndPassword,
   onAuthStateChanged,
   reload,
   sendEmailVerification,
   sendPasswordResetEmail,
-  signInWithEmailAndPassword,
   signOut,
   updateProfile,
 } from 'firebase/auth';
 import type { User } from 'firebase/auth';
-import { auth } from './firebase';
+import {
+  activateSavedAccount,
+  auth,
+  createAccountSession,
+  getSavedAccounts,
+  onActiveAuthChanged,
+  rememberActiveAccount,
+  signInAccount,
+  waitForAuthReady,
+} from './firebase';
+import type { SavedAccount } from './firebase';
 
 type Props = { children: (user: User) => ReactNode };
 
@@ -41,11 +49,31 @@ export default function AuthGate({ children }: Props) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>(() => getSavedAccounts());
 
-  useEffect(() => onAuthStateChanged(auth, current => {
-    setUser(current);
-    setChecking(false);
-  }), []);
+  useEffect(() => {
+    let alive = true;
+    let unsubscribeAuth: (() => void) | undefined;
+    const attachAuthListener = async () => {
+      setChecking(true);
+      await waitForAuthReady();
+      if (!alive) return;
+      unsubscribeAuth?.();
+      unsubscribeAuth = onAuthStateChanged(auth, current => {
+        setUser(current);
+        setChecking(false);
+        if (current) rememberActiveAccount(current);
+        setSavedAccounts(getSavedAccounts());
+      });
+    };
+    void attachAuthListener();
+    const unsubscribeActive = onActiveAuthChanged(() => { void attachAuthListener(); });
+    return () => {
+      alive = false;
+      unsubscribeActive();
+      unsubscribeAuth?.();
+    };
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,20 +90,42 @@ export default function AuthGate({ children }: Props) {
     setBusy(true);
     try {
       if (mode === 'signup') {
-        const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
-        await updateProfile(credential.user, { displayName: studentName.trim() });
+        const createdUser = await createAccountSession(email.trim(), password);
+        await updateProfile(createdUser, { displayName: studentName.trim() });
         // Firestore profile creation is deferred until the email is verified.
         // Keep the requested username on this device, keyed by the Firebase UID.
-        localStorage.setItem(`edutrack:pending-username:${credential.user.uid}`, cleanUsername);
-        localStorage.setItem(`edutrack:pending-name:${credential.user.uid}`, studentName.trim());
-        await sendEmailVerification(credential.user);
+        localStorage.setItem(`edutrack:pending-username:${createdUser.uid}`, cleanUsername);
+        localStorage.setItem(`edutrack:pending-name:${createdUser.uid}`, studentName.trim());
+        rememberActiveAccount(createdUser);
+        setSavedAccounts(getSavedAccounts());
+        await sendEmailVerification(createdUser);
         setNotice('أنشأنا حسابك وأرسلنا رابط إثبات الملكية إلى بريدك الإلكتروني. افتح الرسالة ثم اضغط رابط التحقق.');
       } else {
-        await signInWithEmailAndPassword(auth, email.trim(), password);
+        await signInAccount(email.trim(), password);
+        setSavedAccounts(getSavedAccounts());
       }
     } catch (error) {
       const code = (error as { code?: string }).code || '';
       setNotice(friendlyError(code));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function chooseSavedAccount(account: SavedAccount) {
+    setBusy(true);
+    setNotice('');
+    try {
+      const selected = await activateSavedAccount(account);
+      if (selected) {
+        setUser(selected);
+        setSavedAccounts(getSavedAccounts());
+      } else {
+        setEmail(account.email);
+        setNotice('هذا الحساب محفوظ، لكن جلسته غير نشطة. أدخل كلمة المرور مرة واحدة لإعادة ربطه على هذا الجهاز.');
+      }
+    } catch {
+      setNotice('تعذر فتح الحساب المحفوظ. جرّب تسجيل الدخول بالبريد وكلمة المرور.');
     } finally {
       setBusy(false);
     }
@@ -201,6 +251,21 @@ export default function AuthGate({ children }: Props) {
           <button className="primary-btn auth-submit" type="submit" disabled={busy}>{busy ? 'يرجى الانتظار…' : mode === 'login' ? 'تسجيل الدخول' : 'إنشاء الحساب'} <span>←</span></button>
         </form>
         {mode === 'login' && <button className="auth-text-btn" type="button" onClick={resetPassword} disabled={busy}>نسيت كلمة المرور؟</button>}
+        {mode === 'login' && savedAccounts.length > 0 && (
+          <section className="saved-accounts" aria-label="الحسابات المحفوظة">
+            <div className="saved-accounts-heading"><b>حسابات محفوظة على هذا الجهاز</b><small>اختر حسابك للمتابعة دون إعادة إدخال كلمة المرور إذا كانت جلسته نشطة.</small></div>
+            <div className="saved-accounts-list">
+              {savedAccounts.map(account => (
+                <button className="saved-account-item" type="button" key={account.appName} onClick={() => void chooseSavedAccount(account)} disabled={busy}>
+                  <span className="saved-account-avatar">{(account.displayName || account.email || 'ح').slice(0, 1).toUpperCase()}</span>
+                  <span className="saved-account-copy"><b>{account.displayName || 'حساب EduTrack'}</b><small>{account.email}</small></span>
+                  <span className="saved-account-arrow">←</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         <div className="auth-switch">
           {mode === 'login' ? 'ليس لديك حساب؟' : 'لديك حساب بالفعل؟'}
           <button type="button" onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setNotice(''); }}> {mode === 'login' ? 'إنشاء حساب جديد' : 'تسجيل الدخول'}</button>
