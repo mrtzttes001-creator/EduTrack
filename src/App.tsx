@@ -157,6 +157,27 @@ export default function App({ user }: { user: User }) {
   }, []);
 
   useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    let active = true;
+    let appStateListener: { remove: () => Promise<void> } | undefined;
+
+    void CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      if (!isActive) syncUpdateBackgroundPreferences();
+    }).then(listener => {
+      if (active) appStateListener = listener;
+      else void listener.remove();
+    }).catch(error => {
+      console.warn('[EduTrack] Could not attach background preference sync listener:', error);
+    });
+
+    return () => {
+      active = false;
+      if (appStateListener) void appStateListener.remove();
+    };
+  }, []);
+
+  useEffect(() => {
     if (isAdmin) return;
     const openAlarms = () => { setPage('alarm'); setMobileMenu(false); };
     window.addEventListener('edutrack:open-alarms', openAlarms);
@@ -171,10 +192,6 @@ export default function App({ user }: { user: User }) {
     void StatusBar.setBackgroundColor({ color: '#09151d' });
 
     const homePage: Page = isAdmin ? 'admin' : 'dashboard';
-    const appStateListener = CapacitorApp.addListener('appStateChange', ({ isActive }) => {
-      if (!isActive) syncUpdateBackgroundPreferences();
-    });
-
     const backButtonListener = CapacitorApp.addListener('backButton', () => {
       if (mobileMenu) {
         setMobileMenu(false);
@@ -187,7 +204,6 @@ export default function App({ user }: { user: User }) {
 
     return () => {
       void backButtonListener.then(listener => listener.remove());
-      void appStateListener.then(listener => listener.remove());
     };
   }, [mobileMenu, page, isAdmin]);
 
