@@ -195,6 +195,21 @@ export default function App({ user }: { user: User }) {
       if (snapshot.exists()) {
         const profile = snapshot.data();
         setStudentName(typeof profile.name === 'string' ? profile.name : fallbackName);
+        if (!profile.username || !profile.publicId) {
+          const legacyUsername = `student_${user.uid.slice(0, 10).toLowerCase()}`;
+          const migration = writeBatch(db);
+          migration.set(doc(db, 'usernames', legacyUsername), {
+            uid: user.uid, username: legacyUsername, createdAt: serverTimestamp(),
+          });
+          migration.update(profileRef, {
+            username: legacyUsername,
+            publicId: `ET-${user.uid}`,
+          });
+          void migration.commit().catch(error => {
+            console.error('EduTrack student identity migration failed:', error);
+            setSyncStatus('تعذّر تحديث هوية الحساب · يرجى التواصل مع المدير');
+          });
+        }
         return;
       }
       const legacyUsername = `student_${user.uid.slice(0, 10).toLowerCase()}`;
