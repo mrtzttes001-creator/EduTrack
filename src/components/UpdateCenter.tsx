@@ -109,6 +109,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
   const offlineRef = useRef(typeof navigator !== 'undefined' ? !navigator.onLine : false);
   const [lastChecked, setLastChecked] = useState<string | null>(null);
   const checkingRef = useRef(false);
+  const resumePendingRef = useRef(false);
 
   const native = Capacitor.isNativePlatform();
 
@@ -186,8 +187,8 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') void checkForUpdates(true);
     };
-    const refreshWhenOnline = () => { offlineRef.current = false; void checkForUpdates(true); };
-    const markOffline = () => { offlineRef.current = true; setState(current => current === 'downloading' ? 'paused' : current); setMessage('انقطع الاتصال. توقف شريط التقدم عند آخر نسبة مؤكدة وسيُستأنف عند عودة الاتصال.'); };
+    const refreshWhenOnline = () => { offlineRef.current = false; void checkForUpdates(true); if (downloadVersion) { if (downloadLockRef.current) resumePendingRef.current = true; else if (state === 'paused' || state === 'error') void installUpdate(true); } };
+    const markOffline = () => { offlineRef.current = true; setState(current => current === 'downloading' ? 'paused' : current); setMessage('انقطع الاتصال. تم تثبيت شريط التقدم عند آخر نسبة أبلغ عنها محرك التنزيل؛ ستبدأ محاولة الاستكمال تلقائياً عند عودة الاتصال.'); };
     document.addEventListener('visibilitychange', refreshWhenVisible);
     window.addEventListener('online', refreshWhenOnline);
     window.addEventListener('offline', markOffline);
@@ -199,7 +200,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
       window.removeEventListener('offline', markOffline);
       window.removeEventListener('focus', refreshWhenOnline);
     };
-  }, [checkForUpdates]);
+  }, [checkForUpdates, downloadVersion, state]);
 
   const installUpdate = async (resume = false) => {
     if (!update || update.requiresNative || downloadLockRef.current) return;
@@ -221,6 +222,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
           setPercent(current => {
             const next = Math.max(current, incoming);
             localStorage.setItem('edutrack:update-progress:' + update.version, String(next));
+            localStorage.setItem('edutrack:update-progress-time:' + update.version, String(Date.now()));
             return next;
           });
           if (navigator.onLine && !offlineRef.current) {
@@ -261,12 +263,16 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
     } finally {
       if (listener) await listener.remove();
       downloadLockRef.current = false;
+      if (resumePendingRef.current && navigator.onLine && !offlineRef.current) {
+        resumePendingRef.current = false;
+        void installUpdate(true);
+      }
     }
   };
 
   useEffect(() => {
     if (!update || !native) return;
-    const resumeIfPaused = () => { offlineRef.current = false; if ((state === 'paused' || state === 'error') && downloadVersion === update.version) void installUpdate(true); };
+    const resumeIfPaused = () => { offlineRef.current = false; if (downloadVersion === update.version) { if (downloadLockRef.current) resumePendingRef.current = true; else if (state === 'paused' || state === 'error') void installUpdate(true); } };
     window.addEventListener('online', resumeIfPaused);
     return () => window.removeEventListener('online', resumeIfPaused);
   }, [update, native, state, downloadVersion]);

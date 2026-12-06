@@ -382,22 +382,6 @@ export default function App({ user }: { user: User }) {
           <span>{isAdmin ? 'مساحة إدارة المنصة' : 'مساحة التعلّم'}</span>
           <span className="sidebar-role-pill">{isAdmin ? 'ADMIN' : 'STUDENT'}</span>
         </div>
-        <nav className="side-nav" aria-label="التنقل الرئيسي">
-          {visibleNav.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
-            <span className="nav-item-icon"><Icon name={
-              item.id === 'dashboard' ? 'home'
-                : item.id === 'timetable' || item.id === 'admin-exams' || item.id === 'final-exams' ? 'calendar'
-                : item.id === 'btec' || item.id === 'admin-units' ? 'award'
-                : item.id === 'grades' || item.id === 'performance' ? 'chart'
-                : item.id === 'teachers' || item.id === 'admin' ? 'users'
-                : item.id === 'updates' ? 'refresh'
-                : item.id === 'alarm' ? 'alarm'
-                : item.id === 'library' ? 'bookOpen' : 'book'
-            } /></span>
-            <span className="nav-item-label">{item.label}</span>
-            <span className="nav-item-index">{item.short}</span>
-          </button>)}
-        </nav>
         <div className="sidebar-account-actions">
           <button className={`sidebar-action-button ${page === 'settings' ? 'active' : ''}`} type="button" onClick={() => go('settings')}>
             <span className="sidebar-action-icon">⚙</span><span>الإعدادات</span><span className="sidebar-action-arrow">←</span>
@@ -417,6 +401,22 @@ export default function App({ user }: { user: User }) {
             </div>}
           </div>
         </div>
+        <nav className="side-nav" aria-label="التنقل الرئيسي">
+          {visibleNav.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
+            <span className="nav-item-icon"><Icon name={
+              item.id === 'dashboard' ? 'home'
+                : item.id === 'timetable' || item.id === 'admin-exams' || item.id === 'final-exams' ? 'calendar'
+                : item.id === 'btec' || item.id === 'admin-units' ? 'award'
+                : item.id === 'grades' || item.id === 'performance' ? 'chart'
+                : item.id === 'teachers' || item.id === 'admin' ? 'users'
+                : item.id === 'updates' ? 'refresh'
+                : item.id === 'alarm' ? 'alarm'
+                : item.id === 'library' ? 'bookOpen' : 'book'
+            } /></span>
+            <span className="nav-item-label">{item.label}</span>
+            <span className="nav-item-index">{item.short}</span>
+          </button>)}
+        </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-cloud-visual" aria-hidden="true">
             <span className="sidebar-cloud-shape cloud-main" />
