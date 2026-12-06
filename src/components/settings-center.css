@@ -1,2 +1,38 @@
 .settings-page{max-width:1120px}.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.settings-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:right;gap:8px;min-height:145px;padding:22px;background:linear-gradient(145deg,#142b34,#10212b);border:1px solid #29424a;border-radius:17px;color:#e8f0ed;transition:transform .2s,border-color .2s}.settings-tile:hover{transform:translateY(-3px);border-color:#6b9e8c}.settings-tile>span{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#24463f;color:#e2bd6a;font-size:20px}.settings-tile b{font-size:15px}.settings-tile small{color:#91a7a9;font-size:11px}.settings-tile i{position:absolute;left:20px;bottom:20px;color:#d9b45f;font-style:normal}.settings-detail{max-width:850px;margin-top:12px;padding:clamp(18px,4vw,32px)}.settings-back{border:0;background:transparent;color:#d7b35f;padding:0 0 22px;font-size:12px}.settings-detail h2{font-size:25px;margin:8px 0}.settings-lead{color:#9aafb0;line-height:2;font-size:13px;margin:8px 0 22px}.settings-field{display:block;color:#c6d5d1;font-size:12px;margin:17px 0}.settings-field input{display:block;width:100%;margin-top:8px;padding:13px 14px;border:1px solid #34505a;border-radius:10px;background:#0b1a23;color:#edf4ef;outline:none}.settings-field input:focus{border-color:#83b59e;box-shadow:0 0 0 3px #83b59e20}.age-display{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0;padding:17px;border:1px solid #3b5b52;border-radius:13px;background:#142e2c}.age-display span{color:#a8c2b9;font-size:12px}.age-display strong{font-size:22px;color:#e4bd6c}.age-display small{width:100%;color:#819b97;font-size:10px}.settings-save{min-width:150px}.settings-info-list{display:grid;gap:10px}.settings-info-list article{padding:15px 17px;border:1px solid #2a4149;border-radius:12px;background:#0d2029}.settings-info-list b{font-size:13px;color:#e2bd6a}.settings-info-list p{margin:6px 0 0;color:#a2b4b3;font-size:12px;line-height:1.9}.settings-terms{padding-right:22px;color:#c2d0cb;font-size:12px;line-height:2.1}.settings-terms li{padding:4px 0 4px 8px}.settings-disclaimer{margin-top:20px;padding:13px 15px;border-radius:10px;background:#29291f;border:1px solid #544a30;color:#d2c394;font-size:11px;line-height:1.9}.settings-notice{margin-top:17px;color:#e4c77d;font-size:12px}.settings-version{display:block;margin-top:20px;color:#6e8988;font-size:10px}@media(max-width:640px){.settings-grid{grid-template-columns:1fr}.settings-tile{min-height:125px}.settings-detail{padding:18px}.settings-detail h2{font-size:22px}}
 .settings-trigger{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid #38544f;border-radius:10px;background:#142b2d;color:#e2bd6a;font-size:11px;white-space:nowrap}.settings-trigger:hover{background:#1c3a38;border-color:#67927e}@media(max-width:640px){.settings-trigger{padding:7px 9px}.settings-trigger span{display:none}.topbar-right{gap:6px}.sync-label{display:none}}
+
+/* Background update notification preferences */
+.update-preference-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+  margin:12px 0;
+  padding:15px 16px;
+  border:1px solid rgba(126,171,197,.19);
+  border-radius:13px;
+  background:rgba(18,39,62,.55);
+  color:#eaf4ff;
+  cursor:pointer;
+}
+.update-preference-row span{display:grid;gap:5px}
+.update-preference-row b{font-size:13px;color:#eef6ff}
+.update-preference-row small{font-size:10px;color:#9eb6cc;line-height:1.7}
+.update-preference-row input{
+  width:22px;height:22px;flex:0 0 22px;
+  accent-color:#56d7bd;cursor:pointer;
+}
+.settings-field select{
+  display:block;width:100%;margin-top:8px;padding:13px 14px;
+  border:1px solid #34505a;border-radius:10px;
+  background:#0b1a23;color:#edf4ef;outline:none;
+}
+.settings-field select:focus{border-color:#83b59e;box-shadow:0 0 0 3px #83b59e20}
+.update-notification-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.update-notification-actions button{min-height:44px}
+@media(max-width:640px){
+  .update-preference-row{padding:13px;gap:10px}
+  .update-preference-row small{max-width:250px}
+  .update-notification-actions{display:grid}
+  .update-notification-actions button{width:100%}
+}
