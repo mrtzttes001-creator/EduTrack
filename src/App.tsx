@@ -334,23 +334,60 @@ export default function App({ user }: { user: User }) {
     { id: 'admin' as Page, label: 'الطلاب والعلامات', short: '01' },
     { id: 'admin-units' as Page, label: 'إدارة وحدات الأعمال', short: '02' },
     { id: 'admin-exams' as Page, label: 'الامتحانات النهائية', short: '03' },
+    { id: 'updates' as Page, label: 'التحديثات وفحص الإصدار', short: '04' },
   ] : nav;
   const title = (isAdmin ? visibleNav.find(item => item.id === page)?.label : nav.find(item => item.id === page)?.label) || 'الرئيسية';
   return (
     <div className="app-shell" dir="rtl">
       <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
+        <div className="sidebar-ambient" aria-hidden="true">
+          <span className="sidebar-ambient-orb orb-one" />
+          <span className="sidebar-ambient-orb orb-two" />
+          <span className="sidebar-ambient-cloud cloud-one" />
+          <span className="sidebar-ambient-cloud cloud-two" />
+        </div>
         <div className="brand">
           <div className="brand-mark"><svg viewBox="0 0 48 48" role="img" aria-label="EduTrack"><path d="M8 12.5c6.2-3.1 12-2.5 16 1.4v24c-4-3.9-9.8-4.5-16-1.4zM40 12.5c-6.2-3.1-12-2.5-16 1.4v24c4-3.9 9.8-4.5 16-1.4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11.5 19.5c3.5-1.1 6.7-.7 9.5 1.2M36.5 19.5c-3.5-1.1-6.7-.7-9.5 1.2M18 10.5 24 5l6 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
           <div><strong>EduTrack</strong><small>منصة التعليم المتكاملة</small></div>
         </div>
-        <div className="side-caption">{isAdmin ? 'إدارة الحسابات' : 'مساحة الطالب'}</div>
+        <div className="side-caption">
+          <span>{isAdmin ? 'مساحة إدارة المنصة' : 'مساحة التعلّم'}</span>
+          <span className="sidebar-role-pill">{isAdmin ? 'ADMIN' : 'STUDENT'}</span>
+        </div>
         <nav className="side-nav" aria-label="التنقل الرئيسي">
-          {visibleNav.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)}>
-            <Icon name={item.id === 'dashboard' ? 'home' : item.id === 'timetable' ? 'calendar' : item.id === 'btec' ? 'award' : item.id === 'grades' ? 'chart' : item.id === 'performance' ? 'chart' : item.id === 'teachers' ? 'users' : item.id === 'updates' ? 'refresh' : item.id === 'alarm' ? 'alarm' : 'book'} />
-            <span>{item.label}</span><small>{item.short}</small>
+          {visibleNav.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
+            <span className="nav-item-icon"><Icon name={
+              item.id === 'dashboard' ? 'home'
+                : item.id === 'timetable' || item.id === 'admin-exams' || item.id === 'final-exams' ? 'calendar'
+                : item.id === 'btec' || item.id === 'admin-units' ? 'award'
+                : item.id === 'grades' || item.id === 'performance' ? 'chart'
+                : item.id === 'teachers' || item.id === 'admin' ? 'users'
+                : item.id === 'updates' ? 'refresh'
+                : item.id === 'alarm' ? 'alarm'
+                : item.id === 'library' ? 'bookOpen' : 'book'
+            } /></span>
+            <span className="nav-item-label">{item.label}</span>
+            <span className="nav-item-index">{item.short}</span>
           </button>)}
         </nav>
-        <div className="sidebar-bottom"><div className="mini-orbit">✦</div><b>خطوة كل يوم</b><p>نظّم دراستك، تابع تقدمك، وراجع أهدافك باستمرار.</p></div>
+        <div className="sidebar-bottom">
+          <div className="sidebar-cloud-visual" aria-hidden="true">
+            <span className="sidebar-cloud-shape cloud-main" />
+            <span className="sidebar-cloud-shape cloud-small" />
+            <span className="sidebar-cloud-dot dot-one" />
+            <span className="sidebar-cloud-dot dot-two" />
+            <svg viewBox="0 0 88 52" focusable="false">
+              <path d="M22 39h43a13 13 0 0 0 0-26 18 18 0 0 0-34-2 14 14 0 0 0-9 28Z" />
+              <path d="m33 28 8 7 15-16" />
+            </svg>
+          </div>
+          <div className="sidebar-cloud-copy">
+            <span className="cloud-kicker">EDUTRACK · CLOUD</span>
+            <b>مساحتك التعليمية</b>
+            <p>كل أدواتك الدراسية والإدارية في تجربة واحدة مترابطة.</p>
+          </div>
+          <div className="sidebar-cloud-footer"><span /><small>منصة متصلة بالخدمات السحابية</small></div>
+        </div>
         <div className="side-foot">EDUTRACK · BTEC</div>
       </aside>
 
@@ -474,7 +511,7 @@ export default function App({ user }: { user: User }) {
 
         <AlarmCenter userId={user.uid} subjects={alarmSubjects} visible={page === 'alarm'} />
 
-        {page === 'updates' && <section className="page-content"><UpdateCenter /></section>}
+        {page === 'updates' && <section className="page-content"><UpdateCenter isAdmin={isAdmin} /></section>}
 
         {page === 'library' && <Library />}
       </main>
