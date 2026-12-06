@@ -875,3 +875,32 @@ body{
   }
   .sidebar .side-foot{padding-top:6px!important}
 }
+
+
+/* Mobile performance tuning: preserve the visual language with lighter compositing. */
+@media(max-width:760px){
+  .topbar,.sidebar,.stat-card,.content-card,.day-card,.settings-tile,.settings-detail{
+    -webkit-backdrop-filter:blur(9px)!important;
+    backdrop-filter:blur(9px)!important;
+  }
+  .app-shell:after,.main-area:after{
+    animation:none!important;
+  }
+  .main-area:before{
+    opacity:.3!important;
+  }
+  .welcome-panel{
+    box-shadow:0 14px 34px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.045)!important;
+  }
+  .stat-card,.content-card,.day-card,.settings-tile,.settings-detail{
+    box-shadow:0 10px 26px rgba(0,0,0,.17)!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    scroll-behavior:auto!important;
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+  }
+}
