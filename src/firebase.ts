@@ -1,4 +1,4 @@
-import { getApp, getApps, initializeApp } from 'firebase/app';
+import { getApps, initializeApp } from 'firebase/app';
 import type { FirebaseApp } from 'firebase/app';
 import {
   browserLocalPersistence,
@@ -37,15 +37,13 @@ function readActiveAppName(): string {
 
 function appForName(name: string): FirebaseApp {
   return getApps().find(item => item.name === name)
-    || (name === DEFAULT_APP_NAME ? getApp() : initializeApp(firebaseConfig, name));
+    || (name === DEFAULT_APP_NAME ? initializeApp(firebaseConfig) : initializeApp(firebaseConfig, name));
 }
 
-const defaultApp = getApps().find(item => item.name === DEFAULT_APP_NAME)
-  || initializeApp(firebaseConfig);
 let activeAppName = readActiveAppName();
-let activeApp = appForName(activeAppName);
-export let auth = getAuth(activeApp);
-export let db = getFirestore(activeApp);
+const initialApp = appForName(activeAppName);
+export let auth = getAuth(initialApp);
+export let db = getFirestore(initialApp);
 let authReady: Promise<void> = setPersistence(auth, browserLocalPersistence).catch(() => undefined);
 const activeAuthListeners = new Set<() => void>();
 
@@ -103,7 +101,6 @@ async function activateApp(name: string): Promise<User | null> {
   const nextAuth = getAuth(nextApp);
   await setPersistence(nextAuth, browserLocalPersistence).catch(() => undefined);
   activeAppName = name;
-  activeApp = nextApp;
   auth = nextAuth;
   db = getFirestore(nextApp);
   authReady = Promise.resolve();
