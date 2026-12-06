@@ -6,8 +6,10 @@ import {
   deleteDoc,
   doc,
   onSnapshot,
+  getDocs,
   serverTimestamp,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import './admin-grades.css';
@@ -19,6 +21,7 @@ type StudentProfile = {
   role: string;
   username?: string;
   publicId?: string;
+  legacyUid?: string;
 };
 
 type Grade = {
@@ -58,6 +61,37 @@ function formatScore(value: number): string {
   return String(rounded);
 }
 
+// Older versions used the UID stored inside the student profile document.
+// Copy any grades written under that legacy UID into the canonical Auth UID path.
+// Source records are intentionally retained; existing destination records are never overwritten.
+async function restoreLegacyGrades(studentUid: string, legacyUid: string): Promise<number> {
+  if (!legacyUid || legacyUid === studentUid) return 0;
+
+  const legacyRef = collection(db, 'studentRecords', legacyUid, 'grades');
+  const currentRef = collection(db, 'studentRecords', studentUid, 'grades');
+  const [legacySnapshot, currentSnapshot] = await Promise.all([
+    getDocs(legacyRef),
+    getDocs(currentRef),
+  ]);
+
+  const currentIds = new Set(currentSnapshot.docs.map(item => item.id));
+  const missingGrades = legacySnapshot.docs.filter(item => !currentIds.has(item.id));
+
+  for (let offset = 0; offset < missingGrades.length; offset += 450) {
+    const batch = writeBatch(db);
+    for (const item of missingGrades.slice(offset, offset + 450)) {
+      batch.set(doc(db, 'studentRecords', studentUid, 'grades', item.id), {
+        ...item.data(),
+        restoredFromLegacyUid: legacyUid,
+        restoredAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  }
+
+  return missingGrades.length;
+}
+
 const emptyDraft: GradeDraft = {
   subject: '',
   title: '',
@@ -86,7 +120,15 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
   useEffect(() => {
     const unsubscribe = onSnapshot(collection(db, 'studentProfiles'), snapshot => {
       const rows = snapshot.docs
-        .map(item => ({ ...item.data(), uid: item.id }) as StudentProfile)
+        .map(item => {
+          const data = item.data();
+          const storedUid = typeof data.uid === 'string' ? data.uid.trim() : '';
+          return {
+            ...data,
+            uid: item.id,
+            legacyUid: storedUid && storedUid !== item.id ? storedUid : undefined,
+          } as StudentProfile;
+        })
         .filter(student => student.role === 'student' && student.uid);
       rows.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
       setStudents(rows);
@@ -143,6 +185,7 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
     setDraft(emptyDraft);
 
     const gradesRef = collection(db, 'studentRecords', selectedStudent.uid, 'grades');
+    let active = true;
     const unsubscribe = onSnapshot(gradesRef, snapshot => {
       const rows = snapshot.docs.map(item => {
         const data = item.data();
@@ -166,8 +209,21 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
       setGradesLoading(false);
     });
 
-    return () => unsubscribe();
-  }, [selectedStudent?.uid]);
+    if (selectedStudent.legacyUid && selectedStudent.legacyUid !== selectedStudent.uid) {
+      void restoreLegacyGrades(selectedStudent.uid, selectedStudent.legacyUid)
+        .then(restoredCount => {
+          if (active && restoredCount > 0) {
+            setNotice(`تمت استعادة ${restoredCount} علامة قديمة وربطها بحساب الطالب الصحيح. لم تُحذف النسخ الأصلية.`);
+          }
+        })
+        .catch(error => {
+          console.error('EduTrack legacy grade restoration failed:', error);
+          if (active) setSelectedError('تعذّر استعادة العلامات القديمة تلقائياً. تحقق من صلاحيات Firestore ثم أعد فتح ملف الطالب.');
+        });
+    }
+
+    return () => { active = false; unsubscribe(); };
+  }, [selectedStudent?.uid, selectedStudent?.legacyUid]);
 
   async function saveStudentName() {
     if (!selectedStudent) return;
