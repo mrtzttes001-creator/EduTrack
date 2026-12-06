@@ -9,7 +9,7 @@ const INSTALLED = 'b'.repeat(40);
 const CHECKSUM = 'c'.repeat(64);
 const RELEASE_URL = `https://github.com/mrtzttes001-creator/EduTrack/releases/download/ota-${VERSION}/bundle-${VERSION}.zip`;
 
-function createRunner({ fetchImpl, preferences = {} } = {}) {
+function createRunner({ fetchImpl, preferences = {}, connectionType = 'wifi' } = {}) {
   const handlers = {};
   const values = new Map();
   const notifications = [];
@@ -21,7 +21,7 @@ function createRunner({ fetchImpl, preferences = {} } = {}) {
       set: (key, value) => { values.set(key, value); },
       remove: key => values.delete(key),
     },
-    CapacitorDevice: { getNetworkStatus: () => ({ connected: true, connectionType: 'wifi' }) },
+    CapacitorDevice: { getNetworkStatus: () => ({ connected: true, connectionType }) },
     CapacitorNotifications: { schedule: items => { notifications.push(...items); } },
     fetch: async (...args) => {
       fetchCalls += 1;
@@ -42,6 +42,7 @@ function createRunner({ fetchImpl, preferences = {} } = {}) {
       notificationsEnabled: true,
       intervalMinutes: 60,
       securityOnly: false,
+      wifiOnly: false,
       ...preferences,
     },
     currentBuildVersion: INSTALLED,
@@ -118,6 +119,19 @@ test('background checks remain disabled until the user enables them', async () =
   const runner = createRunner({
     fetchImpl: async () => response(manifest()),
     preferences: { backgroundEnabled: false },
+  });
+  await runner.syncPreferences();
+  await runner.invoke('checkForUpdates');
+  assert.equal(runner.fetchCalls, 0);
+  assert.equal(runner.notifications.length, 0);
+});
+
+
+test('Wi-Fi-only preference skips background checks on mobile data', async () => {
+  const runner = createRunner({
+    fetchImpl: async () => response(manifest()),
+    preferences: { wifiOnly: true },
+    connectionType: 'cellular',
   });
   await runner.syncPreferences();
   await runner.invoke('checkForUpdates');
