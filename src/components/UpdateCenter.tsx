@@ -287,8 +287,15 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
       }
       console.error('[EduTrack] Update installation failed:', error);
     } finally {
-      if (listener) await listener.remove();
-      downloadLockRef.current = false;
+      // Listener cleanup must never leave the download lock stuck if the native
+      // plugin rejects its remove() call.
+      try {
+        if (listener) await listener.remove();
+      } catch (cleanupError) {
+        console.warn('[EduTrack] Could not remove updater listener:', cleanupError);
+      } finally {
+        downloadLockRef.current = false;
+      }
       if (resumePendingRef.current && navigator.onLine && !offlineRef.current) {
         resumePendingRef.current = false;
         void installUpdate(true);
