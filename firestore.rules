@@ -87,7 +87,9 @@ service cloud.firestore {
 
     // Username claims are unique and immutable after creation.
     match /usernames/{username} {
-      allow get: if isVerifiedUser();
+      // Username claims reveal account linkage; only the owner and manager may read them.
+      allow get: if isAccountManager()
+        || (isVerifiedUser() && resource.data.uid == request.auth.uid);
       allow list: if isAccountManager();
       allow create: if isVerifiedUser()
         && validUsername(username)
@@ -123,8 +125,30 @@ service cloud.firestore {
       allow create, update, delete: if isAccountManager();
     }
 
-    match /users/{userId}/{document=**} {
-      allow read, create, update, delete: if ownsStudentRecord(userId);
+    // The student settings and task state share one private document.
+    // Do not grant blanket access to arbitrary documents or subcollections below /users.
+    function validStudentPrivateData(data) {
+      return data.keys().hasOnly([
+          'taskState', 'updatedAt', 'profileName', 'birthDate', 'profileUpdatedAt'
+        ])
+        && (!('taskState' in data)
+          || (data.taskState is map && data.taskState.size() <= 50))
+        && (!('updatedAt' in data) || data.updatedAt is timestamp)
+        && (!('profileName' in data)
+          || (data.profileName is string && data.profileName.size() <= 80))
+        && (!('birthDate' in data)
+          || (data.birthDate is string
+            && (data.birthDate == '' || data.birthDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}
+  }
+}))))
+        && (!('profileUpdatedAt' in data) || data.profileUpdatedAt is timestamp);
+    }
+
+    match /users/{userId}/private/studentData {
+      allow read: if ownsStudentRecord(userId);
+      allow create, update: if ownsStudentRecord(userId)
+        && validStudentPrivateData(request.resource.data);
+      allow delete: if false;
     }
   }
 }
