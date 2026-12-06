@@ -11,8 +11,7 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import type { User } from 'firebase/auth';
-import { auth, db } from './firebase';
-import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { auth } from './firebase';
 
 type Props = { children: (user: User) => ReactNode };
 
@@ -65,20 +64,9 @@ export default function AuthGate({ children }: Props) {
       if (mode === 'signup') {
         const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
         await updateProfile(credential.user, { displayName: studentName.trim() });
-        const batch = writeBatch(db);
-        const profileRef = doc(db, 'studentProfiles', credential.user.uid);
-        const usernameRef = doc(db, 'usernames', cleanUsername);
-        batch.set(usernameRef, { uid: credential.user.uid, username: cleanUsername, createdAt: serverTimestamp() });
-        batch.set(profileRef, {
-          uid: credential.user.uid,
-          email: credential.user.email || email.trim(),
-          name: studentName.trim(),
-          username: cleanUsername,
-          publicId: `ET-${credential.user.uid}`,
-          role: 'student',
-          createdAt: serverTimestamp(),
-        });
-        await batch.commit();
+        // Firestore profile creation is deferred until the email is verified.
+        // Keep the requested username on this device, keyed by the Firebase UID.
+        localStorage.setItem(`edutrack:pending-username:${credential.user.uid}`, cleanUsername);
         await sendEmailVerification(credential.user);
         setNotice('أنشأنا حسابك وأرسلنا رابط إثبات الملكية إلى بريدك الإلكتروني. افتح الرسالة ثم اضغط رابط التحقق.');
       } else {
