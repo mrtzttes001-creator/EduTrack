@@ -58,7 +58,7 @@ function validateUpdate(update: LiveUpdate) {
   if (!releaseAsset && !legacyAsset) throw new Error('تعذّر التحقق من مصدر التحديث.');
 }
 
-export default function UpdateCenter() {
+export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } = {}) {
   const [state, setState] = useState<CheckState>('idle');
   const [update, setUpdate] = useState<LiveUpdate | null>(null);
   const [message, setMessage] = useState('يمكنك البحث يدوياً عن آخر إصدار متاح للمنصة.');
@@ -75,7 +75,7 @@ export default function UpdateCenter() {
       validateUpdate(latest);
       setLastChecked(new Intl.DateTimeFormat('ar-JO', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date()));
       setUpdate(latest);
-      if (latest.version === CURRENT_BUILD_VERSION) {
+      if (CURRENT_BUILD_VERSION !== 'unknown' && latest.version === CURRENT_BUILD_VERSION) {
         setState('current');
         setMessage('أنت تستخدم أحدث إصدار من EduTrack.');
         return;
@@ -86,7 +86,9 @@ export default function UpdateCenter() {
         return;
       }
       setState('available');
-      setMessage('يتوفر إصدار جديد. يمكنك تنزيله وتطبيقه مباشرة من هنا.');
+      setMessage(native
+        ? 'يتوفر إصدار جديد. يمكنك تنزيله وتطبيقه مباشرة من هنا.'
+        : 'يتوفر إصدار أحدث من المنصة. يمكنك إعادة تحميل نسخة الويب لتشغيل الإصدار المنشور.');
     } catch (error) {
       // Never expose raw network/plugin errors: they may contain internal download URLs.
       console.error('[EduTrack] Update check failed:', error);
@@ -135,8 +137,10 @@ export default function UpdateCenter() {
     <div className="update-center">
       <div className="page-intro">
         <span className="section-kicker">EDUTRACK · SYSTEM</span>
-        <h1>مركز التحديثات</h1>
-        <p>تحكّم بتحديث المنصة. لا يتم البحث عن تحديثات إلا عند طلبك ذلك.</p>
+        <h1>{isAdmin ? 'مركز تحديثات المنصة' : 'مركز التحديثات'}</h1>
+        <p>{isAdmin
+          ? 'افحص أحدث إصدار منشور وتحقق من حالة المنصة، ثم حدّث واجهة الويب أو حزمة Android حسب الجهاز.'
+          : 'يمكنك البحث يدوياً عن أحدث إصدار متاح للمنصة ومعرفة التغييرات قبل تطبيقه.'}</p>
       </div>
 
       <div className="update-center-card">
@@ -171,15 +175,18 @@ export default function UpdateCenter() {
           <span>{state === 'checking' ? 'جارٍ البحث' : state === 'current' ? 'المنصة محدّثة' : state === 'available' ? 'يتوفر تحديث' : state === 'downloading' ? 'جارٍ التنزيل' : state === 'installed' ? 'اكتمل التنزيل' : state === 'error' ? 'تعذّر إكمال العملية' : 'بانتظار الفحص'}</span>
         </div>
         <div className="update-center-actions">
-          <button className="primary-btn" onClick={() => void checkForUpdates()} disabled={busy || !native}>
+          <button className="primary-btn" onClick={() => void checkForUpdates()} disabled={busy}>
             {state === 'checking' ? 'جارٍ البحث…' : 'البحث عن تحديث'}
             {state !== 'checking' && <span>↻</span>}
           </button>
-          {state === 'available' && update && !update.requiresNative && (
+          {state === 'available' && update && !update.requiresNative && native && (
             <button className="update-install-btn" onClick={() => void installUpdate()} disabled={busy}>تنزيل التحديث وتطبيقه</button>
           )}
+          {state === 'available' && update && !update.requiresNative && !native && (
+            <button className="update-install-btn" onClick={() => window.location.reload()}>إعادة تحميل نسخة الويب</button>
+          )}
         </div>
-        {!native && <p className="update-center-note">فحص وتثبيت تحديثات OTA متاحان من تطبيق Android المثبّت.</p>}
+        {!native && <p className="update-center-note">يمكن فحص الإصدار من المتصفح. تحديثات OTA الخاصة بتطبيق Android تُطبّق من التطبيق، أما نسخة الويب فتُحدّث بإعادة تحميل الصفحة بعد النشر.</p>}
         {lastChecked && <p className="update-center-note">آخر فحص: {lastChecked}</p>}
       </div>
       <div className="update-center-footnote">يتم تثبيت تحديثات OTA داخل التطبيق دون الحاجة إلى حذف EduTrack أو إعادة تثبيته.</div>
