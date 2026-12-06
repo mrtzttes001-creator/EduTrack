@@ -218,7 +218,7 @@ export default function App({ user }: { user: User }) {
                 uid: user.uid, username, createdAt: serverTimestamp(),
               });
             }
-            const updates: Record<string, unknown> = {
+            const updates: Record<string, string> = {
               username,
               publicId: profile.publicId || `ET-${user.uid}`,
             };
