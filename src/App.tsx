@@ -6,7 +6,6 @@ import type { User } from 'firebase/auth';
 import { collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import {
   activateSavedAccount,
-  auth,
   db,
   getSavedAccounts,
   prepareNewAccount,
