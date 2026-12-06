@@ -4,7 +4,6 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import type { User } from 'firebase/auth';
 import { collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
-import { signOut } from 'firebase/auth';
 import {
   activateSavedAccount,
   auth,
