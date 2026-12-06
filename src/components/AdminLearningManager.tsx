@@ -76,7 +76,7 @@ function RecipientPicker({
   );
 }
 
-export function AdminBusinessUnits() {
+export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
   const [students, setStudents] = useState<Student[]>([]);
   const [units, setUnits] = useState<BusinessUnit[]>([]);
   const [draft, setDraft] = useState<UnitDraft>(emptyUnit);
@@ -129,11 +129,12 @@ export function AdminBusinessUnits() {
       const unitId = editingId || doc(collection(db, 'businessUnits')).id;
       const previous = units.find(unit => unit.id === unitId)?.recipientUids || [];
       await Promise.all(previous.map(uid => deleteDoc(doc(db, 'studentUnits', uid, 'items', unitId))));
+      const existingUnit = units.find(unit => unit.id === unitId);
       await setDoc(doc(db, 'businessUnits', unitId), {
         subject: draft.subject, unitNumber: draft.unitNumber.trim(), title: draft.title.trim(),
         summary: draft.summary.trim(), content: draft.content.trim(), published: false,
-        recipientUids: [], updatedAt: serverTimestamp(), updatedBy: 'manager',
-        createdAt: units.some(unit => unit.id === unitId) ? (units.find(unit => unit.id === unitId)?.updatedAt || serverTimestamp()) : serverTimestamp(),
+        recipientUids: [], updatedAt: serverTimestamp(), updatedBy: adminUid,
+        ...(!existingUnit ? { createdAt: serverTimestamp(), createdBy: adminUid } : {}),
       }, { merge: true });
       setNotice('تم حفظ الوحدة كمسودة، وأُلغي نشر النسخة السابقة للطلاب.');
       setEditingId(''); setDraft(emptyUnit); setSelectedUids([]);
@@ -152,16 +153,17 @@ export function AdminBusinessUnits() {
       const shared = {
         unitId, subject: draft.subject, unitNumber: draft.unitNumber.trim(), title: draft.title.trim(),
         summary: draft.summary.trim(), content: draft.content.trim(), published: true,
-        publishedAt: serverTimestamp(), updatedAt: serverTimestamp(), updatedBy: 'manager',
+        publishedAt: serverTimestamp(), updatedAt: serverTimestamp(), updatedBy: adminUid,
       };
       await Promise.all(selectedUids.map(uid => setDoc(doc(db, 'studentUnits', uid, 'items', unitId), {
         ...shared, recipientUid: uid,
       })));
       await Promise.all(previous.filter(uid => !selectedUids.includes(uid))
         .map(uid => deleteDoc(doc(db, 'studentUnits', uid, 'items', unitId))));
+      const existingUnit = units.find(unit => unit.id === unitId);
       await setDoc(doc(db, 'businessUnits', unitId), {
         ...shared, recipientUids: selectedUids,
-        createdAt: units.some(unit => unit.id === unitId) ? (units.find(unit => unit.id === unitId)?.updatedAt || serverTimestamp()) : serverTimestamp(),
+        ...(!existingUnit ? { createdAt: serverTimestamp(), createdBy: adminUid } : {}),
       }, { merge: true });
       setNotice('تم نشر الوحدة بنجاح إلى ' + selectedUids.length + ' حساب طالب.');
       setEditingId(''); setDraft(emptyUnit); setSelectedUids([]); setStudentSearch('');
@@ -233,7 +235,7 @@ export function AdminBusinessUnits() {
 
 function itemRole(student: Student & { role?: string }) { return student.role; }
 
-export function AdminFinalExams() {
+export function AdminFinalExams({ adminUid }: { adminUid: string }) {
   const [exams, setExams] = useState<FinalExam[]>([]);
   const [draft, setDraft] = useState<ExamDraft>(emptyExam);
   const [editingId, setEditingId] = useState('');
@@ -272,8 +274,8 @@ export function AdminFinalExams() {
         subject: draft.subject, title: draft.title.trim(), date: draft.date, time: draft.time,
         duration: draft.duration.trim(), details: draft.details.trim(), published: publish,
         publishedAt: publish ? serverTimestamp() : null,
-        updatedAt: serverTimestamp(), updatedBy: 'manager',
-        createdAt: exams.some(exam => exam.id === examId) ? (exams.find(exam => exam.id === examId)?.id || examId) : serverTimestamp(),
+        updatedAt: serverTimestamp(), updatedBy: adminUid,
+        ...(!exams.some(exam => exam.id === examId) ? { createdAt: serverTimestamp(), createdBy: adminUid } : {}),
       }, { merge: true });
       setNotice(publish ? 'تم نشر موعد الامتحان على جميع حسابات الطلاب.' : 'تم حفظ الامتحان كمسودة ولم يظهر للطلاب.');
       setEditingId(''); setDraft(emptyExam);
