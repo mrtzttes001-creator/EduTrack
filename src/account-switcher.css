@@ -67,3 +67,14 @@
   .account-switcher-menu { animation: none; }
   .account-switcher-trigger, .account-switcher-option { transition: none; }
 }
+
+/* Sidebar account and settings actions */
+.sidebar-account-actions{position:relative;z-index:35;display:grid;gap:8px;margin:13px 0 14px;padding:11px;border:1px solid rgba(127,190,185,.18);border-radius:15px;background:rgba(255,255,255,.035)}
+.sidebar-action-button{display:flex;align-items:center;gap:11px;width:100%;min-height:43px;padding:0 12px;border:1px solid rgba(150,193,194,.13);border-radius:11px;background:rgba(255,255,255,.045);color:#d5e4e8;text-align:right;font:inherit;font-size:11px;font-weight:700;cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.sidebar-action-button:hover,.sidebar-action-button.active{background:rgba(67,159,145,.2);border-color:rgba(113,210,185,.36);color:#fff;transform:translateY(-1px)}
+.sidebar-action-icon{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:rgba(105,192,171,.15);color:#9ee1cd;font-size:17px}
+.sidebar-action-arrow{margin-right:auto;color:#83b7b0;font-size:14px}
+.sidebar-account-switcher{width:100%}
+.sidebar-account-switcher>.sidebar-action-button{width:100%}
+.sidebar-account-menu{top:auto!important;bottom:calc(100% + 8px)!important;left:8px!important;right:8px!important;width:auto!important;max-height:min(55vh,420px);overflow-y:auto;z-index:100}
+@media(max-width:760px){.sidebar-account-actions{margin:11px 0;padding:9px}.sidebar-account-menu{position:absolute!important;left:0!important;right:0!important;width:auto!important;max-height:48vh}}
