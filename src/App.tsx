@@ -192,43 +192,65 @@ export default function App({ user }: { user: User }) {
     const profileRef = doc(db, 'studentProfiles', user.uid);
     const fallbackName = user.displayName?.trim() || '';
     const unsubscribe = onSnapshot(profileRef, snapshot => {
+      const pendingKey = `edutrack:pending-username:${user.uid}`;
+      const pendingUsername = localStorage.getItem(pendingKey)?.trim().toLowerCase() || '';
+      const legacyUsername = `student_${user.uid.slice(0, 12).toLowerCase()}`;
+
       if (snapshot.exists()) {
         const profile = snapshot.data();
-        setStudentName(typeof profile.name === 'string' ? profile.name : fallbackName);
-        if (!profile.username || !profile.publicId) {
-          const legacyUsername = `student_${user.uid.slice(0, 10).toLowerCase()}`;
+        const storedName = typeof profile.name === 'string' ? profile.name.trim() : '';
+        const resolvedName = storedName || fallbackName;
+        setStudentName(resolvedName);
+
+        const username = typeof profile.username === 'string' && profile.username
+          ? profile.username
+          : (pendingUsername || legacyUsername);
+        const needsIdentityMigration = !profile.username || !profile.publicId;
+        const needsNameRepair = !storedName && !!fallbackName;
+
+        if (needsIdentityMigration || needsNameRepair) {
           const migration = writeBatch(db);
-          migration.set(doc(db, 'usernames', legacyUsername), {
-            uid: user.uid, username: legacyUsername, createdAt: serverTimestamp(),
+          migration.set(doc(db, 'usernames', username), {
+            uid: user.uid, username, createdAt: serverTimestamp(),
           });
-          migration.update(profileRef, {
-            username: legacyUsername,
-            publicId: `ET-${user.uid}`,
+          const updates: Record<string, unknown> = {
+            username,
+            publicId: profile.publicId || `ET-${user.uid}`,
+          };
+          if (needsNameRepair) updates.name = fallbackName;
+          migration.update(profileRef, updates);
+          void migration.commit().then(() => {
+            localStorage.removeItem(pendingKey);
+            setStudentName(resolvedName);
+          }).catch(error => {
+            console.error('EduTrack student identity/name migration failed:', error);
+            setSyncStatus('تعذّر استكمال بيانات الاسم والهوية · تحقق من توفر اسم المستخدم');
           });
-          void migration.commit().catch(error => {
-            console.error('EduTrack student identity migration failed:', error);
-            setSyncStatus('تعذّر تحديث هوية الحساب · يرجى التواصل مع المدير');
-          });
+        } else {
+          if (pendingUsername) localStorage.removeItem(pendingKey);
         }
         return;
       }
-      const legacyUsername = `student_${user.uid.slice(0, 10).toLowerCase()}`;
+
+      const username = pendingUsername || legacyUsername;
       const batch = writeBatch(db);
-      batch.set(doc(db, 'usernames', legacyUsername), {
-        uid: user.uid, username: legacyUsername, createdAt: serverTimestamp(),
+      batch.set(doc(db, 'usernames', username), {
+        uid: user.uid, username, createdAt: serverTimestamp(),
       });
       batch.set(profileRef, {
         uid: user.uid,
         email: user.email || '',
         name: fallbackName,
-        username: legacyUsername,
+        username,
         publicId: `ET-${user.uid}`,
         role: 'student',
         createdAt: serverTimestamp(),
       });
-      void batch.commit().catch(error => {
+      void batch.commit().then(() => {
+        localStorage.removeItem(pendingKey);
+      }).catch(error => {
         console.error('EduTrack student profile creation failed:', error);
-        setSyncStatus('تعذّر إنشاء ملف الطالب · تحقق من قواعد Firestore');
+        setSyncStatus('تعذّر إنشاء ملف الطالب · قد يكون اسم المستخدم مستخدماً مسبقاً');
       });
     }, error => {
       console.error('EduTrack student profile listener failed:', error);
