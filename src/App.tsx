@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import type { User } from 'firebase/auth';
-import { collection, doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
 import { db, auth } from './firebase';
 import DayInfoPanel from './components/DayInfoPanel';
@@ -197,13 +197,21 @@ export default function App({ user }: { user: User }) {
         setStudentName(typeof profile.name === 'string' ? profile.name : fallbackName);
         return;
       }
-      void setDoc(profileRef, {
+      const legacyUsername = `student_${user.uid.slice(0, 10).toLowerCase()}`;
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'usernames', legacyUsername), {
+        uid: user.uid, username: legacyUsername, createdAt: serverTimestamp(),
+      });
+      batch.set(profileRef, {
         uid: user.uid,
         email: user.email || '',
         name: fallbackName,
+        username: legacyUsername,
+        publicId: `ET-${user.uid}`,
         role: 'student',
         createdAt: serverTimestamp(),
-      }).catch(error => {
+      });
+      void batch.commit().catch(error => {
         console.error('EduTrack student profile creation failed:', error);
         setSyncStatus('تعذّر إنشاء ملف الطالب · تحقق من قواعد Firestore');
       });
