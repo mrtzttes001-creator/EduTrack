@@ -225,7 +225,7 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
       # Verify that the public manifest points to the verified GitHub Release ZIP.
       - name: Verify deployed OTA manifest and bundle
