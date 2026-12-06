@@ -81,6 +81,52 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      # The Background Runner plugin ships its JS engine as a local AAR.
+      # Gradle does not allow a library module to package a direct local AAR
+      # dependency. Compile the plugin against it as compileOnly and package
+      # the same AAR once from the Android application module instead.
+      - name: Wire Background Runner AAR into the Android app
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          plugin_gradle = Path("node_modules/@capacitor/background-runner/android/build.gradle")
+          engine_aar = Path("node_modules/@capacitor/background-runner/android/src/main/libs/android-js-engine-release.aar")
+          app_gradle = Path("android/app/build.gradle")
+          if not plugin_gradle.is_file() or not engine_aar.is_file() or not app_gradle.is_file():
+              raise SystemExit("Background Runner Gradle file or JS engine AAR is missing")
+          plugin_text = plugin_gradle.read_text(encoding="utf-8")
+          pattern = r"implementation\\s+files\\(['\"]src/main/libs/android-js-engine-release\\.aar['\"]\\)"
+          plugin_text, replacements = re.subn(
+              pattern,
+              "compileOnly files('src/main/libs/android-js-engine-release.aar')",
+              plugin_text,
+              count=1,
+          )
+          if replacements != 1:
+              if "compileOnly files('src/main/libs/android-js-engine-release.aar')" not in plugin_text:
+                  raise SystemExit("Could not safely replace the Background Runner local AAR dependency")
+          plugin_gradle.write_text(plugin_text, encoding="utf-8")
+          app_libs = Path("android/app/libs")
+          app_libs.mkdir(parents=True, exist_ok=True)
+          target_aar = app_libs / engine_aar.name
+          target_aar.write_bytes(engine_aar.read_bytes())
+          app_text = app_gradle.read_text(encoding="utf-8")
+          dependency = "    implementation files('libs/android-js-engine-release.aar')"
+          if dependency not in app_text:
+              match = re.search(r"(?m)^dependencies\\s*\\{", app_text)
+              if not match:
+                  raise SystemExit("Could not find Android app dependencies block")
+              insert_at = match.end()
+              app_text = app_text[:insert_at] + "\\n" + dependency + app_text[insert_at:]
+          app_gradle.write_text(app_text, encoding="utf-8")
+          if "compileOnly files('src/main/libs/android-js-engine-release.aar')" not in plugin_gradle.read_text(encoding="utf-8"):
+              raise SystemExit("Background Runner AAR compileOnly verification failed")
+          if dependency not in app_gradle.read_text(encoding="utf-8"):
+              raise SystemExit("Android app AAR packaging verification failed")
+          print("Background Runner JS engine AAR moved to the application packaging layer.")
+          PY
+
       - name: Install native full-screen alarm components
         run: |
           python3 - <<'PY'
