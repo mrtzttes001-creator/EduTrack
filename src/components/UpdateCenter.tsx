@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 
@@ -12,10 +12,13 @@ type LiveUpdate = {
   releaseNotes?: string;
   displayVersion?: string;
   sizeBytes?: number;
+  expandedSizeBytes?: number;
   publishedAt?: string;
   changeType?: 'feature' | 'improvement' | 'fix' | 'security' | 'change';
   changedAreas?: string[];
   changedFiles?: number;
+  changedFileList?: string[];
+  commitCount?: number;
   securityFixes?: string[];
   checksum: string;
   requiresNative?: boolean;
@@ -33,13 +36,16 @@ async function readLatestManifest(): Promise<LiveUpdate> {
       readTimeout: 15000,
       responseType: 'json',
     });
-    if (response.status < 200 || response.status >= 300) throw new Error(`تعذّر الاتصال بخادم التحديثات (HTTP ${response.status}).`);
+    if (response.status < 200 || response.status >= 300) throw new Error(`HTTP ${response.status}`);
     const data = response.data;
     return (typeof data === 'string' ? JSON.parse(data) : data) as LiveUpdate;
   }
 
-  const response = await fetch(`${UPDATE_MANIFEST_URL}?_check=${Date.now()}`, { cache: 'no-store' });
-  if (!response.ok) throw new Error('تعذّر الوصول إلى خادم التحديثات.');
+  const response = await fetch(`${UPDATE_MANIFEST_URL}?_check=${Date.now()}`, {
+    cache: 'no-store',
+    headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return await response.json() as LiveUpdate;
 }
 
@@ -58,44 +64,119 @@ function validateUpdate(update: LiveUpdate) {
   if (!releaseAsset && !legacyAsset) throw new Error('تعذّر التحقق من مصدر التحديث.');
 }
 
+function formatBytes(bytes?: number) {
+  if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes < 0) return 'غير متاح';
+  const mb = bytes / 1048576;
+  return `${mb.toFixed(2)} MB (${bytes.toLocaleString('en-US')} بايت)`;
+}
+
+function formatDate(value?: string) {
+  if (!value) return 'غير متاح';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? 'غير متاح'
+    : new Intl.DateTimeFormat('ar-JO', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
+
+function changeTypeLabel(type?: LiveUpdate['changeType']) {
+  return type === 'feature' ? 'ميزات جديدة'
+    : type === 'improvement' ? 'تحسينات'
+    : type === 'fix' ? 'إصلاحات'
+    : type === 'security' ? 'إصلاح أمني'
+    : type === 'change' ? 'تغييرات عامة'
+    : 'غير محدد';
+}
+
 export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } = {}) {
   const [state, setState] = useState<CheckState>('idle');
   const [update, setUpdate] = useState<LiveUpdate | null>(null);
-  const [message, setMessage] = useState('يمكنك البحث يدوياً عن آخر إصدار متاح للمنصة.');
+  const [installedVersion, setInstalledVersion] = useState(CURRENT_BUILD_VERSION);
+  const [installedBundleId, setInstalledBundleId] = useState<string | null>(null);
+  const [message, setMessage] = useState('جارٍ جلب بيانات الإصدار المنشور تلقائياً…');
   const [percent, setPercent] = useState(0);
   const [lastChecked, setLastChecked] = useState<string | null>(null);
+  const checkingRef = useRef(false);
 
-  const checkForUpdates = async () => {
-    if (state === 'checking' || state === 'downloading') return;
-    setState('checking');
-    setUpdate(null);
-    setMessage('جارٍ الاتصال بخادم التحديثات والتحقق من الإصدار…');
+  const native = Capacitor.isNativePlatform();
+
+  useEffect(() => {
+    let active = true;
+    const readInstalledVersion = async () => {
+      if (!native) {
+        if (active) setInstalledVersion(CURRENT_BUILD_VERSION);
+        return;
+      }
+      try {
+        const current = await CapacitorUpdater.current();
+        if (!active) return;
+        setInstalledVersion(current.bundle.version || current.native || 'غير معروف');
+        setInstalledBundleId(current.bundle.id || null);
+      } catch (error) {
+        console.warn('[EduTrack] Could not read installed bundle version:', error);
+        if (active) setInstalledVersion('تعذّر تحديد الإصدار');
+      }
+    };
+    void readInstalledVersion();
+    return () => { active = false; };
+  }, [native]);
+
+  const checkForUpdates = useCallback(async (silent = false) => {
+    if (checkingRef.current) return;
+    checkingRef.current = true;
+    if (!silent) {
+      setState('checking');
+      setMessage('جارٍ الاتصال بخادم التحديثات والتحقق من الإصدار…');
+    }
     try {
       const latest = await readLatestManifest();
       validateUpdate(latest);
-      setLastChecked(new Intl.DateTimeFormat('ar-JO', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date()));
       setUpdate(latest);
-      if (CURRENT_BUILD_VERSION !== 'unknown' && latest.version === CURRENT_BUILD_VERSION) {
+      setLastChecked(new Intl.DateTimeFormat('ar-JO', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date()));
+
+      const installedMatches = installedVersion !== 'unknown' &&
+        installedVersion !== 'تعذّر تحديد الإصدار' &&
+        (latest.version === installedVersion || (!native && latest.version === CURRENT_BUILD_VERSION));
+
+      if (installedMatches) {
         setState('current');
-        setMessage('أنت تستخدم أحدث إصدار من EduTrack.');
-        return;
-      }
-      if (latest.requiresNative) {
+        setMessage('أنت تستخدم أحدث إصدار منشور من EduTrack.');
+      } else if (latest.requiresNative) {
         setState('available');
         setMessage('يتطلب هذا التحديث تثبيت إصدار جديد من تطبيق Android.');
-        return;
+      } else {
+        setState('available');
+        setMessage(native
+          ? 'يتوفر إصدار جديد. يمكنك تنزيله وتطبيقه مباشرة من هنا.'
+          : 'يتوفر إصدار أحدث من المنصة. أعد تحميل نسخة الويب لتشغيل الإصدار المنشور.');
       }
-      setState('available');
-      setMessage(native
-        ? 'يتوفر إصدار جديد. يمكنك تنزيله وتطبيقه مباشرة من هنا.'
-        : 'يتوفر إصدار أحدث من المنصة. يمكنك إعادة تحميل نسخة الويب لتشغيل الإصدار المنشور.');
     } catch (error) {
-      // Never expose raw network/plugin errors: they may contain internal download URLs.
       console.error('[EduTrack] Update check failed:', error);
-      setState('error');
-      setMessage('تعذّر إكمال البحث عن التحديثات. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
+      if (!silent || !update) {
+        setState('error');
+        setMessage('تعذّر جلب بيانات التحديثات. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
+      }
+    } finally {
+      checkingRef.current = false;
     }
-  };
+  }, [installedVersion, native, update]);
+
+  useEffect(() => {
+    void checkForUpdates();
+    const interval = window.setInterval(() => void checkForUpdates(true), 60000);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void checkForUpdates(true);
+    };
+    const refreshWhenOnline = () => void checkForUpdates(true);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    window.addEventListener('online', refreshWhenOnline);
+    window.addEventListener('focus', refreshWhenOnline);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+      window.removeEventListener('online', refreshWhenOnline);
+      window.removeEventListener('focus', refreshWhenOnline);
+    };
+  }, [checkForUpdates]);
 
   const installUpdate = async () => {
     if (!update || update.requiresNative || state === 'downloading') return;
@@ -123,7 +204,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
       setMessage('اكتمل تنزيل التحديث. ستُعاد تهيئة المنصة لتشغيل الإصدار الجديد.');
     } catch (error) {
       setState('error');
-      setMessage(error instanceof Error ? 'تعذّر تثبيت التحديث. حاول مرة أخرى بعد التحقق من اتصال الإنترنت.' : 'حدث خطأ غير متوقع أثناء التحديث.');
+      setMessage('تعذّر تثبيت التحديث. حاول مرة أخرى بعد التحقق من اتصال الإنترنت.');
       console.error('[EduTrack] Update installation failed:', error);
     } finally {
       if (listener) await listener.remove();
@@ -131,7 +212,6 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
   };
 
   const busy = state === 'checking' || state === 'downloading';
-  const native = Capacitor.isNativePlatform();
 
   return (
     <div className="update-center">
@@ -139,8 +219,8 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
         <span className="section-kicker">EDUTRACK · SYSTEM</span>
         <h1>{isAdmin ? 'مركز تحديثات المنصة' : 'مركز التحديثات'}</h1>
         <p>{isAdmin
-          ? 'افحص أحدث إصدار منشور وتحقق من حالة المنصة، ثم حدّث واجهة الويب أو حزمة Android حسب الجهاز.'
-          : 'يمكنك البحث يدوياً عن أحدث إصدار متاح للمنصة ومعرفة التغييرات قبل تطبيقه.'}</p>
+          ? 'بيانات الإصدار والحزمة والتغييرات تُجلب من سجل النشر الفعلي وتتحدث تلقائياً.'
+          : 'تعرف على الإصدار المثبّت وآخر إصدار منشور وحجم التحديث والتغييرات.'}</p>
       </div>
 
       <div className="update-center-card">
@@ -150,20 +230,27 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
           <h2>تحديث EduTrack</h2>
           <p>{message}</p>
         </div>
-        {update && (
-          <div className="update-release-details">
-            <div><span>{state === 'current' ? 'الإصدار المثبّت' : 'الإصدار المتاح'}</span><strong dir="ltr">{update.displayVersion || update.version.slice(0, 12)}</strong></div>
-            <div><span>حجم حزمة التحديث</span><strong>{typeof update.sizeBytes === 'number' ? (update.sizeBytes / 1048576).toFixed(2) + ' MB' : 'غير متاح لهذا الإصدار'}</strong></div>
-            {update.publishedAt && <div><span>تاريخ النشر</span><strong>{new Intl.DateTimeFormat('ar-JO', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(update.publishedAt))}</strong></div>}
-            {update.changeType && <div><span>تصنيف التغيير</span><strong>{update.changeType === 'feature' ? 'ميزات جديدة' : update.changeType === 'improvement' ? 'تحسينات' : update.changeType === 'fix' ? 'إصلاحات' : update.changeType === 'security' ? 'إصلاح أمني' : 'تغييرات عامة'}</strong></div>}
-            {update.releaseNotes && <p><strong>ملخص هذا الإصدار:</strong> {update.releaseNotes}</p>}
+
+        <div className="update-release-details">
+          <div><span>الإصدار المثبّت على هذا الجهاز</span><strong dir="ltr">{installedVersion === 'unknown' ? 'غير معروف' : installedVersion}</strong></div>
+          {installedBundleId && <div><span>معرّف الحزمة النشطة</span><strong dir="ltr">{installedBundleId}</strong></div>}
+          {update && <>
+            <div><span>أحدث إصدار منشور</span><strong dir="ltr">{update.displayVersion || update.version}</strong></div>
+            <div><span>حجم التنزيل الفعلي (ملف ZIP)</span><strong>{formatBytes(update.sizeBytes)}</strong></div>
+            {typeof update.expandedSizeBytes === 'number' && <div><span>الحجم بعد فك الضغط</span><strong>{formatBytes(update.expandedSizeBytes)}</strong></div>}
+            <div><span>تاريخ النشر</span><strong>{formatDate(update.publishedAt)}</strong></div>
+            <div><span>تصنيف التغيير</span><strong>{changeTypeLabel(update.changeType)}</strong></div>
+            {update.releaseNotes && <p><strong>ملخص الإصدار:</strong> {update.releaseNotes}</p>}
+            {update.commitCount !== undefined && <div><span>عدد التحديثات البرمجية المجمّعة</span><strong>{update.commitCount}</strong></div>}
             {update.changedAreas && update.changedAreas.length > 0 && <div><span>الأجزاء التي شملها التغيير</span><strong>{update.changedAreas.join('، ')}</strong></div>}
-            {(!update.securityFixes || update.securityFixes.length === 0) && <p>إصلاحات أمنية: لا توجد إصلاحات أمنية مذكورة في سجل هذا الإصدار.</p>}
-            {typeof update.changedFiles === 'number' && <div><span>الملفات التي تغيّرت</span><strong>{update.changedFiles}</strong></div>}
-            {update.securityFixes && update.securityFixes.length > 0 && <p><strong>إصلاحات أمنية:</strong> {update.securityFixes.join('، ')}</p>}
-            {update.comment && <p>{update.comment}</p>}
-          </div>
-        )}
+            {typeof update.changedFiles === 'number' && <div><span>إجمالي الملفات التي تغيّرت منذ النشر السابق</span><strong>{update.changedFiles}</strong></div>}
+            {update.changedFileList && update.changedFileList.length > 0 && <div className="update-changed-files"><span>قائمة الملفات المتغيّرة</span><ul>{update.changedFileList.map(path => <li key={path}><code dir="ltr">{path}</code></li>)}</ul></div>}
+            {update.securityFixes && update.securityFixes.length > 0
+              ? <p><strong>إصلاحات أمنية:</strong> {update.securityFixes.join('، ')}</p>
+              : <p>إصلاحات أمنية: لا توجد إصلاحات أمنية مصنّفة في سجل هذا الإصدار.</p>}
+          </>}
+        </div>
+
         {state === 'downloading' && (
           <div className="update-progress" role="status">
             <div className="update-progress-label"><span>تقدم التنزيل</span><strong>{percent}%</strong></div>
@@ -176,7 +263,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
         </div>
         <div className="update-center-actions">
           <button className="primary-btn" onClick={() => void checkForUpdates()} disabled={busy}>
-            {state === 'checking' ? 'جارٍ البحث…' : 'البحث عن تحديث'}
+            {state === 'checking' ? 'جارٍ البحث…' : 'تحديث بيانات الإصدار'}
             {state !== 'checking' && <span>↻</span>}
           </button>
           {state === 'available' && update && !update.requiresNative && native && (
@@ -186,10 +273,10 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
             <button className="update-install-btn" onClick={() => window.location.reload()}>إعادة تحميل نسخة الويب</button>
           )}
         </div>
-        {!native && <p className="update-center-note">يمكن فحص الإصدار من المتصفح. تحديثات OTA الخاصة بتطبيق Android تُطبّق من التطبيق، أما نسخة الويب فتُحدّث بإعادة تحميل الصفحة بعد النشر.</p>}
-        {lastChecked && <p className="update-center-note">آخر فحص: {lastChecked}</p>}
+        <p className="update-center-note">تُحدّث بيانات النشر تلقائياً عند فتح الصفحة، وعند العودة إليها، وكل دقيقة أثناء بقائها مفتوحة.</p>
+        {lastChecked && <p className="update-center-note">آخر مزامنة: {lastChecked}</p>}
       </div>
-      <div className="update-center-footnote">يتم تثبيت تحديثات OTA داخل التطبيق دون الحاجة إلى حذف EduTrack أو إعادة تثبيته.</div>
+      <div className="update-center-footnote">حجم التنزيل هو الحجم الفعلي لملف ZIP المنشور، ويُعرض منفصلاً عن الحجم بعد فك الضغط.</div>
     </div>
   );
 }
