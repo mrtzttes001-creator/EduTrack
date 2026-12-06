@@ -62,7 +62,7 @@ jobs:
 
       # Also keep a GitHub Release copy as a manual recovery/backup download.
       - name: Publish OTA bundle release asset
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ota-${{ github.sha }}
           name: EduTrack OTA ${{ github.sha }}
