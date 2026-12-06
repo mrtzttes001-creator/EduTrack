@@ -67,6 +67,7 @@ export default function AuthGate({ children }: Props) {
         // Firestore profile creation is deferred until the email is verified.
         // Keep the requested username on this device, keyed by the Firebase UID.
         localStorage.setItem(`edutrack:pending-username:${credential.user.uid}`, cleanUsername);
+        localStorage.setItem(`edutrack:pending-name:${credential.user.uid}`, studentName.trim());
         await sendEmailVerification(credential.user);
         setNotice('أنشأنا حسابك وأرسلنا رابط إثبات الملكية إلى بريدك الإلكتروني. افتح الرسالة ثم اضغط رابط التحقق.');
       } else {
