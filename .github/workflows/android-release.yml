@@ -35,7 +35,7 @@ jobs:
           version = os.environ.get("VERSION_NAME", "")
           code = os.environ.get("VERSION_CODE", "")
           notes = os.environ.get("RELEASE_NOTES", "")
-          if not re.fullmatch(r"[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?", version):
+          if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?", version):
               raise SystemExit("Invalid version_name. Use a safe semantic version such as 1.2.3.")
           if not re.fullmatch(r"[0-9]{1,10}", code):
               raise SystemExit("version_code must contain digits only.")
