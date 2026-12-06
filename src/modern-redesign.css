@@ -600,3 +600,182 @@ html,body{background:#081326!important;color:#edf5ff!important}
   .update-progress-track i{transition:none!important}
   .app-shell:before{display:none}
 }
+
+/* NOCTURNE PRISM — deep layered surfaces and a second geometric interface form. */
+:root{
+  color-scheme:dark;
+  --et-ink:#edf7ff;
+  --et-muted:#a5bad3;
+  --et-line:rgba(150,190,232,.17);
+  --et-surface:rgba(15,29,53,.9);
+  --et-bg:#070d1a;
+  --et-navy:#0a1428;
+  --et-blue:#829cff;
+  --et-teal:#54e7cb;
+  --et-gold:#ffd17e;
+  --et-shadow:0 22px 58px rgba(0,0,0,.28);
+}
+html,body,#root{
+  min-height:100%;
+  background:#070d1a!important;
+  color:#edf7ff!important;
+}
+body{
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(47,194,177,.13),transparent 35%),
+    radial-gradient(ellipse at 88% 15%,rgba(111,105,245,.13),transparent 34%),
+    linear-gradient(135deg,#060b16 0%,#0b1428 52%,#081b25 100%) fixed!important;
+}
+.app-shell{
+  position:relative;
+  isolation:isolate;
+  overflow-x:clip;
+  background:
+    radial-gradient(ellipse at 10% 9%,rgba(54,211,187,.2),transparent 34%),
+    radial-gradient(ellipse at 91% 22%,rgba(116,105,255,.2),transparent 35%),
+    radial-gradient(ellipse at 62% 96%,rgba(36,109,180,.17),transparent 38%),
+    linear-gradient(132deg,#060b17 0%,#0b142b 48%,#091a25 100%)!important;
+  color:#edf7ff!important;
+}
+.app-shell:before{
+  opacity:.23;
+  background-image:
+    linear-gradient(rgba(157,192,238,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(157,192,238,.045) 1px,transparent 1px),
+    radial-gradient(rgba(161,220,218,.45) .65px,transparent .75px);
+  background-size:48px 48px,48px 48px,24px 24px;
+  mask-image:linear-gradient(125deg,#000 0%,transparent 78%);
+}
+.app-shell:after{
+  content:"";
+  position:fixed;
+  pointer-events:none;
+  z-index:0;
+  top:-31%;
+  left:-13%;
+  width:min(70vw,820px);
+  aspect-ratio:1;
+  border:1px solid rgba(117,235,212,.16);
+  border-radius:38% 62% 55% 45% / 42% 40% 60% 58%;
+  background:radial-gradient(ellipse at 58% 54%,rgba(75,210,194,.055),transparent 58%);
+  box-shadow:
+    0 0 0 26px rgba(108,135,245,.025),
+    0 0 0 27px rgba(108,135,245,.09),
+    0 0 0 58px rgba(108,135,245,.018),
+    0 0 0 59px rgba(108,135,245,.06);
+  transform:rotate(-24deg);
+  opacity:.7;
+  animation:et-prism-orbit 34s ease-in-out infinite alternate;
+}
+.main-area{
+  position:relative;
+  isolation:isolate;
+  z-index:1;
+  background:transparent!important;
+}
+.main-area:before{
+  content:"";
+  position:fixed;
+  pointer-events:none;
+  z-index:0;
+  top:22%;
+  left:3%;
+  width:clamp(220px,30vw,410px);
+  height:clamp(290px,40vw,500px);
+  border:1px solid rgba(79,226,202,.17);
+  border-radius:44% 56% 66% 34% / 45% 40% 60% 55%;
+  background:
+    linear-gradient(145deg,rgba(76,224,196,.055),transparent 46%),
+    radial-gradient(ellipse at 40% 45%,rgba(93,118,248,.08),transparent 68%);
+  box-shadow:
+    inset 0 0 45px rgba(73,213,197,.035),
+    0 0 0 18px rgba(85,128,236,.018),
+    0 0 0 19px rgba(117,153,237,.055);
+  transform:rotate(31deg);
+  opacity:.62;
+}
+.main-area:after{
+  content:"";
+  position:fixed;
+  pointer-events:none;
+  z-index:0;
+  left:15%;
+  bottom:7%;
+  width:clamp(105px,16vw,210px);
+  aspect-ratio:1;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:
+    linear-gradient(145deg,rgba(91,236,209,.18),rgba(121,135,255,.04) 58%,rgba(121,135,255,.15));
+  filter:drop-shadow(0 14px 30px rgba(55,194,183,.12));
+  opacity:.58;
+  transform:rotate(18deg);
+  animation:et-prism-float 16s ease-in-out infinite alternate;
+}
+.topbar{
+  background:rgba(7,15,31,.78)!important;
+  border-bottom:1px solid rgba(135,181,225,.16)!important;
+  box-shadow:0 12px 38px rgba(0,0,0,.2)!important;
+  backdrop-filter:blur(24px)!important;
+}
+.page-intro h1,.section-heading h2{color:#f2f7ff!important}
+.page-intro p,.card-desc{color:#a7bbd2!important}
+.section-kicker,.section-kicker b{color:#73ead4!important}
+.welcome-panel{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:
+    radial-gradient(circle at 73% 28%,rgba(134,143,255,.28),transparent 27%),
+    radial-gradient(circle at 15% 90%,rgba(43,221,190,.22),transparent 40%),
+    linear-gradient(118deg,#101b3b 0%,#104e61 52%,#263d82 100%)!important;
+  border:1px solid rgba(124,224,218,.3)!important;
+  box-shadow:0 26px 70px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.055)!important;
+}
+.welcome-panel:after{
+  content:"";
+  position:absolute;
+  left:30%;
+  top:-24%;
+  width:clamp(150px,23vw,300px);
+  aspect-ratio:1;
+  pointer-events:none;
+  clip-path:polygon(50% 0,100% 35%,82% 100%,18% 100%,0 35%);
+  background:linear-gradient(145deg,rgba(132,255,226,.16),rgba(141,151,255,.045) 55%,rgba(141,151,255,.16));
+  filter:drop-shadow(0 15px 38px rgba(52,204,191,.12));
+  transform:rotate(25deg);
+  opacity:.78;
+}
+.welcome-art{z-index:2}
+.stat-card,.content-card,.day-card,.settings-tile,.settings-detail{
+  color:#edf6ff!important;
+  background:linear-gradient(148deg,rgba(20,38,67,.94),rgba(10,23,43,.96))!important;
+  border:1px solid rgba(135,177,224,.19)!important;
+  box-shadow:0 18px 46px rgba(0,0,0,.22)!important;
+  backdrop-filter:blur(16px);
+}
+.stat-card:hover,.settings-tile:hover{
+  border-color:rgba(87,231,207,.43)!important;
+  box-shadow:0 23px 52px rgba(0,0,0,.28)!important;
+}
+.stat-card strong,.content-card h3,.card-heading h3,.day-head h3,
+.settings-tile b,.settings-detail h2,.task-info b,.lesson b,
+.quick-link b,.book-info h3{color:#f1f7ff!important}
+.stat-label,.stat-foot,.card-desc,.task-info small,.lesson-no,
+.quick-link small,.teacher-card p,.book-info p,.book-info>small{color:#a2b7d0!important}
+@keyframes et-prism-orbit{
+  from{transform:rotate(-24deg) scale(.98) translate3d(0,0,0)}
+  to{transform:rotate(-16deg) scale(1.035) translate3d(14px,12px,0)}
+}
+@keyframes et-prism-float{
+  from{translate:0 0;rotate:0deg}
+  to{translate:0 -13px;rotate:9deg}
+}
+@media(max-width:760px){
+  .app-shell:after{width:82vw;top:-12%;left:-34%;opacity:.42}
+  .main-area:before{width:190px;height:260px;left:-105px;top:34%;opacity:.38}
+  .main-area:after{width:108px;left:5%;bottom:11%;opacity:.38}
+  .welcome-panel:after{left:5%;top:2%;width:145px;opacity:.5}
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell:after,.main-area:after{animation:none!important}
+}
