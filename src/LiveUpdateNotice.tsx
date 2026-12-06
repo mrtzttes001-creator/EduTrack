@@ -80,7 +80,7 @@ export default function LiveUpdateNotice() {
         if (
           !latest ||
           typeof latest.version !== 'string' ||
-          !latest.version ||
+          !/^[a-f0-9]{40}$/i.test(latest.version) ||
           typeof latest.url !== 'string' ||
           !/^https:\/\//i.test(latest.url) ||
           typeof latest.checksum !== 'string' ||
@@ -93,12 +93,11 @@ export default function LiveUpdateNotice() {
         const isGitHubReleaseAsset =
           bundleUrl.hostname === 'github.com' &&
           bundleUrl.pathname.startsWith('/mrtzttes001-creator/EduTrack/releases/download/ota-') &&
-          /\/bundle-[a-f0-9]{40}\.zip$/i.test(bundleUrl.pathname);
+          bundleUrl.pathname.endsWith(`/bundle-${latest.version}.zip`);
 
         const isLegacyPagesBundle =
           bundleUrl.hostname === 'mrtzttes001-creator.github.io' &&
-          bundleUrl.pathname.startsWith('/EduTrack/updates/bundle-') &&
-          bundleUrl.pathname.endsWith('.zip');
+          bundleUrl.pathname === `/EduTrack/updates/bundle-${latest.version}.zip`;
 
         if (!isGitHubReleaseAsset && !isLegacyPagesBundle) {
           throw new Error('مصدر التحديث غير موثوق.');
