@@ -18,6 +18,24 @@ type Grade = { id: string; subject: string; title: string; date: string; mark: n
 
 const ADMIN_EMAIL = 'hsamalsmwr0@gmail.com';
 
+function formatScore(value: number): string {
+  if (!Number.isFinite(value)) return '—';
+  const rounded = Math.round((value + Number.EPSILON) * 100) / 100;
+  return String(rounded);
+}
+
+function sumGradeScores(grades: Grade[]): { mark: number; total: number } {
+  return grades.reduce((sum, grade) => {
+    const mark = Number(grade.mark);
+    const total = Number(grade.total);
+    if (Number.isFinite(mark) && Number.isFinite(total) && mark >= 0 && total > 0 && mark <= total) {
+      sum.mark += mark;
+      sum.total += total;
+    }
+    return sum;
+  }, { mark: 0, total: 0 });
+}
+
 const nav: { id: Page; label: string; short: string }[] = [
   { id: 'dashboard', label: 'الرئيسية', short: '01' },
   { id: 'timetable', label: 'الجدول', short: '02' },
@@ -86,7 +104,8 @@ export default function App({ user }: { user: User }) {
   const initializedRef = useRef(false);
   const taskStateRef = useRef<Record<number, string>>({});
   const [mobileMenu, setMobileMenu] = useState(false);
-  const average = useMemo(() => grades.length ? Math.round(grades.reduce((sum, g) => sum + (g.mark / g.total) * 100, 0) / grades.length) : null, [grades]);
+  const gradeTotals = useMemo(() => sumGradeScores(grades), [grades]);
+  const totalScoreLabel = gradeTotals.total > 0 ? `${formatScore(gradeTotals.mark)} / ${formatScore(gradeTotals.total)}` : '—';
 
   useEffect(() => {
     if (isAdmin) return;
@@ -190,7 +209,8 @@ export default function App({ user }: { user: User }) {
   useEffect(() => {
     if (isAdmin) return;
     const profileRef = doc(db, 'studentProfiles', user.uid);
-    const fallbackName = user.displayName?.trim() || '';
+    const pendingNameKey = `edutrack:pending-name:${user.uid}`;
+    const fallbackName = user.displayName?.trim() || localStorage.getItem(pendingNameKey)?.trim() || '';
     const unsubscribe = onSnapshot(profileRef, snapshot => {
       const pendingKey = `edutrack:pending-username:${user.uid}`;
       const pendingUsername = localStorage.getItem(pendingKey)?.trim().toLowerCase() || '';
@@ -199,14 +219,15 @@ export default function App({ user }: { user: User }) {
       if (snapshot.exists()) {
         const profile = snapshot.data();
         const storedName = typeof profile.name === 'string' ? profile.name.trim() : '';
-        const resolvedName = storedName || fallbackName;
+        const isPlaceholderName = !storedName || storedName === 'غير محدد' || storedName === 'اسم غير محدد';
+        const resolvedName = !isPlaceholderName ? storedName : (fallbackName || storedName);
         setStudentName(resolvedName);
 
         const username = typeof profile.username === 'string' && profile.username
           ? profile.username
           : (pendingUsername || legacyUsername);
         const needsIdentityMigration = !profile.username || !profile.publicId;
-        const needsNameRepair = !storedName && !!fallbackName;
+        const needsNameRepair = isPlaceholderName && !!fallbackName;
 
         if (needsIdentityMigration || needsNameRepair) {
           void (async () => {
@@ -226,13 +247,15 @@ export default function App({ user }: { user: User }) {
             migration.update(profileRef, updates);
             await migration.commit();
             localStorage.removeItem(pendingKey);
+            localStorage.removeItem(pendingNameKey);
             setStudentName(resolvedName);
           })().catch(error => {
             console.error('EduTrack student identity/name migration failed:', error);
             setSyncStatus('تعذّر استكمال بيانات الاسم والهوية · تحقق من توفر اسم المستخدم');
           });
-        } else if (pendingUsername) {
+        } else if (pendingUsername || localStorage.getItem(pendingNameKey)) {
           localStorage.removeItem(pendingKey);
+          if (!isPlaceholderName || fallbackName) localStorage.removeItem(pendingNameKey);
         }
         return;
       }
@@ -245,7 +268,7 @@ export default function App({ user }: { user: User }) {
       batch.set(profileRef, {
         uid: user.uid,
         email: user.email || '',
-        name: fallbackName,
+        name: fallbackName || 'غير محدد',
         username,
         publicId: `ET-${user.uid}`,
         role: 'student',
@@ -253,6 +276,7 @@ export default function App({ user }: { user: User }) {
       });
       void batch.commit().then(() => {
         localStorage.removeItem(pendingKey);
+        localStorage.removeItem(pendingNameKey);
       }).catch(error => {
         console.error('EduTrack student profile creation failed:', error);
         setSyncStatus('تعذّر إنشاء ملف الطالب · قد يكون اسم المستخدم مستخدماً مسبقاً');
@@ -269,7 +293,19 @@ export default function App({ user }: { user: User }) {
     if (isAdmin) return;
     const gradesCollection = collection(db, 'studentRecords', user.uid, 'grades');
     const unsubscribe = onSnapshot(gradesCollection, snapshot => {
-      const rows = snapshot.docs.map(item => ({ id: item.id, ...item.data() } as Grade));
+      const rows = snapshot.docs.map(item => {
+        const data = item.data();
+        return {
+          id: item.id,
+          subject: typeof data.subject === 'string' ? data.subject : '',
+          title: typeof data.title === 'string' ? data.title : '',
+          date: typeof data.date === 'string' ? data.date : '',
+          mark: Number(data.mark),
+          total: Number(data.total),
+          note: typeof data.note === 'string' ? data.note : '',
+          type: typeof data.type === 'string' ? data.type : '',
+        } as Grade;
+      });
       rows.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
       setGrades(rows);
     }, error => {
@@ -331,7 +367,7 @@ export default function App({ user }: { user: User }) {
             <button className="stat-card" onClick={() => go('timetable')}><span className="stat-icon teal">▦</span><span className="stat-label">أيام الجدول</span><strong>5 <small>أيام</small></strong><span className="stat-foot">عرض الجدول الأسبوعي ↗</span></button>
             <button className="stat-card" onClick={() => go('btec')}><span className="stat-icon gold">✦</span><span className="stat-label">تمارين الوحدة الأولى</span><strong>3 <small>تمارين</small></strong><span className="stat-foot">متابعة متطلبات BTEC ↗</span></button>
             <button className="stat-card" onClick={() => go('grades')}><span className="stat-icon blue">▤</span><span className="stat-label">التقييمات المسجلة</span><strong>{grades.length} <small>تقييمات</small></strong><span className="stat-foot">إدارة سجل العلامات ↗</span></button>
-            <button className="stat-card" onClick={() => go('performance')}><span className="stat-icon violet">↗</span><span className="stat-label">المتوسط العام</span><strong>{average === null ? '—' : average + '%'} </strong><span className="stat-foot">تحليل التحصيل الأكاديمي ↗</span></button>
+            <button className="stat-card" onClick={() => go('performance')}><span className="stat-icon violet">↗</span><span className="stat-label">مجموع العلامات</span><strong>{totalScoreLabel}</strong><span className="stat-foot">تحليل التحصيل الأكاديمي ↗</span></button>
           </div>
 
           <div className="dashboard-lower">
@@ -390,7 +426,7 @@ export default function App({ user }: { user: User }) {
           <div className="grade-layout">
             <div className="content-card grade-summary">
               <span className="section-kicker">ملخص السجل</span><h3>نظرة على نتائجك</h3>
-              <div className="summary-big">{average === null ? '—' : average + '%'}<small>المتوسط العام</small></div>
+              <div className="summary-big">{totalScoreLabel}<small>مجموع العلامات المحصّلة / الكلية</small></div>
               <div className="summary-divider" />
               <div className="summary-line"><span>عدد التقييمات</span><b>{grades.length}</b></div>
               <div className="summary-line"><span>الواجبات</span><b>{grades.filter(g => g.type === 'واجب').length}</b></div>
@@ -405,15 +441,15 @@ export default function App({ user }: { user: User }) {
             </div>
           </div>
           <div className="content-card records-card"><div className="card-heading"><div><span className="section-kicker">YOUR RECORDS</span><h3>التقييمات المسجلة</h3></div><span className="record-count">{grades.length} سجل</span></div>
-            {grades.length === 0 ? <div className="empty-state"><span>▤</span><b>لا توجد علامات مسجلة بعد</b><small>ستظهر العلامات هنا عندما يضيفها مدير الحسابات.</small></div> : <div className="records-table-wrap"><table className="records-table"><thead><tr><th>المادة</th><th>التقييم</th><th>التاريخ</th><th>النتيجة</th><th>النوع</th></tr></thead><tbody>{grades.map(g => <tr key={g.id}><td>{g.subject}</td><td>{g.title}<small>{g.note}</small></td><td>{g.date || '—'}</td><td><b>{g.mark} / {g.total}</b></td><td>{g.type}</td></tr>)}</tbody></table></div>}
+            {grades.length === 0 ? <div className="empty-state"><span>▤</span><b>لا توجد علامات مسجلة بعد</b><small>ستظهر العلامات هنا عندما يضيفها مدير الحسابات.</small></div> : <div className="records-table-wrap"><table className="records-table"><thead><tr><th>المادة</th><th>التقييم</th><th>التاريخ</th><th>النتيجة</th><th>النوع</th></tr></thead><tbody>{grades.map(g => <tr key={g.id}><td>{g.subject}</td><td>{g.title}<small>{g.note}</small></td><td>{g.date || '—'}</td><td><b>{formatScore(g.mark)} / {formatScore(g.total)}</b></td><td>{g.type}</td></tr>)}</tbody></table></div>}
           </div>
         </section>}
 
         {page === 'performance' && <section className="page-content">
           <div className="page-intro"><span className="section-kicker">ACADEMIC INSIGHTS</span><h1>التحصيل الأكاديمي</h1><p>ملخص مبني على العلامات التي سجّلها مدير الحسابات في ملفك الدراسي.</p></div>
-          <div className="performance-hero content-card"><div><span className="section-kicker">المتوسط العام</span><div className="performance-number">{average === null ? '—' : average + '%'}</div><p>{grades.length ? `تم احتساب المتوسط من ${grades.length} تقييم مسجل.` : 'ستظهر النتائج هنا عندما يضيف مدير الحسابات علاماتك.'}</p></div><div className="ring-wrap"><div className="progress-ring" style={{ '--progress': `${average ?? 0}%` } as React.CSSProperties}><span>{average === null ? '—' : average + '%'}</span></div><small>المعدل المسجل</small></div></div>
+          <div className="performance-hero content-card"><div><span className="section-kicker">مجموع العلامات</span><div className="performance-number">{totalScoreLabel}</div><p>{grades.length ? `مجموع العلامات المحصّلة من أصل الدرجة الكلية في ${grades.length} تقييم.` : 'ستظهر النتائج هنا عندما يضيف مدير الحسابات علاماتك.'}</p></div><div className="ring-wrap"><strong>{grades.length}</strong><small>عدد التقييمات</small></div></div>
           <div className="section-heading"><div><span className="section-kicker">حسب المادة</span><h2>تفصيل الأداء</h2></div></div>
-          {grades.length === 0 ? <div className="content-card empty-state"><span>◌</span><b>لا تتوفر بيانات كافية</b><small>ستظهر مقارنة المواد بعد تسجيل التقييمات.</small><button className="outline-btn" onClick={() => go('grades')}>اذهب إلى سجل العلامات</button></div> : <div className="subject-performance">{Object.entries(grades.reduce<Record<string, number[]>>((acc, g) => { (acc[g.subject] ||= []).push(g.mark / g.total * 100); return acc; }, {})).map(([subject, marks]) => { const avg = Math.round(marks.reduce((a, b) => a + b, 0) / marks.length); return <div className="content-card subject-progress" key={subject}><div><b>{subject}</b><span>{avg}%</span></div><div className="progress-track"><i style={{ width: `${avg}%` }} /></div><small>{marks.length} تقييم</small></div>; })}</div>}
+          {grades.length === 0 ? <div className="content-card empty-state"><span>◌</span><b>لا تتوفر بيانات كافية</b><small>ستظهر مقارنة المواد بعد تسجيل التقييمات.</small><button className="outline-btn" onClick={() => go('grades')}>اذهب إلى سجل العلامات</button></div> : <div className="subject-performance">{Object.entries(grades.reduce<Record<string, { mark: number; total: number; count: number }>>((acc, grade) => { const item = acc[grade.subject] || { mark: 0, total: 0, count: 0 }; item.mark += Number(grade.mark) || 0; item.total += Number(grade.total) || 0; item.count += 1; acc[grade.subject] = item; return acc; }, {})).map(([subject, totals]) => { const progress = totals.total > 0 ? Math.min(100, Math.max(0, totals.mark / totals.total * 100)) : 0; return <div className="content-card subject-progress" key={subject}><div><b>{subject}</b><span>{formatScore(totals.mark)} / {formatScore(totals.total)}</span></div><div className="progress-track"><i style={{ width: `${progress}%` }} /></div><small>{totals.count} تقييم</small></div>; })}</div>}
         </section>}
 
         {page === 'teachers' && <section className="page-content"><div className="page-intro"><span className="section-kicker">PEOPLE & SUBJECTS</span><h1>دليل المعلمين</h1><p>أسماء المعلمين والمواد كما وردت في بيانات المنصة الأصلية.</p></div><div className="teacher-grid">{teachers.map((teacher, i) => <article className="content-card teacher-card" key={teacher.name}><div className={`teacher-avatar avatar-${i % 4}`}>{teacher.initials}</div><div><h3>{teacher.name}</h3><p>{teacher.subject}</p></div><span className="teacher-index">0{i + 1}</span></article>)}</div></section>}
