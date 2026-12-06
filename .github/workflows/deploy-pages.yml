@@ -11,11 +11,12 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages-library-hotfix
-  cancel-in-progress: true
+  group: edutrack-pages-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
+    timeout-minutes: 35
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -208,6 +209,7 @@ jobs:
           path: ./dist
 
   deploy:
+    timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

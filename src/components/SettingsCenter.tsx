@@ -28,7 +28,8 @@ export default function SettingsCenter({ user, isAdmin, accountName }: Props) {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const age = useMemo(() => ageFromBirthDate(birthDate), [birthDate]);
-  const today = new Date().toLocaleDateString('en-CA');
+  const currentDate = new Date();
+  const today = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(currentDate.getDate()).padStart(2, '0')}`;
 
   useEffect(() => {
     if (isAdmin) { setLoading(false); return; }
