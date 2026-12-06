@@ -43,12 +43,19 @@ async function readLatestManifest(): Promise<LiveUpdate> {
     return (typeof data === 'string' ? JSON.parse(data) : data) as LiveUpdate;
   }
 
-  const response = await fetch(`${UPDATE_MANIFEST_URL}?_check=${Date.now()}`, {
-    cache: 'no-store',
-    headers: { Accept: 'application/json' },
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return (await response.json()) as LiveUpdate;
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(`${UPDATE_MANIFEST_URL}?_check=${Date.now()}`, {
+      cache: 'no-store',
+      signal: controller.signal,
+      headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return (await response.json()) as LiveUpdate;
+  } finally {
+    window.clearTimeout(timeout);
+  }
 }
 
 export default function LiveUpdateNotice() {
@@ -121,6 +128,11 @@ export default function LiveUpdateNotice() {
     };
 
     void checkForUpdate();
+    // Keep looking while the app remains open; transient startup/network failures
+    // must not leave this session permanently unaware of a published release.
+    const pollTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void checkForUpdate();
+    }, 60000);
 
     void NativeApp.addListener('appStateChange', ({ isActive }) => {
       if (isActive) void checkForUpdate();
@@ -140,6 +152,7 @@ export default function LiveUpdateNotice() {
 
     return () => {
       active = false;
+      window.clearInterval(pollTimer);
       if (retryTimer) clearTimeout(retryTimer);
       window.removeEventListener('online', handleOnline);
       document.removeEventListener('visibilitychange', handleVisibility);
