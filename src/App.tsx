@@ -362,8 +362,8 @@ export default function App({ user }: { user: User }) {
         </header>
 
         {isAdmin && page === 'admin' && <AdminGrades adminUid={user.uid} />}
-        {isAdmin && page === 'admin-units' && <AdminBusinessUnits />}
-        {isAdmin && page === 'admin-exams' && <AdminFinalExams />}
+        {isAdmin && page === 'admin-units' && <AdminBusinessUnits adminUid={user.uid} />}
+        {isAdmin && page === 'admin-exams' && <AdminFinalExams adminUid={user.uid} />}
         {!isAdmin && page === 'final-exams' && <StudentFinalExams userId={user.uid} />}
 
         {page === 'dashboard' && <section className="page-content">
