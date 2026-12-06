@@ -96,30 +96,31 @@ jobs:
           if not plugin_gradle.is_file() or not engine_aar.is_file() or not app_gradle.is_file():
               raise SystemExit("Background Runner Gradle file or JS engine AAR is missing")
           plugin_text = plugin_gradle.read_text(encoding="utf-8")
-          pattern = r"implementation\\s+files\\(['\"]src/main/libs/android-js-engine-release\\.aar['\"]\\)"
-          plugin_text, replacements = re.subn(
-              pattern,
-              "compileOnly files('src/main/libs/android-js-engine-release.aar')",
-              plugin_text,
-              count=1,
-          )
-          if replacements != 1:
-              if "compileOnly files('src/main/libs/android-js-engine-release.aar')" not in plugin_text:
-                  raise SystemExit("Could not safely replace the Background Runner local AAR dependency")
+          original_dependency = "implementation files('src/main/libs/android-js-engine-release.aar')"
+          compile_dependency = "compileOnly files('src/main/libs/android-js-engine-release.aar')"
+          if original_dependency in plugin_text:
+              plugin_text = plugin_text.replace(original_dependency, compile_dependency, 1)
+          elif compile_dependency not in plugin_text:
+              raise SystemExit("Could not safely replace the Background Runner local AAR dependency")
           plugin_gradle.write_text(plugin_text, encoding="utf-8")
+
           app_libs = Path("android/app/libs")
           app_libs.mkdir(parents=True, exist_ok=True)
           target_aar = app_libs / engine_aar.name
           target_aar.write_bytes(engine_aar.read_bytes())
+
           app_text = app_gradle.read_text(encoding="utf-8")
-          dependency = "    implementation files('libs/android-js-engine-release.aar')"
-          if dependency not in app_text:
-              match = re.search(r"(?m)^dependencies\\s*\\{", app_text)
-              if not match:
+          app_dependency = "implementation files('libs/android-js-engine-release.aar')"
+          if app_dependency not in app_text:
+              marker = "dependencies {"
+              if marker not in app_text:
                   raise SystemExit("Could not find Android app dependencies block")
-              insert_at = match.end()
-              app_text = app_text[:insert_at] + "\\n" + dependency + app_text[insert_at:]
+              app_text = app_text.replace(marker, marker + "\n    " + app_dependency, 1)
           app_gradle.write_text(app_text, encoding="utf-8")
+          if compile_dependency not in plugin_gradle.read_text(encoding="utf-8"):
+              raise SystemExit("Background Runner AAR compileOnly verification failed")
+          if app_dependency not in app_gradle.read_text(encoding="utf-8"):
+              raise SystemExit("Android app AAR packaging verification failed")
           if "compileOnly files('src/main/libs/android-js-engine-release.aar')" not in plugin_gradle.read_text(encoding="utf-8"):
               raise SystemExit("Background Runner AAR compileOnly verification failed")
           if dependency not in app_gradle.read_text(encoding="utf-8"):
