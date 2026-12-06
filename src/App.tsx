@@ -53,7 +53,6 @@ const nav: { id: Page; label: string; short: string }[] = [
   { id: 'teachers', label: 'المعلمون', short: '06' },
   { id: 'library', label: 'المكتبة', short: '07' },
   { id: 'alarm', label: 'المنبّه الدراسي', short: '08' },
-  { id: 'updates', label: 'التحديثات', short: '09' },
   { id: 'final-exams', label: 'الامتحانات النهائية', short: '10' },
 ];
 
@@ -385,6 +384,9 @@ export default function App({ user }: { user: User }) {
         <div className="sidebar-account-actions">
           <button className={`sidebar-action-button ${page === 'settings' ? 'active' : ''}`} type="button" onClick={() => go('settings')}>
             <span className="sidebar-action-icon">⚙</span><span>الإعدادات</span><span className="sidebar-action-arrow">←</span>
+          </button>
+          <button className={`sidebar-action-button sidebar-updates-button ${page === 'updates' ? 'active' : ''}`} type="button" onClick={() => go('updates')}>
+            <span className="sidebar-action-icon">↻</span><span>التحديثات</span><span className="sidebar-action-arrow">←</span>
           </button>
           <div className="account-switcher-wrap sidebar-account-switcher">
             <button className="sidebar-action-button" type="button" onClick={() => void openAccountMenu()} aria-expanded={accountMenuOpen}>
