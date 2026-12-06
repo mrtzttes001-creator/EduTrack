@@ -79,6 +79,11 @@ export function syncUpdateBackgroundPreferences(): void {
 export async function requestUpdateNotificationPermission(): Promise<boolean> {
   if (!Capacitor.isNativePlatform()) return false;
 
+  const runnerPermission = await BackgroundRunner.checkPermissions();
+  if (runnerPermission.notifications !== 'granted') {
+    await BackgroundRunner.requestPermissions({ apis: ['notifications'] });
+  }
+
   let permission = await LocalNotifications.checkPermissions();
   if (permission.display !== 'granted') {
     permission = await LocalNotifications.requestPermissions();
