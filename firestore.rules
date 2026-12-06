@@ -60,6 +60,8 @@ service cloud.firestore {
             || !('publicId' in resource.data)
             || !('name' in resource.data)
             || resource.data.name == ''
+            || resource.data.name == 'غير محدد'
+            || resource.data.name == 'اسم غير محدد'
             || !exists(/databases/$(database)/documents/usernames/$(resource.data.username)))
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.email == resource.data.email
