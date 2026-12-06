@@ -6,6 +6,7 @@ import AuthGate from './AuthGate';
 import App from './App';
 import './index.css';
 import './live-updates.css';
+import './sidebar-theme.css';
 
 // Confirm that the JavaScript bundle started correctly.
 // The native updater uses this signal to keep a failed bundle from becoming permanent.
