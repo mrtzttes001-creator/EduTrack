@@ -14,6 +14,8 @@ on:
       - 'src/LiveUpdateNotice.tsx'
       - 'src/live-updates.css'
       - 'src/update-background.ts'
+      - 'src/components/SettingsCenter.tsx'
+      - 'src/components/settings-center.css'
       - 'public/runners/**'
       - 'src/main.tsx'
       - 'src/components/AlarmCenter.tsx'
