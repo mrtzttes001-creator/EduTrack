@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
-  collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc,
+  collection, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import './admin-content.css';
@@ -13,13 +13,28 @@ type BusinessUnit = {
 };
 type UnitDraft = { subject: string; unitNumber: string; title: string; summary: string; content: string };
 type FinalExam = {
-  id: string; subject: string; title: string; date: string; time: string;
+  id: string; subject: string; title: string; date: string; day: string; time: string;
   duration: string; details: string; published: boolean;
 };
-type ExamDraft = { subject: string; title: string; date: string; time: string; duration: string; details: string };
+type ExamDraft = { subject: string; title: string; date: string; day: string; time: string; duration: string; details: string };
+
+const examDays = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+function dayForDate(value: string) {
+  if (!value) return '';
+  const parsed = new Date(value + 'T12:00:00');
+  return Number.isNaN(parsed.getTime()) ? '' : examDays[parsed.getDay()];
+}
+const initialExamSchedule = [
+  { id: 'schedule-2026-12-15', date: '2026-12-15', day: 'الثلاثاء', subject: 'عربي' },
+  { id: 'schedule-2026-12-16', date: '2026-12-16', day: 'الأربعاء', subject: 'عربي وظيفي (ع وظيفي)' },
+  { id: 'schedule-2026-12-17', date: '2026-12-17', day: 'الخميس', subject: 'دين' },
+  { id: 'schedule-2026-12-19', date: '2026-12-19', day: 'السبت', subject: 'عربي (ع)' },
+  { id: 'schedule-2026-12-20', date: '2026-12-20', day: 'الأحد', subject: 'تاريخ الأردن' },
+  { id: 'schedule-2026-12-21', date: '2026-12-21', day: 'الإثنين', subject: 'مهارات الرقمية' },
+];
 
 const emptyUnit: UnitDraft = { subject: 'استكشاف الأعمال', unitNumber: '', title: '', summary: '', content: '' };
-const emptyExam: ExamDraft = { subject: 'استكشاف الأعمال', title: '', date: '', time: '', duration: '', details: '' };
+const emptyExam: ExamDraft = { subject: '', title: '', date: '', day: '', time: '', duration: '', details: '' };
 
 function messageForError(error: unknown, action: string) {
   console.error('EduTrack ' + action + ' failed:', error);
@@ -245,18 +260,31 @@ export function AdminFinalExams({ adminUid }: { adminUid: string }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Seed the supplied December 2026 timetable only when its deterministic record is absent.
+    // Existing manager edits are never overwritten by this initializer.
+    void Promise.all(initialExamSchedule.map(async item => {
+      const ref = doc(db, 'finalExams', item.id);
+      const existing = await getDoc(ref);
+      if (!existing.exists()) {
+        await setDoc(ref, {
+          ...item, title: item.subject, time: '', duration: '', details: '',
+          published: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+          createdBy: adminUid, updatedBy: adminUid,
+        });
+      }
+    })).catch(reason => setError(messageForError(reason, 'initial exam schedule')));
     const unsubscribe = onSnapshot(collection(db, 'finalExams'), snapshot => {
       const rows = snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as FinalExam);
       rows.sort((a, b) => ((a.date || '') + (a.time || '')).localeCompare((b.date || '') + (b.time || '')));
       setExams(rows); setLoading(false); setError('');
     }, reason => { setError(messageForError(reason, 'final exams')); setLoading(false); });
     return () => unsubscribe();
-  }, []);
+  }, [adminUid]);
 
   function edit(exam: FinalExam) {
     setEditingId(exam.id);
     setDraft({ subject: exam.subject || '', title: exam.title || '', date: exam.date || '',
-      time: exam.time || '', duration: exam.duration || '', details: exam.details || '' });
+      day: exam.day || dayForDate(exam.date || ''), time: exam.time || '', duration: exam.duration || '', details: exam.details || '' });
     setNotice('تم تحميل الامتحان للتعديل. أعد نشره لحفظ التغييرات للطلاب.');
     setError('');
   }
@@ -264,15 +292,15 @@ export function AdminFinalExams({ adminUid }: { adminUid: string }) {
 
   async function save(event: FormEvent<HTMLFormElement>, publish: boolean) {
     event.preventDefault();
-    if (!draft.subject || !draft.title.trim() || !draft.date || !draft.time) {
-      setError('أدخل المادة واسم الامتحان وتاريخه ووقته.'); return;
+    if (!draft.subject.trim() || !draft.date || !draft.day) {
+      setError('أدخل المادة والتاريخ واليوم.'); return;
     }
     setSaving(true); setError(''); setNotice('');
     try {
       const examId = editingId || doc(collection(db, 'finalExams')).id;
       await setDoc(doc(db, 'finalExams', examId), {
-        subject: draft.subject, title: draft.title.trim(), date: draft.date, time: draft.time,
-        duration: draft.duration.trim(), details: draft.details.trim(), published: publish,
+        subject: draft.subject.trim(), title: draft.title.trim() || draft.subject.trim(), date: draft.date,
+        day: draft.day, time: draft.time, duration: draft.duration.trim(), details: draft.details.trim(), published: publish,
         publishedAt: publish ? serverTimestamp() : null,
         updatedAt: serverTimestamp(), updatedBy: adminUid,
         ...(!exams.some(exam => exam.id === examId) ? { createdAt: serverTimestamp(), createdBy: adminUid } : {}),
@@ -305,13 +333,10 @@ export function AdminFinalExams({ adminUid }: { adminUid: string }) {
           {editingId && <button type="button" className="outline-btn" onClick={reset}>إلغاء التعديل</button>}</div>
         <form onSubmit={event => save(event, false)}>
           <div className="ac-form-grid">
-            <label>المادة<select value={draft.subject} onChange={e => setDraft({ ...draft, subject: e.target.value })}>
-              <option>استكشاف الأعمال</option><option>تمويل الأعمال</option><option>اللغة العربية</option>
-              <option>اللغة الإنجليزية</option><option>تاريخ الأردن</option><option>التربية الإسلامية</option><option>الحاسوب</option>
-            </select></label>
-            <label>اسم الامتحان<input required maxLength={140} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="مثال: الامتحان النهائي للفصل الأول" /></label>
-            <label>تاريخ الامتحان<input required type="date" value={draft.date} onChange={e => setDraft({ ...draft, date: e.target.value })} /></label>
-            <label>وقت الامتحان<input required type="time" value={draft.time} onChange={e => setDraft({ ...draft, time: e.target.value })} /></label>
+            <label>المادة<input required maxLength={100} value={draft.subject} onChange={e => setDraft({ ...draft, subject: e.target.value })} placeholder="اكتب اسم المادة" /></label>
+            <label>تاريخ الامتحان<input required type="date" value={draft.date} onChange={e => setDraft({ ...draft, date: e.target.value, day: dayForDate(e.target.value) })} /></label>
+            <label>اليوم<select required value={draft.day} onChange={e => setDraft({ ...draft, day: e.target.value })}><option value="">اختر اليوم</option>{examDays.map(day => <option key={day}>{day}</option>)}</select></label>
+            <label>وقت الامتحان (اختياري)<input type="time" value={draft.time} onChange={e => setDraft({ ...draft, time: e.target.value })} /></label>
             <label>المدة (اختياري)<input value={draft.duration} onChange={e => setDraft({ ...draft, duration: e.target.value })} maxLength={40} placeholder="مثال: ساعتان" /></label>
             <label className="ac-wide">تعليمات أو ملاحظات<textarea rows={4} value={draft.details} onChange={e => setDraft({ ...draft, details: e.target.value })} maxLength={3000} placeholder="تعليمات الامتحان، القاعة أو ملاحظات للطلاب..." /></label>
           </div>
@@ -331,7 +356,7 @@ export function AdminFinalExams({ adminUid }: { adminUid: string }) {
         {loading ? <div className="admin-empty">جارٍ تحميل الامتحانات...</div>
           : !exams.length ? <div className="admin-empty">لا توجد امتحانات مسجلة.</div>
           : <div className="ac-saved-list">{exams.map(exam => <article className="ac-saved-item" key={exam.id}>
-            <div className="ac-saved-copy"><span>{exam.subject} · {exam.date} · {exam.time}</span><b>{exam.title}</b>
+            <div className="ac-saved-copy"><span>{exam.day || dayForDate(exam.date)} · {exam.date} {exam.time ? '· ' + exam.time : ''}</span><b>{exam.subject || exam.title}</b>
               {exam.duration && <small>المدة: {exam.duration}</small>}{exam.details && <small>{exam.details}</small>}
               <small>{exam.published ? 'منشور لجميع الطلاب' : 'مسودة غير منشورة'}</small></div>
             <div className="ac-row-actions"><button type="button" className="outline-btn" onClick={() => edit(exam)}>تعديل</button>
