@@ -171,6 +171,10 @@ export default function App({ user }: { user: User }) {
     void StatusBar.setBackgroundColor({ color: '#09151d' });
 
     const homePage: Page = isAdmin ? 'admin' : 'dashboard';
+    const appStateListener = CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      if (!isActive) syncUpdateBackgroundPreferences();
+    });
+
     const backButtonListener = CapacitorApp.addListener('backButton', () => {
       if (mobileMenu) {
         setMobileMenu(false);
@@ -183,6 +187,7 @@ export default function App({ user }: { user: User }) {
 
     return () => {
       void backButtonListener.then(listener => listener.remove());
+      void appStateListener.then(listener => listener.remove());
     };
   }, [mobileMenu, page, isAdmin]);
 
