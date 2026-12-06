@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "build:mobile": "tsc -b && vite build --base=./",
     "preview": "vite preview",
-    "cap:sync": "npm run build:mobile && cap sync android"
+    "cap:sync": "npm run build:mobile && cap sync android",
+    "test:background": "node --test tests/background-update-runner.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",
