@@ -154,11 +154,21 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
       }
       setLastChecked(new Intl.DateTimeFormat('ar-JO', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date()));
 
+      const activeDownload = downloadVersion === latest.version &&
+        (state === 'downloading' || state === 'paused' || state === 'error');
+      if (activeDownload) {
+        setMessage(state === 'paused'
+          ? 'التنزيل متوقف مؤقتاً. النسبة المعروضة هي آخر نسبة مؤكدة من محرك التنزيل.'
+          : state === 'error'
+            ? 'تعذّرت المحاولة السابقة. آخر نسبة مؤكدة محفوظة ويمكن إعادة المحاولة.'
+            : 'جارٍ تنزيل التحديث. يعرض الشريط آخر نسبة تقدم مؤكدة من محرك التنزيل.');
+      }
+
       const installedMatches = installedVersion !== 'unknown' &&
         installedVersion !== 'تعذّر تحديد الإصدار' &&
         (latest.version === installedVersion || (!native && latest.version === CURRENT_BUILD_VERSION));
 
-      if (installedMatches) {
+      if (activeDownload) {\n        // Do not let the periodic manifest check hide or reset an active download.\n      } else if (installedMatches) {
         setState('current');
         setMessage('أنت تستخدم أحدث إصدار منشور من EduTrack.');
       } else if (latest.requiresNative) {
@@ -179,7 +189,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
     } finally {
       checkingRef.current = false;
     }
-  }, [installedVersion, native]);
+  }, [installedVersion, native, downloadVersion, state]);
 
   useEffect(() => {
     void checkForUpdates();
