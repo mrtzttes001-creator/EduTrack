@@ -109,7 +109,8 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
       try {
         const current = await CapacitorUpdater.current();
         if (!active) return;
-        setInstalledVersion(current.bundle.id === 'builtin' && CURRENT_BUILD_VERSION !== 'unknown'\n          ? CURRENT_BUILD_VERSION\n          : current.bundle.version || current.native || 'غير معروف');
+        setInstalledVersion(current.bundle.id === 'builtin' && CURRENT_BUILD_VERSION !== 'unknown'
+          ? CURRENT_BUILD_VERSION\n          : current.bundle.version || current.native || 'غير معروف');
         setInstalledBundleId(current.bundle.id || null);
       } catch (error) {
         console.warn('[EduTrack] Could not read installed bundle version:', error);
