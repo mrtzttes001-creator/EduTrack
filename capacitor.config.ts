@@ -1,3 +1,4 @@
+/// <reference types="@capacitor/background-runner" />
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
@@ -14,6 +15,14 @@ const config: CapacitorConfig = {
       launchAutoHide: true,
       backgroundColor: '#09151d',
       showSpinner: false,
+    },
+    BackgroundRunner: {
+      label: 'com.mohammedaziz.edutrack.update-checker',
+      src: 'runners/background.js',
+      event: 'checkForUpdates',
+      repeat: true,
+      interval: 15,
+      autoStart: true,
     },
     CapacitorUpdater: {
       appId: 'com.mohammedaziz.edutrack',
