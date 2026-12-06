@@ -3,3 +3,26 @@ dist
 dist-ssr
 *.local
 *.tsbuildinfo
+
+# Local environment and generated artifacts
+.env
+.env.*
+!.env.example
+*.local
+
+# Private signing material — never commit release credentials or keystores
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+key.properties
+
+# Firebase local tooling
+.firebase/
+firebase-debug.log
+ui-debug.log
+
+# OS/editor files
+.DS_Store
+Thumbs.db
