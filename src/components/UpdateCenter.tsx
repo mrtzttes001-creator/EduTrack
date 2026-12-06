@@ -57,7 +57,7 @@ async function readLatestManifest(): Promise<LiveUpdate> {
 }
 
 function validateUpdate(update: LiveUpdate) {
-  if (!update || typeof update.version !== 'string' || !update.version ||
+  if (!update || typeof update.version !== 'string' || !/^[a-f0-9]{40}$/i.test(update.version) ||
       typeof update.url !== 'string' || !/^https:\/\//i.test(update.url) ||
       typeof update.checksum !== 'string' || !/^[a-f0-9]{64}$/i.test(update.checksum)) {
     throw new Error('بيانات التحديث غير مكتملة أو غير صالحة.');
@@ -65,9 +65,9 @@ function validateUpdate(update: LiveUpdate) {
   const url = new URL(update.url);
   const releaseAsset = url.hostname === 'github.com' &&
     url.pathname.startsWith('/mrtzttes001-creator/EduTrack/releases/download/ota-') &&
-    /\/bundle-[a-f0-9]{40}\.zip$/i.test(url.pathname);
+    url.pathname.endsWith(`/bundle-${update.version}.zip`);
   const legacyAsset = url.hostname === 'mrtzttes001-creator.github.io' &&
-    url.pathname.startsWith('/EduTrack/updates/bundle-') && url.pathname.endsWith('.zip');
+    url.pathname === `/EduTrack/updates/bundle-${update.version}.zip`;
   if (!releaseAsset && !legacyAsset) throw new Error('تعذّر التحقق من مصدر التحديث.');
 }
 
