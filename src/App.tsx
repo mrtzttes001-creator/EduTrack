@@ -11,9 +11,11 @@ import UpdateCenter from './components/UpdateCenter';
 import Library from './components/Library';
 import AlarmCenter from './components/AlarmCenter';
 import AdminGrades from './components/AdminGrades';
+import { AdminBusinessUnits, AdminFinalExams } from './components/AdminLearningManager';
+import { StudentBusinessUnits, StudentFinalExams } from './components/StudentPublishedContent';
 import './components/alarm.css';
 
-type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'admin';
+type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams';
 type Grade = { id: string; subject: string; title: string; date: string; mark: number; total: number; note: string; type: string };
 
 const ADMIN_EMAIL = 'hsamalsmwr0@gmail.com';
@@ -46,6 +48,7 @@ const nav: { id: Page; label: string; short: string }[] = [
   { id: 'library', label: 'المكتبة', short: '07' },
   { id: 'alarm', label: 'المنبّه الدراسي', short: '08' },
   { id: 'updates', label: 'التحديثات', short: '09' },
+  { id: 'final-exams', label: 'الامتحانات النهائية', short: '10' },
 ];
 
 const timetable = [
@@ -327,8 +330,12 @@ export default function App({ user }: { user: User }) {
     setTaskState(current => ({ ...current, [index]: states[(states.indexOf(current[index] || 'لم يبدأ') + 1) % states.length] }));
   }
 
-  const visibleNav = isAdmin ? [{ id: 'admin' as Page, label: 'إدارة الطلاب والعلامات', short: '01' }] : nav;
-  const title = isAdmin ? 'إدارة الطلاب والعلامات' : nav.find(item => item.id === page)?.label || 'الرئيسية';
+  const visibleNav = isAdmin ? [
+    { id: 'admin' as Page, label: 'الطلاب والعلامات', short: '01' },
+    { id: 'admin-units' as Page, label: 'إدارة وحدات الأعمال', short: '02' },
+    { id: 'admin-exams' as Page, label: 'الامتحانات النهائية', short: '03' },
+  ] : nav;
+  const title = (isAdmin ? visibleNav.find(item => item.id === page)?.label : nav.find(item => item.id === page)?.label) || 'الرئيسية';
   return (
     <div className="app-shell" dir="rtl">
       <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
@@ -355,6 +362,9 @@ export default function App({ user }: { user: User }) {
         </header>
 
         {isAdmin && page === 'admin' && <AdminGrades adminUid={user.uid} />}
+        {isAdmin && page === 'admin-units' && <AdminBusinessUnits />}
+        {isAdmin && page === 'admin-exams' && <AdminFinalExams />}
+        {!isAdmin && page === 'final-exams' && <StudentFinalExams userId={user.uid} />}
 
         {page === 'dashboard' && <section className="page-content">
           <div className="welcome-panel">
@@ -397,6 +407,7 @@ export default function App({ user }: { user: User }) {
 
         {page === 'btec' && <section className="page-content">
           <div className="page-intro"><span className="section-kicker">BTEC · BUSINESS PATHWAY</span><h1>مسار الأعمال</h1><p>يجمع هذا المسار مادتي استكشاف الأعمال وتمويل الأعمال في قسم واحد، مع فصل محتوى كل مادة.</p></div>
+          <StudentBusinessUnits userId={user.uid} />
           <div className="content-card criteria-card">
             <div className="card-heading"><div><span className="section-kicker">المادة الأولى · Exploring Business</span><h3>استكشاف الأعمال — الوحدة الأولى</h3></div><span className="unit-chip">UNIT 01</span></div>
             <p className="card-desc">نوع الوحدة: تقييم داخلي (Internal Assessment). الهدف العام: دراسة أهداف المؤسسات، هياكلها، وبيئة أعمالها.</p>
