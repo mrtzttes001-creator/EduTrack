@@ -21,6 +21,8 @@ const subjects = [
 
 const DB_NAME = 'EduTrackBooks';
 const STORE_NAME = 'offlineBooks';
+const MAX_PDF_FILE_BYTES = 50 * 1024 * 1024;
+const MAX_PDF_CANVAS_PIXELS = 8_000_000;
 
 function openBookDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -153,7 +155,7 @@ function makeBookId(): string {
 
 async function isPdfFile(file: File): Promise<boolean> {
   if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') return false;
-  if (file.size < 8) return false;
+  if (file.size < 8 || file.size > MAX_PDF_FILE_BYTES) return false;
   const header = new TextDecoder().decode(await file.slice(0, 1024).arrayBuffer());
   return header.includes('%PDF-');
 }
@@ -237,9 +239,11 @@ function PdfReader({
         const canvas = canvasRef.current;
         const context = canvas.getContext('2d', { alpha: false });
         if (!context) return;
-        // Render at a deliberately higher backing resolution than the CSS display size.
-        // Many Android WebViews report a low DPR; trusting it makes small Arabic text look soft.
-        const pixelRatio = Math.min(Math.max(window.devicePixelRatio || 1, 3), 3);
+        // Cap device pixel ratio and canvas area to avoid excessive WebView memory use.
+        // Large or malformed PDF pages must not allocate unbounded backing canvases.
+        const requestedRatio = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
+        const viewportPixels = Math.max(1, viewport.width * viewport.height);
+        const pixelRatio = Math.min(requestedRatio, Math.sqrt(MAX_PDF_CANVAS_PIXELS / viewportPixels));
         canvas.width = Math.ceil(viewport.width * pixelRatio);
         canvas.height = Math.ceil(viewport.height * pixelRatio);
         canvas.style.width = Math.floor(viewport.width) + 'px';
@@ -350,12 +354,18 @@ export default function Library() {
     setMessage('');
     let savedCount = 0;
     let invalidCount = 0;
+    let tooLargeCount = 0;
     let storageError: unknown = null;
 
     try {
       requestPersistentLocalStorage();
       for (let index = 0; index < selectedFiles.length; index += 1) {
         const file = selectedFiles[index];
+        if (file.size > MAX_PDF_FILE_BYTES) {
+          tooLargeCount += 1;
+          setSaveProgress(Math.round(((index + 1) / selectedFiles.length) * 100));
+          continue;
+        }
         let validPdf = false;
         try {
           validPdf = await isPdfFile(file);
@@ -396,10 +406,16 @@ export default function Library() {
             ? 'تم حفظ ' + savedCount + ' ملف محلياً، وتعذّر حفظ ملف آخر.'
             : 'تعذّر حفظ الملف في مساحة التطبيق المحلية. أعد المحاولة.');
         }
-      } else if (savedCount && invalidCount) {
-        setMessage('تم حفظ ' + savedCount + ' ملف PDF على هذا الجهاز، وتم تجاهل ' + invalidCount + ' ملف غير صالح.');
+      } else if (savedCount && (invalidCount || tooLargeCount)) {
+        const skipped = [
+          invalidCount ? 'تجاهلنا ' + invalidCount + ' ملف غير صالح' : '',
+          tooLargeCount ? 'تجاوز ' + tooLargeCount + ' ملف حد 50 MB' : '',
+        ].filter(Boolean).join('، ');
+        setMessage('تم حفظ ' + savedCount + ' ملف PDF على هذا الجهاز؛ ' + skipped + '.');
       } else if (savedCount) {
         setMessage('تم حفظ ' + savedCount + ' ملف PDF على هذا الجهاز. أصبح متاحاً للقراءة دون إنترنت.');
+      } else if (tooLargeCount) {
+        setMessage('لم تتم إضافة الملفات الكبيرة. الحد الأقصى لحجم ملف PDF الواحد هو 50 MB.');
       } else {
         setMessage('لم تتم إضافة أي ملف. اختر ملفات PDF سليمة فقط.');
       }
