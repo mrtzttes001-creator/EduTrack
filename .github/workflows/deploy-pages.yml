@@ -33,6 +33,9 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Apply compatible dependency security patches
+        run: npm audit fix --no-fund
+
       # Build the normal website for GitHub Pages.
       - name: Build website
         env:
