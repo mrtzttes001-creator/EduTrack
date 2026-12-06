@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   addDoc,
   collection,
   deleteDoc,
   doc,
+  getDoc,
   onSnapshot,
   getDocs,
   serverTimestamp,
@@ -64,8 +65,21 @@ function formatScore(value: number): string {
 // Older versions used the UID stored inside the student profile document.
 // Copy any grades written under that legacy UID into the canonical Auth UID path.
 // Source records are intentionally retained; existing destination records are never overwritten.
-async function restoreLegacyGrades(studentUid: string, legacyUid: string): Promise<number> {
+async function restoreLegacyGrades(student: StudentProfile): Promise<number> {
+  const { uid: studentUid, legacyUid, email } = student;
   if (!legacyUid || legacyUid === studentUid) return 0;
+
+  // Never copy records from a legacy UID that belongs to a different registered email.
+  const legacyProfile = await getDoc(doc(db, 'studentProfiles', legacyUid));
+  if (legacyProfile.exists()) {
+    const legacyEmail = typeof legacyProfile.data().email === 'string'
+      ? legacyProfile.data().email.trim().toLowerCase()
+      : '';
+    const currentEmail = (email || '').trim().toLowerCase();
+    if (!legacyEmail || !currentEmail || legacyEmail !== currentEmail) {
+      throw new Error('Legacy UID is linked to a different or unverifiable student profile.');
+    }
+  }
 
   const legacyRef = collection(db, 'studentRecords', legacyUid, 'grades');
   const currentRef = collection(db, 'studentRecords', studentUid, 'grades');
@@ -116,8 +130,10 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
   const [editingId, setEditingId] = useState('');
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
+  const legacyMigrationStartedRef = useRef(new Set<string>());
 
   useEffect(() => {
+    let active = true;
     const unsubscribe = onSnapshot(collection(db, 'studentProfiles'), snapshot => {
       const rows = snapshot.docs
         .map(item => {
@@ -134,12 +150,54 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
       setStudents(rows);
       setStudentsLoading(false);
       setStudentsError('');
+
+      // Restore every affected student's old records automatically when the manager opens the roster.
+      const legacyStudents = rows.filter(student => student.legacyUid && student.legacyUid !== student.uid)
+        .filter(student => {
+          const key = `${student.uid}:${student.legacyUid}`;
+          if (legacyMigrationStartedRef.current.has(key)) return false;
+          legacyMigrationStartedRef.current.add(key);
+          return true;
+        });
+
+      if (legacyStudents.length) {
+        void (async () => {
+          let restoredTotal = 0;
+          let restoredStudents = 0;
+          let failedStudents = 0;
+
+          for (const student of legacyStudents) {
+            const key = `${student.uid}:${student.legacyUid}`;
+            try {
+              const restoredCount = await restoreLegacyGrades(student);
+              if (restoredCount > 0) {
+                restoredTotal += restoredCount;
+                restoredStudents += 1;
+              }
+            } catch (error) {
+              console.error(`EduTrack legacy grade restoration failed for ${student.uid}:`, error);
+              failedStudents += 1;
+              legacyMigrationStartedRef.current.delete(key);
+            }
+          }
+
+          if (!active) return;
+          const messages: string[] = [];
+          if (restoredTotal > 0) {
+            messages.push(`تمت استعادة ${restoredTotal} علامة قديمة إلى ${restoredStudents} حسابات طلاب`);
+          }
+          if (failedStudents > 0) {
+            messages.push(`تعذّر التحقق من ${failedStudents} حسابات بسبب اختلاف معرّف أو صلاحيات`);
+          }
+          if (messages.length) setNotice(messages.join(' · ') + '.');
+        })();
+      }
     }, error => {
       console.error('EduTrack admin roster listener failed:', error);
       setStudentsError('تعذّر تحميل قائمة الطلاب. تحقق من نشر قواعد Firestore الجديدة.');
       setStudentsLoading(false);
     });
-    return () => unsubscribe();
+    return () => { active = false; unsubscribe(); };
   }, []);
 
   useEffect(() => {
@@ -185,7 +243,6 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
     setDraft(emptyDraft);
 
     const gradesRef = collection(db, 'studentRecords', selectedStudent.uid, 'grades');
-    let active = true;
     const unsubscribe = onSnapshot(gradesRef, snapshot => {
       const rows = snapshot.docs.map(item => {
         const data = item.data();
@@ -209,21 +266,8 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
       setGradesLoading(false);
     });
 
-    if (selectedStudent.legacyUid && selectedStudent.legacyUid !== selectedStudent.uid) {
-      void restoreLegacyGrades(selectedStudent.uid, selectedStudent.legacyUid)
-        .then(restoredCount => {
-          if (active && restoredCount > 0) {
-            setNotice(`تمت استعادة ${restoredCount} علامة قديمة وربطها بحساب الطالب الصحيح. لم تُحذف النسخ الأصلية.`);
-          }
-        })
-        .catch(error => {
-          console.error('EduTrack legacy grade restoration failed:', error);
-          if (active) setSelectedError('تعذّر استعادة العلامات القديمة تلقائياً. تحقق من صلاحيات Firestore ثم أعد فتح ملف الطالب.');
-        });
-    }
-
-    return () => { active = false; unsubscribe(); };
-  }, [selectedStudent?.uid, selectedStudent?.legacyUid]);
+    return () => unsubscribe();
+  }, [selectedStudent?.uid]);
 
   async function saveStudentName() {
     if (!selectedStudent) return;
