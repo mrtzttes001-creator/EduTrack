@@ -1,0 +1,69 @@
+/* Persistent multi-account session controls */
+.account-switcher-wrap { position: relative; z-index: 30; }
+.account-switcher-trigger {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 35px; padding: 0 11px; border-radius: 10px;
+  border: 1px solid rgba(95, 161, 150, .28);
+  background: linear-gradient(135deg, rgba(68, 145, 132, .12), rgba(86, 125, 171, .1));
+  color: var(--text-primary, #d9e7eb); font: inherit; font-size: 11px; font-weight: 700;
+  cursor: pointer; transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.account-switcher-trigger:hover { border-color: rgba(104, 201, 177, .55); background: rgba(69, 151, 135, .18); transform: translateY(-1px); }
+.account-switcher-trigger-icon { color: #7bd7bd; font-size: 16px; line-height: 1; }
+.account-switcher-chevron { color: #91aaa9; font-size: 13px; }
+.account-switcher-menu {
+  position: absolute; top: calc(100% + 10px); left: 0; width: min(310px, calc(100vw - 34px));
+  padding: 11px; border: 1px solid rgba(120, 175, 177, .2); border-radius: 16px;
+  background: linear-gradient(155deg, #152a3a, #102130 75%);
+  box-shadow: 0 18px 55px rgba(0,0,0,.32); color: #e8f2f3;
+  animation: account-menu-enter .16s ease-out;
+}
+.account-switcher-menu-head { padding: 5px 7px 10px; border-bottom: 1px solid rgba(145, 183, 190, .12); }
+.account-switcher-menu-head b { display: block; font-size: 12px; }
+.account-switcher-menu-head small { display: block; margin-top: 4px; color: #92aab4; font-size: 9px; }
+.account-switcher-option {
+  display: flex; align-items: center; gap: 9px; width: 100%; margin-top: 7px; padding: 9px;
+  border: 1px solid transparent; border-radius: 11px; background: rgba(255,255,255,.035);
+  color: inherit; text-align: right; cursor: pointer; transition: background .18s ease, border-color .18s ease;
+}
+.account-switcher-option:hover { background: rgba(91, 177, 158, .12); border-color: rgba(109, 197, 174, .2); }
+.account-switcher-avatar, .saved-account-avatar {
+  display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px;
+  border-radius: 11px; background: linear-gradient(145deg, #bcebd7, #5cbaa9);
+  color: #103b3a; font-size: 13px; font-weight: 800;
+}
+.account-switcher-option > span:nth-child(2) { display: grid; min-width: 0; flex: 1; gap: 3px; }
+.account-switcher-option b { font-size: 10px; }
+.account-switcher-option small { overflow: hidden; color: #91aab5; font-size: 9px; text-overflow: ellipsis; direction: ltr; text-align: right; }
+.account-switcher-option i { color: #8bd8bd; font-size: 8px; font-style: normal; white-space: nowrap; }
+.account-switcher-empty { padding: 10px 7px; color: #9ab0ba; font-size: 10px; }
+.account-switcher-add {
+  width: 100%; margin-top: 9px; padding: 10px; border: 1px dashed rgba(117, 194, 176, .34);
+  border-radius: 10px; background: rgba(66, 143, 127, .1); color: #a5e6d0;
+  font: inherit; font-size: 10px; font-weight: 700; cursor: pointer;
+}
+.account-switcher-add:hover { background: rgba(66, 143, 127, .2); }
+.saved-accounts { margin-top: 19px; padding-top: 15px; border-top: 1px solid rgba(145, 183, 190, .14); }
+.saved-accounts-heading b { display: block; color: #dcebea; font-size: 11px; }
+.saved-accounts-heading small { display: block; margin-top: 4px; color: #91a8b2; font-size: 9px; line-height: 1.7; }
+.saved-accounts-list { display: grid; gap: 6px; margin-top: 9px; }
+.saved-account-item {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px;
+  border: 1px solid rgba(124, 174, 180, .13); border-radius: 11px;
+  background: rgba(255,255,255,.035); color: #e5eff0; text-align: right; cursor: pointer;
+}
+.saved-account-item:disabled { opacity: .6; cursor: wait; }
+.saved-account-item:hover { border-color: rgba(111, 204, 177, .35); background: rgba(71, 154, 135, .11); }
+.saved-account-copy { display: grid; min-width: 0; flex: 1; gap: 3px; }
+.saved-account-copy b { font-size: 10px; }
+.saved-account-copy small { overflow: hidden; color: #91aab5; font-size: 9px; direction: ltr; text-align: right; text-overflow: ellipsis; }
+.saved-account-arrow { color: #8ed8c2; }
+@keyframes account-menu-enter { from { opacity: 0; transform: translateY(-5px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 760px) {
+  .account-switcher-trigger { min-height: 33px; padding: 0 8px; font-size: 10px; }
+  .account-switcher-menu { left: auto; right: 0; width: min(300px, calc(100vw - 28px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-switcher-menu { animation: none; }
+  .account-switcher-trigger, .account-switcher-option { transition: none; }
+}
