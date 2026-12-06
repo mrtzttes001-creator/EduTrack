@@ -83,8 +83,19 @@ const teachers = [
 
 
 
-function readTasks(): Record<number, string> {
-  try { return JSON.parse(localStorage.getItem('edu_tasks') || '{}') as Record<number, string>; } catch { return {}; }
+function taskStorageKey(uid: string): string {
+  return `edu_tasks:${uid}`;
+}
+
+function readTasks(uid: string): Record<number, string> {
+  try {
+    const value = JSON.parse(localStorage.getItem(taskStorageKey(uid)) || '{}');
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? value as Record<number, string>
+      : {};
+  } catch {
+    return {};
+  }
 }
 function Icon({ name }: { name: string }) {
   const paths: Record<string, string> = {
@@ -165,7 +176,7 @@ export default function App({ user }: { user: User }) {
             && snapshot.data().taskState
             && typeof snapshot.data().taskState === 'object'
             ? snapshot.data().taskState as Record<number, string>
-            : readTasks();
+            : readTasks(user.uid);
           taskStateRef.current = initialTasks;
           setTaskState(initialTasks);
 
@@ -204,7 +215,7 @@ export default function App({ user }: { user: User }) {
   useEffect(() => {
     if (!cloudReady) return;
     taskStateRef.current = taskState;
-    localStorage.setItem('edu_tasks', JSON.stringify(taskState));
+    localStorage.setItem(taskStorageKey(user.uid), JSON.stringify(taskState));
     const dataRef = doc(db, 'users', user.uid, 'private', 'studentData');
     setDoc(dataRef, { taskState, updatedAt: serverTimestamp() }, { merge: true })
       .then(() => setSyncStatus('متصل · بياناتك محفوظة سحابياً'))
