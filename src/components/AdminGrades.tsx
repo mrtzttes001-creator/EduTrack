@@ -17,6 +17,8 @@ type StudentProfile = {
   email: string;
   name: string;
   role: string;
+  username?: string;
+  publicId?: string;
 };
 
 type Grade = {
@@ -112,7 +114,9 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
     if (!needle) return students;
     return students.filter(student =>
       (student.name || '').toLocaleLowerCase().includes(needle)
-      || (student.email || '').toLocaleLowerCase().includes(needle),
+      || (student.email || '').toLocaleLowerCase().includes(needle)
+      || (student.username || '').toLocaleLowerCase().includes(needle)
+      || (student.publicId || '').toLocaleLowerCase().includes(needle),
     );
   }, [students, search]);
 
@@ -296,7 +300,7 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
                   <span className="admin-student-avatar">{(student.name || student.email || 'ط').slice(0, 1)}</span>
                   <span className="admin-student-copy">
                     <strong>{student.name || 'اسم غير محدد'}</strong>
-                    <small>{student.email || 'بريد غير متاح'}</small>
+                    <small>{student.username ? `@${student.username}` : 'اسم مستخدم غير مضاف'} · {student.email || 'بريد غير متاح'}</small>
                   </span>
                   <span className="admin-student-chevron">‹</span>
                 </button>
@@ -309,7 +313,7 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
             : <>
               <div className="content-card admin-student-profile">
                 <div className="admin-section-heading">
-                  <div><span className="section-kicker">STUDENT PROFILE</span><h2>{selectedStudent.name || 'اسم الطالب غير محدد'}</h2><p>{selectedStudent.email}</p></div>
+                  <div><span className="section-kicker">STUDENT PROFILE</span><h2>{selectedStudent.name || 'اسم الطالب غير محدد'}</h2><p>{selectedStudent.email}</p><p>اسم المستخدم: @{selectedStudent.username || 'غير مضاف'}</p><p>المعرّف الفريد: {selectedStudent.publicId || `ET-${selectedStudent.uid}`}</p></div>
                   <span className="admin-student-tag">طالب مسجل</span>
                 </div>
                 <div className="admin-name-editor">
