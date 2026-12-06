@@ -1,0 +1,26 @@
+.student-published-content{margin:18px 0}
+.sc-muted{color:#91a6a8;font-size:11px;line-height:1.9}
+.sc-error{color:#efb4b4;font-size:11px;line-height:1.9}
+.sc-unit-list{display:grid;gap:9px;margin-top:15px}
+.sc-unit{border:1px solid #29434a;background:#0d2028;border-radius:12px;overflow:hidden}
+.sc-unit summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;cursor:pointer;list-style:none}
+.sc-unit summary::-webkit-details-marker{display:none}
+.sc-unit summary>span{display:grid;gap:5px;min-width:0}
+.sc-unit summary small{font-size:9px;color:#8fb9a5}
+.sc-unit summary b{font-size:12px;color:#e1ebe5}
+.sc-unit summary em{font-size:10px;color:#92a8a5;font-style:normal;line-height:1.7}
+.sc-unit summary strong{font-size:9px;color:#e3c274;white-space:nowrap}
+.sc-unit-content{padding:15px;border-top:1px solid #29434a;color:#d0dfd8;font-size:12px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere}
+.sc-exam-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.sc-exam{min-width:0}
+.sc-exam-top{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#91aaa6;font-size:10px}
+.sc-exam-top b{padding:5px 8px;border-radius:20px;font-size:9px}
+.sc-exam-top .is-upcoming{background:#1d4038;color:#a8d7b8}
+.sc-exam-top .is-past{background:#392d2f;color:#dca7a7}
+.sc-exam h3{font-size:16px;color:#e2ece6;margin:14px 0}
+.sc-exam-date{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid #314a4e;border-radius:10px;background:#0c1c24;color:#e6c574;direction:ltr}
+.sc-exam-date strong{font:700 15px Manrope}
+.sc-exam-date span{font:700 14px Manrope}
+.sc-exam p{font-size:10px;color:#99b0aa;margin:12px 0 0}
+.sc-exam-details{margin-top:12px;color:#b1c4bd;font-size:10px;line-height:1.9;white-space:pre-wrap}
+@media(max-width:760px){.sc-exam-grid{grid-template-columns:1fr}}
