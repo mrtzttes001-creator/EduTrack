@@ -3,17 +3,20 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import type { User } from 'firebase/auth';
-import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
 import { db, auth } from './firebase';
 import DayInfoPanel from './components/DayInfoPanel';
 import UpdateCenter from './components/UpdateCenter';
 import Library from './components/Library';
 import AlarmCenter from './components/AlarmCenter';
+import AdminGrades from './components/AdminGrades';
 import './components/alarm.css';
 
-type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates';
+type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'admin';
 type Grade = { id: string; subject: string; title: string; date: string; mark: number; total: number; note: string; type: string };
+
+const ADMIN_EMAIL = 'hsamalsmwr0@gmail.com';
 
 const nav: { id: Page; label: string; short: string }[] = [
   { id: 'dashboard', label: 'الرئيسية', short: '01' },
@@ -35,8 +38,6 @@ const timetable = [
   { day: 'الخميس', lessons: ['اللغة الإنجليزية', 'التربية الإسلامية', 'الحاسوب', 'الحاسوب', 'تمويل الأعمال'] },
 ];
 
-const businessPathSubjects = ['استكشاف الأعمال', 'تمويل الأعمال'];
-const subjects = [...new Set(timetable.flatMap(day => day.lessons))].filter(subject => !businessPathSubjects.includes(subject));
 const alarmSubjects = [...new Set([...timetable.flatMap(day => day.lessons), 'مذاكرة عامة'])];
 
 const tasks = [
@@ -56,9 +57,6 @@ const teachers = [
 
 
 
-function readGrades(): Grade[] {
-  try { return JSON.parse(localStorage.getItem('edu_grades') || '[]') as Grade[]; } catch { return []; }
-}
 function readTasks(): Record<number, string> {
   try { return JSON.parse(localStorage.getItem('edu_tasks') || '{}') as Record<number, string>; } catch { return {}; }
 }
@@ -78,24 +76,24 @@ function Icon({ name }: { name: string }) {
 }
 
 export default function App({ user }: { user: User }) {
-  const [page, setPage] = useState<Page>('dashboard');
+  const isAdmin = user.email?.trim().toLowerCase() === ADMIN_EMAIL;
+  const [page, setPage] = useState<Page>(isAdmin ? 'admin' : 'dashboard');
   const [grades, setGrades] = useState<Grade[]>([]);
+  const [studentName, setStudentName] = useState(user.displayName || '');
   const [taskState, setTaskState] = useState<Record<number, string>>({});
   const [cloudReady, setCloudReady] = useState(false);
   const [syncStatus, setSyncStatus] = useState('جارٍ تحميل بياناتك…');
   const initializedRef = useRef(false);
-  const gradesRef = useRef<Grade[]>([]);
   const taskStateRef = useRef<Record<number, string>>({});
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [form, setForm] = useState({ subject: '', title: '', date: '', mark: '', total: '100', note: '', type: 'واجب' });
-  const [notice, setNotice] = useState('');
   const average = useMemo(() => grades.length ? Math.round(grades.reduce((sum, g) => sum + (g.mark / g.total) * 100, 0) / grades.length) : null, [grades]);
 
   useEffect(() => {
+    if (isAdmin) return;
     const openAlarms = () => { setPage('alarm'); setMobileMenu(false); };
     window.addEventListener('edutrack:open-alarms', openAlarms);
     return () => window.removeEventListener('edutrack:open-alarms', openAlarms);
-  }, []);
+  }, [isAdmin]);
 
   // Native Android behavior: match the dark EduTrack shell and handle the system back button.
   useEffect(() => {
@@ -104,11 +102,12 @@ export default function App({ user }: { user: User }) {
     void StatusBar.setStyle({ style: Style.Light });
     void StatusBar.setBackgroundColor({ color: '#09151d' });
 
+    const homePage: Page = isAdmin ? 'admin' : 'dashboard';
     const backButtonListener = CapacitorApp.addListener('backButton', () => {
       if (mobileMenu) {
         setMobileMenu(false);
-      } else if (page !== 'dashboard') {
-        setPage('dashboard');
+      } else if (page !== homePage) {
+        setPage(homePage);
       } else {
         void CapacitorApp.exitApp();
       }
@@ -117,8 +116,10 @@ export default function App({ user }: { user: User }) {
     return () => {
       void backButtonListener.then(listener => listener.remove());
     };
-  }, [mobileMenu, page]);
+  }, [mobileMenu, page, isAdmin]);
 
+  // Keep private task progress in each student's own document. Grades are now
+  // read from the manager-controlled records collection and are never written here.
   useEffect(() => {
     const dataRef = doc(db, 'users', user.uid, 'private', 'studentData');
     let active = true;
@@ -131,42 +132,29 @@ export default function App({ user }: { user: User }) {
       try {
         if (!initializedRef.current) {
           initializedRef.current = true;
-          if (snapshot.exists()) {
-            const data = snapshot.data();
-            const initialGrades = Array.isArray(data.grades) ? data.grades as Grade[] : [];
-            const initialTasks = data.taskState && typeof data.taskState === 'object' ? data.taskState as Record<number, string> : {};
-            gradesRef.current = initialGrades;
-            taskStateRef.current = initialTasks;
-            setGrades(initialGrades);
-            setTaskState(initialTasks);
-            localStorage.setItem('edu_cloud_migration_v1', 'done');
-          } else {
-            const alreadyMigrated = localStorage.getItem('edu_cloud_migration_v1') === 'done';
-            const legacyGrades = alreadyMigrated ? [] : readGrades();
-            const legacyTasks = alreadyMigrated ? {} : readTasks();
-            gradesRef.current = legacyGrades;
-            taskStateRef.current = legacyTasks;
-            setGrades(legacyGrades);
-            setTaskState(legacyTasks);
-            await setDoc(dataRef, { grades: legacyGrades, taskState: legacyTasks, updatedAt: serverTimestamp() });
-            localStorage.setItem('edu_cloud_migration_v1', 'done');
+          const initialTasks = snapshot.exists()
+            && snapshot.data().taskState
+            && typeof snapshot.data().taskState === 'object'
+            ? snapshot.data().taskState as Record<number, string>
+            : readTasks();
+          taskStateRef.current = initialTasks;
+          setTaskState(initialTasks);
+
+          if (!snapshot.exists()) {
+            await setDoc(dataRef, { taskState: initialTasks, updatedAt: serverTimestamp() }, { merge: true });
           }
+          localStorage.setItem('edu_cloud_migration_v1', 'done');
           if (active) {
             setCloudReady(true);
-            setSyncStatus('متصل · تُحفظ بياناتك سحابياً');
+            setSyncStatus('متصل · بياناتك محفوظة سحابياً');
           }
           return;
         }
 
-        // Apply changes made by another device, but ignore this client's pending writes.
         if (!snapshot.metadata.hasPendingWrites && snapshot.exists()) {
-          const data = snapshot.data();
-          const remoteGrades = Array.isArray(data.grades) ? data.grades as Grade[] : [];
-          const remoteTasks = data.taskState && typeof data.taskState === 'object' ? data.taskState as Record<number, string> : {};
-          if (JSON.stringify(remoteGrades) !== JSON.stringify(gradesRef.current)) {
-            gradesRef.current = remoteGrades;
-            setGrades(remoteGrades);
-          }
+          const remoteTasks = snapshot.data().taskState && typeof snapshot.data().taskState === 'object'
+            ? snapshot.data().taskState as Record<number, string>
+            : {};
           if (JSON.stringify(remoteTasks) !== JSON.stringify(taskStateRef.current)) {
             taskStateRef.current = remoteTasks;
             setTaskState(remoteTasks);
@@ -174,7 +162,7 @@ export default function App({ user }: { user: User }) {
         }
       } catch (error) {
         console.error('EduTrack cloud initialization failed:', error);
-        if (active) setSyncStatus('تعذّر تحميل البيانات · تحقق من قواعد Firestore');
+        if (active) setSyncStatus('تعذّر تحميل بياناتك · تحقق من قواعد Firestore');
       }
     }, error => {
       console.error('EduTrack Firestore listener failed:', error);
@@ -186,36 +174,69 @@ export default function App({ user }: { user: User }) {
 
   useEffect(() => {
     if (!cloudReady) return;
-    gradesRef.current = grades;
     taskStateRef.current = taskState;
-    localStorage.setItem('edu_grades', JSON.stringify(grades));
     localStorage.setItem('edu_tasks', JSON.stringify(taskState));
     const dataRef = doc(db, 'users', user.uid, 'private', 'studentData');
-    setDoc(dataRef, { grades, taskState, updatedAt: serverTimestamp() })
-      .then(() => setSyncStatus('متصل · تُحفظ بياناتك سحابياً'))
+    setDoc(dataRef, { taskState, updatedAt: serverTimestamp() }, { merge: true })
+      .then(() => setSyncStatus('متصل · بياناتك محفوظة سحابياً'))
       .catch(error => {
-        console.error('EduTrack cloud save failed:', error);
+        console.error('EduTrack task save failed:', error);
         setSyncStatus('تعذّر حفظ التغييرات · تحقق من الاتصال');
       });
-  }, [grades, taskState, cloudReady, user.uid]);
+  }, [taskState, cloudReady, user.uid]);
+
+  // A profile is created once for every student account. The account manager
+  // can then assign or correct the student's display name.
+  useEffect(() => {
+    if (isAdmin) return;
+    const profileRef = doc(db, 'studentProfiles', user.uid);
+    const fallbackName = user.displayName?.trim() || '';
+    const unsubscribe = onSnapshot(profileRef, snapshot => {
+      if (snapshot.exists()) {
+        const profile = snapshot.data();
+        setStudentName(typeof profile.name === 'string' ? profile.name : fallbackName);
+        return;
+      }
+      void setDoc(profileRef, {
+        uid: user.uid,
+        email: user.email || '',
+        name: fallbackName,
+        role: 'student',
+        createdAt: serverTimestamp(),
+      }).catch(error => {
+        console.error('EduTrack student profile creation failed:', error);
+        setSyncStatus('تعذّر إنشاء ملف الطالب · تحقق من قواعد Firestore');
+      });
+    }, error => {
+      console.error('EduTrack student profile listener failed:', error);
+      setSyncStatus('تعذّر تحميل اسم الطالب · تحقق من قواعد Firestore');
+    });
+    return () => unsubscribe();
+  }, [user.uid, user.email, user.displayName, isAdmin]);
+
+  // Students have read-only access to their own grade documents.
+  useEffect(() => {
+    if (isAdmin) return;
+    const gradesCollection = collection(db, 'studentRecords', user.uid, 'grades');
+    const unsubscribe = onSnapshot(gradesCollection, snapshot => {
+      const rows = snapshot.docs.map(item => ({ id: item.id, ...item.data() } as Grade));
+      rows.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      setGrades(rows);
+    }, error => {
+      console.error('EduTrack grade listener failed:', error);
+      setSyncStatus('تعذّر تحميل العلامات · تحقق من قواعد Firestore');
+    });
+    return () => unsubscribe();
+  }, [user.uid, isAdmin]);
 
   function go(next: Page) { setPage(next); setMobileMenu(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-  function addGrade() {
-    const mark = Number(form.mark); const total = Number(form.total);
-    if (!subjects.includes(form.subject) || !form.title.trim() || !form.date || !['واجب', 'امتحان', 'علامات مشاركة'].includes(form.type) || form.mark === '' || !Number.isFinite(mark) || !Number.isFinite(total) || total <= 0 || mark < 0 || mark > total) {
-      setNotice('اختر مادة ونوع التقييم، وأدخل الاسم والتاريخ والعلامة والدرجة الكلية بشكل صحيح.'); return;
-    }
-    setGrades(current => [...current, { id: `${Date.now()}-${Math.random()}`, subject: form.subject.trim(), title: form.title.trim(), date: form.date, mark, total, note: form.note.trim(), type: form.type }]);
-    setForm({ subject: '', title: '', date: '', mark: '', total: '100', note: '', type: 'واجب' });
-    setNotice('تمت إضافة العلامة وحفظها في حسابك.');
-  }
-  function removeGrade(id: string) { setGrades(current => current.filter(g => g.id !== id)); }
   function cycleTask(index: number) {
     const states = ['لم يبدأ', 'قيد العمل', 'مكتمل'];
     setTaskState(current => ({ ...current, [index]: states[(states.indexOf(current[index] || 'لم يبدأ') + 1) % states.length] }));
   }
 
-  const title = nav.find(item => item.id === page)?.label || 'الرئيسية';
+  const visibleNav = isAdmin ? [{ id: 'admin' as Page, label: 'إدارة الطلاب والعلامات', short: '01' }] : nav;
+  const title = isAdmin ? 'إدارة الطلاب والعلامات' : nav.find(item => item.id === page)?.label || 'الرئيسية';
   return (
     <div className="app-shell" dir="rtl">
       <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
@@ -223,9 +244,9 @@ export default function App({ user }: { user: User }) {
           <div className="brand-mark"><svg viewBox="0 0 48 48" role="img" aria-label="EduTrack"><path d="M8 12.5c6.2-3.1 12-2.5 16 1.4v24c-4-3.9-9.8-4.5-16-1.4zM40 12.5c-6.2-3.1-12-2.5-16 1.4v24c4-3.9 9.8-4.5 16-1.4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11.5 19.5c3.5-1.1 6.7-.7 9.5 1.2M36.5 19.5c-3.5-1.1-6.7-.7-9.5 1.2M18 10.5 24 5l6 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
           <div><strong>EduTrack</strong><small>منصة التعليم المتكاملة</small></div>
         </div>
-        <div className="side-caption">مساحة الطالب</div>
+        <div className="side-caption">{isAdmin ? 'إدارة الحسابات' : 'مساحة الطالب'}</div>
         <nav className="side-nav" aria-label="التنقل الرئيسي">
-          {nav.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)}>
+          {visibleNav.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)}>
             <Icon name={item.id === 'dashboard' ? 'home' : item.id === 'timetable' ? 'calendar' : item.id === 'btec' ? 'award' : item.id === 'grades' ? 'chart' : item.id === 'performance' ? 'chart' : item.id === 'teachers' ? 'users' : item.id === 'updates' ? 'refresh' : item.id === 'alarm' ? 'alarm' : 'book'} />
             <span>{item.label}</span><small>{item.short}</small>
           </button>)}
@@ -238,8 +259,10 @@ export default function App({ user }: { user: User }) {
         <header className="topbar">
           <button className="menu-toggle" onClick={() => setMobileMenu(v => !v)} aria-label="فتح القائمة">☰</button>
           <div className="breadcrumb"><span>EduTrack</span><i>/</i><b>{title}</b></div>
-          <div className="topbar-right"><span className="live-dot" /><span className="account-email">{user.email}</span><span className="sync-label">{syncStatus}</span><button className="signout-btn" onClick={() => signOut(auth)}>تسجيل الخروج</button><div className="avatar">{(user.email || "ط").slice(0, 1).toUpperCase()}</div></div>
+          <div className="topbar-right"><span className="live-dot" /><span className="account-email">{isAdmin ? 'مدير الحسابات' : studentName || 'اسم الطالب'}</span><span className="sync-label">{syncStatus}</span><button className="signout-btn" onClick={() => signOut(auth)}>تسجيل الخروج</button><div className="avatar">{(isAdmin ? 'م' : studentName || user.email || 'ط').slice(0, 1).toUpperCase()}</div></div>
         </header>
+
+        {isAdmin && page === 'admin' && <AdminGrades adminUid={user.uid} />}
 
         {page === 'dashboard' && <section className="page-content">
           <div className="welcome-panel">
@@ -313,18 +336,26 @@ export default function App({ user }: { user: User }) {
         </section>}
         
         {page === 'grades' && <section className="page-content">
-          <div className="page-intro"><span className="section-kicker">RECORD & REVIEW</span><h1>سجل العلامات</h1><p>أضف نتائج تقييماتك واحتفظ بسجلها في حسابك.</p></div>
-          <div className="grade-layout"><div className="content-card grade-form"><div className="card-heading"><div><span className="section-kicker">تسجيل نتيجة</span><h3>إضافة تقييم</h3></div><span className="form-plus">＋</span></div>
-            <label>المادة المشتركة<select value={form.subject} onChange={e => setForm({ ...form, subject: e.target.value })}><option value="">اختر المادة</option>{subjects.map(subject => <option key={subject} value={subject}>{subject}</option>)}</select></label>
-            <label>اسم التقييم<input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="مثال: اختبار الوحدة الأولى" /></label>
-            <div className="form-two"><label>تاريخ التقييم<input type="date" required value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} /></label><label>نوع التقييم<select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}><option value="واجب">واجب</option><option value="امتحان">امتحان</option><option value="علامات مشاركة">علامات مشاركة</option></select></label></div>
-            <div className="form-two"><label>العلامة<input type="number" min="0" value={form.mark} onChange={e => setForm({ ...form, mark: e.target.value })} placeholder="0" /></label><label>الدرجة الكلية<input type="number" min="1" value={form.total} onChange={e => setForm({ ...form, total: e.target.value })} /></label></div>
-            <label>ملاحظات<input value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} placeholder="ملاحظات اختيارية" /></label>
-            {notice && <p className="form-notice" role="status">{notice}</p>}<button className="primary-btn form-submit" onClick={addGrade}>حفظ العلامة <span>←</span></button>
+          <div className="page-intro"><span className="section-kicker">RECORD & REVIEW</span><h1>سجل العلامات</h1><p>هذا السجل مخصص لعرض العلامات التي يدخلها مدير الحسابات. لا يمكن للطالب إضافة العلامات أو تعديلها أو حذفها.</p></div>
+          <div className="grade-layout">
+            <div className="content-card grade-summary">
+              <span className="section-kicker">ملخص السجل</span><h3>نظرة على نتائجك</h3>
+              <div className="summary-big">{average === null ? '—' : average + '%'}<small>المتوسط العام</small></div>
+              <div className="summary-divider" />
+              <div className="summary-line"><span>عدد التقييمات</span><b>{grades.length}</b></div>
+              <div className="summary-line"><span>الواجبات</span><b>{grades.filter(g => g.type === 'واجب').length}</b></div>
+              <div className="summary-line"><span>الامتحانات</span><b>{grades.filter(g => g.type === 'امتحان').length}</b></div>
+              <div className="summary-line"><span>المشاركة</span><b>{grades.filter(g => g.type === 'علامات مشاركة').length}</b></div>
+            </div>
+            <div className="content-card grade-readonly-note">
+              <span className="section-kicker">تحديث مركزي</span>
+              <h3>علاماتك مرتبطة بحسابك</h3>
+              <p>عند تعديل مدير الحسابات لعلاماتك، ستظهر التغييرات هنا تلقائياً بعد مزامنتها مع قاعدة البيانات.</p>
+              <span className="grade-readonly-status">● عرض فقط · {studentName || 'اسم الطالب'}</span>
+            </div>
           </div>
-          <div className="content-card grade-summary"><span className="section-kicker">ملخص السجل</span><h3>نظرة على نتائجك</h3><div className="summary-big">{average === null ? '—' : average + '%'}<small>المتوسط العام</small></div><div className="summary-divider" /><div className="summary-line"><span>عدد التقييمات</span><b>{grades.length}</b></div><div className="summary-line"><span>الواجبات</span><b>{grades.filter(g => g.type === 'واجب').length}</b></div><div className="summary-line"><span>الامتحانات</span><b>{grades.filter(g => g.type === 'امتحان').length}</b></div><div className="summary-line"><span>المشاركة</span><b>{grades.filter(g => g.type === 'علامات مشاركة').length}</b></div></div></div>
           <div className="content-card records-card"><div className="card-heading"><div><span className="section-kicker">YOUR RECORDS</span><h3>التقييمات المسجلة</h3></div><span className="record-count">{grades.length} سجل</span></div>
-            {grades.length === 0 ? <div className="empty-state"><span>▤</span><b>لا توجد علامات مسجلة بعد</b><small>ابدأ بإضافة أول تقييم من النموذج أعلاه.</small></div> : <div className="records-table-wrap"><table className="records-table"><thead><tr><th>المادة</th><th>التقييم</th><th>التاريخ</th><th>النتيجة</th><th>النوع</th><th>إجراء</th></tr></thead><tbody>{grades.map(g => <tr key={g.id}><td>{g.subject}</td><td>{g.title}<small>{g.note}</small></td><td>{g.date || '—'}</td><td><b>{g.mark} / {g.total}</b></td><td>{['واجب', 'امتحان', 'علامات مشاركة'].includes(g.type) ? g.type : g.type}</td><td><button className="delete-btn" onClick={() => removeGrade(g.id)}>حذف</button></td></tr>)}</tbody></table></div>}
+            {grades.length === 0 ? <div className="empty-state"><span>▤</span><b>لا توجد علامات مسجلة بعد</b><small>ستظهر العلامات هنا عندما يضيفها مدير الحسابات.</small></div> : <div className="records-table-wrap"><table className="records-table"><thead><tr><th>المادة</th><th>التقييم</th><th>التاريخ</th><th>النتيجة</th><th>النوع</th></tr></thead><tbody>{grades.map(g => <tr key={g.id}><td>{g.subject}</td><td>{g.title}<small>{g.note}</small></td><td>{g.date || '—'}</td><td><b>{g.mark} / {g.total}</b></td><td>{g.type}</td></tr>)}</tbody></table></div>}
           </div>
         </section>}
 
