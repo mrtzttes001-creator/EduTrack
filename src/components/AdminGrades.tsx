@@ -86,7 +86,7 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
   useEffect(() => {
     const unsubscribe = onSnapshot(collection(db, 'studentProfiles'), snapshot => {
       const rows = snapshot.docs
-        .map(item => item.data() as StudentProfile)
+        .map(item => ({ ...item.data(), uid: item.id }) as StudentProfile)
         .filter(student => student.role === 'student' && student.uid);
       rows.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
       setStudents(rows);
