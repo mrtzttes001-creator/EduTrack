@@ -78,6 +78,16 @@ function formatDate(value?: string) {
     : new Intl.DateTimeFormat('ar-JO', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
+function formatBuildVersion(version: string, latest?: LiveUpdate | null) {
+  if (!version || version === 'unknown') return 'غير معروف';
+  if (latest && version === latest.version) return latest.displayVersion || version.slice(0, 12);
+  if (/^[a-f0-9]{40}$/i.test(version)) {
+    const packageVersion = latest?.displayVersion?.split('+')[0];
+    return packageVersion ? `${packageVersion}+${version.slice(0, 7)}` : version.slice(0, 12);
+  }
+  return version;
+}
+
 function changeTypeLabel(type?: LiveUpdate['changeType']) {
   return type === 'feature' ? 'ميزات جديدة'
     : type === 'improvement' ? 'تحسينات'
@@ -234,7 +244,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
         </div>
 
         <div className="update-release-details">
-          <div><span>الإصدار المثبّت على هذا الجهاز</span><strong dir="ltr">{installedVersion === 'unknown' ? 'غير معروف' : installedVersion}</strong></div>
+          <div><span>الإصدار المثبّت على هذا الجهاز</span><strong dir="ltr">{formatBuildVersion(installedVersion, update)}</strong></div>
           {installedBundleId && <div><span>معرّف الحزمة النشطة</span><strong dir="ltr">{installedBundleId}</strong></div>}
           {update && <>
             <div><span>أحدث إصدار منشور</span><strong dir="ltr">{update.displayVersion || update.version}</strong></div>
