@@ -29,6 +29,8 @@ on:
       - 'capacitor.config.ts'
       - 'src/LiveUpdateNotice.tsx'
       - 'src/live-updates.css'
+      - 'src/update-background.ts'
+      - 'public/runners/**'
       - 'src/main.tsx'
       - 'android/**'
       - '.github/workflows/android-apk.yml'
@@ -510,13 +512,16 @@ jobs:
             raise SystemExit("StudyAlarmPlugin registration verification failed")
           PY
 
-      - name: Enable exact Android alarms
+      - name: Enable Android notifications and exact alarms
         run: |
           python3 - <<'PY'
           path = "android/app/src/main/AndroidManifest.xml"
           with open(path, encoding="utf-8") as f:
               manifest = f.read()
           permission = '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n'
+          notification_permission = '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n'
+          if "android.permission.POST_NOTIFICATIONS" not in manifest:
+              manifest = manifest.replace("<application", notification_permission + "    <application", 1)
           if "android.permission.SCHEDULE_EXACT_ALARM" not in manifest:
               manifest = manifest.replace("<application", permission + "    <application", 1)
           with open(path, "w", encoding="utf-8") as f:
