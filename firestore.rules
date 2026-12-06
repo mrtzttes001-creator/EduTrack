@@ -104,6 +104,25 @@ service cloud.firestore {
       allow create, update, delete: if isAccountManager();
     }
 
+    // Manager-managed business units are private to the console.
+    match /businessUnits/{unitId} {
+      allow read, create, update, delete: if isAccountManager();
+    }
+
+    // Every student receives an isolated published copy under their own UID.
+    match /studentUnits/{studentId}/items/{unitId} {
+      allow read: if isVerifiedUser()
+        && (isAccountManager() || request.auth.uid == studentId);
+      allow create, update, delete: if isAccountManager();
+    }
+
+    // Published final exams are visible to every verified student account.
+    match /finalExams/{examId} {
+      allow read: if isAccountManager()
+        || (isVerifiedUser() && resource.data.published == true);
+      allow create, update, delete: if isAccountManager();
+    }
+
     match /users/{userId}/{document=**} {
       allow read, create, update, delete: if ownsStudentRecord(userId);
     }
