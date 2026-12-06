@@ -52,6 +52,12 @@ const subjects = [
   'تمويل الأعمال',
 ];
 
+function formatScore(value: number): string {
+  if (!Number.isFinite(value)) return '—';
+  const rounded = Math.round((value + Number.EPSILON) * 100) / 100;
+  return String(rounded);
+}
+
 const emptyDraft: GradeDraft = {
   subject: '',
   title: '',
@@ -138,10 +144,19 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
 
     const gradesRef = collection(db, 'studentRecords', selectedStudent.uid, 'grades');
     const unsubscribe = onSnapshot(gradesRef, snapshot => {
-      const rows = snapshot.docs.map(item => ({
-        id: item.id,
-        ...item.data(),
-      } as Grade));
+      const rows = snapshot.docs.map(item => {
+        const data = item.data();
+        return {
+          id: item.id,
+          subject: typeof data.subject === 'string' ? data.subject : '',
+          title: typeof data.title === 'string' ? data.title : '',
+          date: typeof data.date === 'string' ? data.date : '',
+          mark: Number(data.mark),
+          total: Number(data.total),
+          note: typeof data.note === 'string' ? data.note : '',
+          type: typeof data.type === 'string' ? data.type : '',
+        } as Grade;
+      });
       rows.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
       setGrades(rows);
       setGradesLoading(false);
@@ -262,9 +277,15 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
     }
   }
 
-  const average = grades.length
-    ? Math.round(grades.reduce((sum, grade) => sum + (grade.mark / grade.total) * 100, 0) / grades.length)
-    : null;
+  const gradeTotals = grades.reduce((sum, grade) => {
+    const mark = Number(grade.mark);
+    const total = Number(grade.total);
+    if (Number.isFinite(mark) && Number.isFinite(total) && mark >= 0 && total > 0 && mark <= total) {
+      sum.mark += mark;
+      sum.total += total;
+    }
+    return sum;
+  }, { mark: 0, total: 0 });
 
   return (
     <section className="page-content admin-grades-page">
@@ -375,7 +396,7 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
                           <span>{grade.subject} · {grade.type} · {grade.date || 'بدون تاريخ'}</span>
                           {grade.note && <small>{grade.note}</small>}
                         </div>
-                        <div className="admin-grade-score"><b>{grade.mark} / {grade.total}</b><small>{grade.total > 0 ? Math.round((grade.mark / grade.total) * 100) + '%' : '—'}</small></div>
+                        <div className="admin-grade-score"><b>{formatScore(grade.mark)} / {formatScore(grade.total)}</b></div>
                         <div className="admin-grade-actions">
                           <button type="button" className="outline-btn" onClick={() => editGrade(grade)} disabled={saving}>تعديل</button>
                           <button type="button" className="delete-btn" onClick={() => removeGrade(grade.id)} disabled={saving}>حذف</button>
@@ -383,7 +404,7 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
                       </article>
                     ))}
                   </div>}
-                <div className="admin-grade-footer"><span>المتوسط الحسابي لهذا الطالب</span><strong>{average === null ? '—' : average + '%'}</strong></div>
+                <div className="admin-grade-footer"><span>مجموع العلامات المحصّلة / الكلية</span><strong>{gradeTotals.total > 0 ? `${formatScore(gradeTotals.mark)} / ${formatScore(gradeTotals.total)}` : '—'}</strong></div>
               </div>
             </>}
         </div>
