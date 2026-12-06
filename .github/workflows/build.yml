@@ -30,5 +30,7 @@ jobs:
         run: npm install
       - name: Apply compatible dependency security patches
         run: npm audit fix --no-fund
+      - name: Test background update notification behavior
+        run: npm run test:background
       - name: Build application
         run: npm run build
