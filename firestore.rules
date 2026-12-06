@@ -51,6 +51,8 @@ service cloud.firestore {
           && request.resource.data.publicId == resource.data.publicId
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['name', 'updatedAt', 'updatedBy'])
+          && request.resource.data.updatedAt is timestamp
+          && request.resource.data.updatedBy == request.auth.uid
           && request.resource.data.name is string
           && request.resource.data.name.size() >= 2
           && request.resource.data.name.size() <= 80
@@ -96,6 +98,8 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/usernames/$(username))
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.username == username
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'createdAt'])
         && getAfter(/databases/$(database)/documents/studentProfiles/$(request.auth.uid)).data.username == username;
       allow update, delete: if false;
     }
