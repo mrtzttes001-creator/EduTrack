@@ -79,25 +79,66 @@ jobs:
           unzip -Z1 /tmp/edutrack-ota-check.zip | grep -qx 'index.html'
           echo "Backup OTA archive verified: $(stat -c%s /tmp/edutrack-ota-check.zip) bytes"
 
+      - name: Read previous published manifest
+        env:
+          PAGES_BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          PREVIOUS_BUILD_VERSION=""
+          if curl --fail --silent --show-error "$PAGES_BASE/updates/latest.json" -o /tmp/previous-update.json; then
+            PREVIOUS_BUILD_VERSION="$(jq -r '.version // empty' /tmp/previous-update.json)"
+          fi
+          echo "PREVIOUS_BUILD_VERSION=$PREVIOUS_BUILD_VERSION" >> "$GITHUB_ENV"
+          echo "Previous published version: ${PREVIOUS_BUILD_VERSION:-none}"
+
       - name: Create update manifest
         env:
           BUILD_VERSION: ${{ github.sha }}
           PAGES_BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          PREVIOUS_BUILD_VERSION: ${{ env.PREVIOUS_BUILD_VERSION }}
         run: |
-          # Use the verified GitHub Release asset for OTA downloads.
-          # GitHub Pages remains the manifest host, while the ZIP is served by
-          # the release asset endpoint that this workflow verifies above.
           OTA_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-${BUILD_VERSION}/bundle-${BUILD_VERSION}.zip"
           ARCHIVE="/tmp/edutrack-pages/updates/bundle-${BUILD_VERSION}.zip"
           UPDATE_SIZE="$(stat -c%s "$ARCHIVE")"
-          export UPDATE_SIZE OTA_URL OTA_CHECKSUM BUILD_VERSION
+          export UPDATE_SIZE OTA_URL OTA_CHECKSUM BUILD_VERSION PREVIOUS_BUILD_VERSION
           python3 - <<'PY'
           import json, os, re, subprocess
           from datetime import datetime, timezone
+
           build = os.environ["BUILD_VERSION"]
+          previous = os.environ.get("PREVIOUS_BUILD_VERSION", "").strip()
           size = int(os.environ["UPDATE_SIZE"])
-          subject = subprocess.check_output(["git", "log", "-1", "--format=%s", build], text=True).strip()
-          paths = subprocess.check_output(["git", "diff-tree", "--no-commit-id", "--name-only", "-r", build], text=True).splitlines()
+          expanded_size = sum(
+              os.path.getsize(os.path.join(root, name))
+              for root, _, files in os.walk("dist")
+              for name in files
+          )
+
+          if previous and previous != build:
+              exists = subprocess.run(["git", "cat-file", "-e", f"{previous}^{{commit}}"], capture_output=True).returncode == 0
+          else:
+              exists = False
+
+          if exists:
+              revision_range = f"{previous}..{build}"
+              paths = subprocess.check_output(
+                  ["git", "diff", "--name-only", previous, build], text=True
+              ).splitlines()
+              subjects = subprocess.check_output(
+                  ["git", "log", "--format=%s", revision_range], text=True
+              ).splitlines()
+          else:
+              paths = subprocess.check_output(
+                  ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", build], text=True
+              ).splitlines()
+              subjects = [subprocess.check_output(
+                  ["git", "log", "-1", "--format=%s", build], text=True
+              ).strip()]
+
+          subjects = [subject.strip() for subject in subjects if subject.strip()]
+          summary = " • ".join(subjects[:5]) if subjects else "تغييرات موثقة في ملفات المشروع لهذا الإصدار."
+          if len(subjects) > 5:
+              summary += f" • و{len(subjects) - 5} تغييرات أخرى"
+
           mappings = [
               (("src/components/", "src/pages/"), "واجهات المنصة والصفحات"),
               (("src/",), "وظائف المنصة"),
@@ -108,28 +149,52 @@ jobs:
               (("firestore", "firebase", "rules"), "قاعدة البيانات والأمان"),
           ]
           areas = [label for prefixes, label in mappings if any(
-              (p.startswith(prefix) if prefix.endswith("/") else prefix in p)
-              for p in paths for prefix in prefixes)]
+              (path.startswith(prefix) if prefix.endswith("/") else prefix in path)
+              for path in paths for prefix in prefixes
+          )]
           if not areas:
               areas = ["ملفات المشروع التي تغيّرت في هذا الإصدار"]
-          lowered = subject.lower()
-          if re.search(r"security|vulnerab|ثغر|أمن|حماي", lowered): category = "security"
-          elif re.search(r"fix|bug|repair|حل|إصلاح|معالج", lowered): category = "fix"
-          elif re.search(r"feat|add|ميزة|إضافة|دعم", lowered): category = "feature"
-          elif re.search(r"improv|optim|تحسين|تطوير|تسريع", lowered): category = "improvement"
-          else: category = "change"
-          with open("package.json", encoding="utf-8") as f: package_version = json.load(f).get("version", "غير محدد")
+
+          lowered = " ".join(subjects).lower()
+          if re.search(r"security|vulnerab|ثغر|أمن|حماي", lowered):
+              category = "security"
+          elif re.search(r"fix|bug|repair|حل|إصلاح|معالج", lowered):
+              category = "fix"
+          elif re.search(r"feat|add|ميزة|إضافة|دعم", lowered):
+              category = "feature"
+          elif re.search(r"improv|optim|تحسين|تطوير|تسريع", lowered):
+              category = "improvement"
+          else:
+              category = "change"
+
+          security_fixes = [
+              subject for subject in subjects
+              if re.search(r"security|vulnerab|ثغر|أمن|حماي", subject, re.I)
+          ]
+          with open("package.json", encoding="utf-8") as f:
+              package_version = json.load(f).get("version", "غير محدد")
+
           manifest = {
-              "version": build, "displayVersion": f"{package_version}+{build[:7]}",
-              "url": os.environ["OTA_URL"], "checksum": os.environ["OTA_CHECKSUM"],
-              "sizeBytes": size, "publishedAt": datetime.now(timezone.utc).isoformat(),
-              "releaseNotes": subject or "تغييرات موثقة في ملفات المشروع لهذا الإصدار.",
-              "changeType": category, "changedAreas": areas, "changedFiles": len(paths),
-              "securityFixes": [subject] if category == "security" else [],
+              "version": build,
+              "displayVersion": f"{package_version}+{build[:7]}",
+              "url": os.environ["OTA_URL"],
+              "checksum": os.environ["OTA_CHECKSUM"],
+              "sizeBytes": size,
+              "expandedSizeBytes": expanded_size,
+              "publishedAt": datetime.now(timezone.utc).isoformat(),
+              "releaseNotes": summary,
+              "changeType": category,
+              "changedAreas": areas,
+              "changedFiles": len(paths),
+              "changedFileList": paths,
+              "commitCount": len(subjects),
+              "securityFixes": security_fixes,
               "requiresNative": False
           }
           with open("/tmp/edutrack-pages/updates/latest.json", "w", encoding="utf-8") as f:
               json.dump(manifest, f, ensure_ascii=False, indent=2)
+          print(f"Manifest: {len(paths)} changed files across {len(subjects)} commits")
+          print(f"OTA archive: {size} bytes; expanded bundle: {expanded_size} bytes")
           PY
           rm -rf dist
           mv /tmp/edutrack-pages dist
