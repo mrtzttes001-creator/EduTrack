@@ -1,4 +1,8 @@
 name: Build EduTrack
+
+permissions:
+  contents: read
+
 on:
   push:
     branches:
