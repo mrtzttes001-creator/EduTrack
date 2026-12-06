@@ -151,14 +151,14 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
       }
     } catch (error) {
       console.error('[EduTrack] Update check failed:', error);
-      if (!silent || !update) {
+      if (!silent) {
         setState('error');
         setMessage('تعذّر جلب بيانات التحديثات. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
       }
     } finally {
       checkingRef.current = false;
     }
-  }, [installedVersion, native, update]);
+  }, [installedVersion, native]);
 
   useEffect(() => {
     void checkForUpdates();
