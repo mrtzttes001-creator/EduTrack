@@ -5,7 +5,14 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import type { User } from 'firebase/auth';
 import { collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
-import { db, auth } from './firebase';
+import {
+  activateSavedAccount,
+  auth,
+  db,
+  getSavedAccounts,
+  prepareNewAccount,
+} from './firebase';
+import type { SavedAccount } from './firebase';
 import DayInfoPanel from './components/DayInfoPanel';
 import UpdateCenter from './components/UpdateCenter';
 import Library from './components/Library';
@@ -108,6 +115,8 @@ export default function App({ user }: { user: User }) {
   const initializedRef = useRef(false);
   const taskStateRef = useRef<Record<number, string>>({});
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
   const gradeTotals = useMemo(() => sumGradeScores(grades), [grades]);
   const totalScoreLabel = gradeTotals.total > 0 ? `${formatScore(gradeTotals.mark)} / ${formatScore(gradeTotals.total)}` : '—';
 
@@ -324,6 +333,29 @@ export default function App({ user }: { user: User }) {
     return () => unsubscribe();
   }, [user.uid, isAdmin]);
 
+  async function openAccountMenu() {
+    setSavedAccounts(getSavedAccounts());
+    setAccountMenuOpen(value => !value);
+  }
+  async function chooseAccount(account: SavedAccount) {
+    setAccountMenuOpen(false);
+    try {
+      await activateSavedAccount(account);
+    } catch (error) {
+      console.error('EduTrack saved account switch failed:', error);
+      setSyncStatus('تعذّر تبديل الحساب · حاول مرة أخرى');
+    }
+  }
+  async function addAnotherAccount() {
+    setAccountMenuOpen(false);
+    try {
+      await prepareNewAccount();
+    } catch (error) {
+      console.error('EduTrack add account failed:', error);
+      setSyncStatus('تعذّر فتح إضافة حساب');
+    }
+  }
+
   function go(next: Page) { setPage(next); setMobileMenu(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   function cycleTask(index: number) {
     const states = ['لم يبدأ', 'قيد العمل', 'مكتمل'];
@@ -395,7 +427,23 @@ export default function App({ user }: { user: User }) {
         <header className="topbar">
           <button className="menu-toggle" onClick={() => setMobileMenu(v => !v)} aria-label="فتح القائمة">☰</button>
           <div className="breadcrumb"><span>EduTrack</span><i>/</i><b>{title}</b></div>
-          <div className="topbar-right"><span className="live-dot" /><span className="account-email">{isAdmin ? 'مدير الحسابات' : studentName || 'اسم الطالب'}</span><span className="sync-label">{syncStatus}</span><button className="signout-btn" onClick={() => signOut(auth)}>تسجيل الخروج</button><div className="avatar">{(isAdmin ? 'م' : studentName || user.email || 'ط').slice(0, 1).toUpperCase()}</div></div>
+          <div className="topbar-right"><span className="live-dot" /><span className="account-email">{isAdmin ? 'مدير الحسابات' : studentName || 'اسم الطالب'}</span><span className="sync-label">{syncStatus}</span>
+            <div className="account-switcher-wrap">
+              <button className="account-switcher-trigger" type="button" onClick={() => void openAccountMenu()} aria-expanded={accountMenuOpen}>
+                <span className="account-switcher-trigger-icon">⇄</span><span>تبديل الحساب</span><span className="account-switcher-chevron">⌄</span>
+              </button>
+              {accountMenuOpen && <div className="account-switcher-menu" role="dialog" aria-label="تبديل الحساب">
+                <div className="account-switcher-menu-head"><b>حساباتك المحفوظة</b><small>اختر حساباً للانتقال إليه على هذا الجهاز</small></div>
+                {savedAccounts.length ? savedAccounts.map(account => <button className="account-switcher-option" type="button" key={account.appName} onClick={() => void chooseAccount(account)}>
+                  <span className="account-switcher-avatar">{(account.displayName || account.email || 'ح').slice(0,1).toUpperCase()}</span>
+                  <span><b>{account.displayName || 'حساب EduTrack'}</b><small>{account.email}</small></span>
+                  {account.uid === user.uid && <i>الحساب الحالي</i>}
+                </button>) : <p className="account-switcher-empty">لا توجد حسابات محفوظة بعد.</p>}
+                <button className="account-switcher-add" type="button" onClick={() => void addAnotherAccount()}>＋ إضافة حساب آخر</button>
+              </div>}
+            </div>
+            <div className="avatar">{(isAdmin ? 'م' : studentName || user.email || 'ط').slice(0, 1).toUpperCase()}</div>
+          </div>
         </header>
 
         {isAdmin && page === 'admin' && <AdminGrades adminUid={user.uid} />}
