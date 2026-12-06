@@ -21,8 +21,31 @@ permissions:
 
 jobs:
   build-release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      - name: Validate release metadata
+        env:
+          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          version = os.environ.get("VERSION_NAME", "")
+          code = os.environ.get("VERSION_CODE", "")
+          notes = os.environ.get("RELEASE_NOTES", "")
+          if not re.fullmatch(r"[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?", version):
+              raise SystemExit("Invalid version_name. Use a safe semantic version such as 1.2.3.")
+          if not re.fullmatch(r"[0-9]{1,10}", code):
+              raise SystemExit("version_code must contain digits only.")
+          if not 1 <= int(code) <= 2100000000:
+              raise SystemExit("version_code is outside the supported positive integer range.")
+          if not notes.strip() or len(notes) > 4000:
+              raise SystemExit("release_notes must contain 1–4000 characters.")
+          print("Release metadata validated.")
+          PY
+
       - name: Validate signing secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
