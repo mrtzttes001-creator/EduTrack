@@ -17,7 +17,7 @@ function examDay(exam: PublishedExam) {
   return Number.isNaN(date.getTime()) ? '—' : arabicDays[date.getDay()];
 }
 function displayExamDate(value: string) {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value || '');
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
   return match ? `${Number(match[2])}/${Number(match[3])}` : value || '—';
 }
 
