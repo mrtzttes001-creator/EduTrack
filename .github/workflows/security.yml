@@ -64,6 +64,9 @@ jobs:
       - name: Apply compatible dependency security patches
         run: npm audit fix --no-fund
 
+      - name: Test background update notification behavior
+        run: npm run test:background
+
       - name: Inspect security-sensitive dependency versions
         run: npm ls @grpc/grpc-js esbuild postcss pdfjs-dist tar --all
 
