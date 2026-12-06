@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import type { User } from 'firebase/auth';
-import { collection, doc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
 import { db, auth } from './firebase';
 import DayInfoPanel from './components/DayInfoPanel';
@@ -209,25 +209,30 @@ export default function App({ user }: { user: User }) {
         const needsNameRepair = !storedName && !!fallbackName;
 
         if (needsIdentityMigration || needsNameRepair) {
-          const migration = writeBatch(db);
-          migration.set(doc(db, 'usernames', username), {
-            uid: user.uid, username, createdAt: serverTimestamp(),
-          });
-          const updates: Record<string, unknown> = {
-            username,
-            publicId: profile.publicId || `ET-${user.uid}`,
-          };
-          if (needsNameRepair) updates.name = fallbackName;
-          migration.update(profileRef, updates);
-          void migration.commit().then(() => {
+          void (async () => {
+            const usernameRef = doc(db, 'usernames', username);
+            const usernameSnapshot = await getDoc(usernameRef);
+            const migration = writeBatch(db);
+            if (!usernameSnapshot.exists()) {
+              migration.set(usernameRef, {
+                uid: user.uid, username, createdAt: serverTimestamp(),
+              });
+            }
+            const updates: Record<string, unknown> = {
+              username,
+              publicId: profile.publicId || `ET-${user.uid}`,
+            };
+            if (needsNameRepair) updates.name = fallbackName;
+            migration.update(profileRef, updates);
+            await migration.commit();
             localStorage.removeItem(pendingKey);
             setStudentName(resolvedName);
-          }).catch(error => {
+          })().catch(error => {
             console.error('EduTrack student identity/name migration failed:', error);
             setSyncStatus('تعذّر استكمال بيانات الاسم والهوية · تحقق من توفر اسم المستخدم');
           });
-        } else {
-          if (pendingUsername) localStorage.removeItem(pendingKey);
+        } else if (pendingUsername) {
+          localStorage.removeItem(pendingKey);
         }
         return;
       }
