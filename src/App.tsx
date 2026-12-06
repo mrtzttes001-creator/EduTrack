@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { BackgroundRunner } from '@capacitor/background-runner';
+import { syncUpdateBackgroundPreferences } from './update-background';
 import type { User } from 'firebase/auth';
 import { collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import {
@@ -128,6 +130,32 @@ export default function App({ user }: { user: User }) {
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
   const gradeTotals = useMemo(() => sumGradeScores(grades), [grades]);
   const totalScoreLabel = gradeTotals.total > 0 ? `${formatScore(gradeTotals.mark)} / ${formatScore(gradeTotals.total)}` : '—';
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let active = true;
+    let notificationListener: { remove: () => Promise<void> } | undefined;
+
+    syncUpdateBackgroundPreferences();
+
+    void BackgroundRunner.addListener('backgroundRunnerNotificationReceived', event => {
+      if (event.actionTypeId === 'open-updates') {
+        setPage('updates');
+        setMobileMenu(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }).then(listener => {
+      if (active) notificationListener = listener;
+      else void listener.remove();
+    }).catch(error => {
+      console.warn('[EduTrack] Could not attach update notification listener:', error);
+    });
+
+    return () => {
+      active = false;
+      if (notificationListener) void notificationListener.remove();
+    };
+  }, []);
+
   useEffect(() => {
     if (isAdmin) return;
     const openAlarms = () => { setPage('alarm'); setMobileMenu(false); };
