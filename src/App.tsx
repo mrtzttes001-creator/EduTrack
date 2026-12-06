@@ -97,6 +97,7 @@ export default function App({ user }: { user: User }) {
   const isAdmin = user.email?.trim().toLowerCase() === ADMIN_EMAIL;
   const [page, setPage] = useState<Page>(isAdmin ? 'admin' : 'dashboard');
   const [grades, setGrades] = useState<Grade[]>([]);
+  const [gradesError, setGradesError] = useState('');
   const [studentName, setStudentName] = useState(user.displayName || '');
   const [taskState, setTaskState] = useState<Record<number, string>>({});
   const [cloudReady, setCloudReady] = useState(false);
@@ -291,8 +292,10 @@ export default function App({ user }: { user: User }) {
   // Students have read-only access to their own grade documents.
   useEffect(() => {
     if (isAdmin) return;
+    setGradesError('');
     const gradesCollection = collection(db, 'studentRecords', user.uid, 'grades');
     const unsubscribe = onSnapshot(gradesCollection, snapshot => {
+      setGradesError('');
       const rows = snapshot.docs.map(item => {
         const data = item.data();
         return {
@@ -310,7 +313,10 @@ export default function App({ user }: { user: User }) {
       setGrades(rows);
     }, error => {
       console.error('EduTrack grade listener failed:', error);
-      setSyncStatus('تعذّر تحميل العلامات · تحقق من قواعد Firestore');
+      setGradesError((error as { code?: string }).code === 'permission-denied'
+        ? 'رفضت قواعد Firestore قراءة علامات هذا الحساب. يجب نشر ملف firestore.rules المحدّث على مشروع edutrack-13bae.'
+        : 'تعذّر الاتصال بسجل العلامات. تحقق من اتصال الإنترنت ثم أعد فتح الصفحة.');
+      setSyncStatus('تعذّر تحميل العلامات · تحقق من الاتصال والصلاحيات');
     });
     return () => unsubscribe();
   }, [user.uid, isAdmin]);
@@ -440,6 +446,7 @@ export default function App({ user }: { user: User }) {
               <span className="grade-readonly-status">● عرض فقط · {studentName || 'اسم الطالب'}</span>
             </div>
           </div>
+          {gradesError && <div className="content-card" role="alert"><b>تعذّر مزامنة العلامات</b><p>{gradesError}</p></div>}
           <div className="content-card records-card"><div className="card-heading"><div><span className="section-kicker">YOUR RECORDS</span><h3>التقييمات المسجلة</h3></div><span className="record-count">{grades.length} سجل</span></div>
             {grades.length === 0 ? <div className="empty-state"><span>▤</span><b>لا توجد علامات مسجلة بعد</b><small>ستظهر العلامات هنا عندما يضيفها مدير الحسابات.</small></div> : <div className="records-table-wrap"><table className="records-table"><thead><tr><th>المادة</th><th>التقييم</th><th>التاريخ</th><th>النتيجة</th><th>النوع</th></tr></thead><tbody>{grades.map(g => <tr key={g.id}><td>{g.subject}</td><td>{g.title}<small>{g.note}</small></td><td>{g.date || '—'}</td><td><b>{formatScore(g.mark)} / {formatScore(g.total)}</b></td><td>{g.type}</td></tr>)}</tbody></table></div>}
           </div>
