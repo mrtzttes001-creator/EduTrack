@@ -14,13 +14,14 @@ import type { SavedAccount } from './firebase';
 import DayInfoPanel from './components/DayInfoPanel';
 import UpdateCenter from './components/UpdateCenter';
 import Library from './components/Library';
+import SettingsCenter from './components/SettingsCenter';
 import AlarmCenter from './components/AlarmCenter';
 import AdminGrades from './components/AdminGrades';
 import { AdminBusinessUnits, AdminFinalExams } from './components/AdminLearningManager';
 import { StudentBusinessUnits, StudentFinalExams } from './components/StudentPublishedContent';
 import './components/alarm.css';
 
-type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams';
+type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'settings';
 type Grade = { id: string; subject: string; title: string; date: string; mark: number; total: number; note: string; type: string };
 
 const ADMIN_EMAIL = 'hsamalsmwr0@gmail.com';
@@ -117,7 +118,6 @@ export default function App({ user }: { user: User }) {
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
   const gradeTotals = useMemo(() => sumGradeScores(grades), [grades]);
   const totalScoreLabel = gradeTotals.total > 0 ? `${formatScore(gradeTotals.mark)} / ${formatScore(gradeTotals.total)}` : '—';
-
   useEffect(() => {
     if (isAdmin) return;
     const openAlarms = () => { setPage('alarm'); setMobileMenu(false); };
@@ -237,8 +237,7 @@ export default function App({ user }: { user: User }) {
         const username = typeof profile.username === 'string' && profile.username
           ? profile.username
           : (pendingUsername || legacyUsername);
-        const needsIdentityMigration = !profile.username || !profile.publicId;
-        const needsNameRepair = isPlaceholderName && !!fallbackName;
+        const needsIdentityMigration = !profile.username || !profile.publicId;        const needsNameRepair = isPlaceholderName && !!fallbackName;
 
         if (needsIdentityMigration || needsNameRepair) {
           void (async () => {
@@ -357,8 +356,7 @@ export default function App({ user }: { user: User }) {
   function go(next: Page) { setPage(next); setMobileMenu(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   function cycleTask(index: number) {
     const states = ['لم يبدأ', 'قيد العمل', 'مكتمل'];
-    setTaskState(current => ({ ...current, [index]: states[(states.indexOf(current[index] || 'لم يبدأ') + 1) % states.length] }));
-  }
+    setTaskState(current => ({ ...current, [index]: states[(states.indexOf(current[index] || 'لم يبدأ') + 1) % states.length] }));  }
 
   const visibleNav = isAdmin ? [
     { id: 'admin' as Page, label: 'الطلاب والعلامات', short: '01' },
@@ -366,7 +364,7 @@ export default function App({ user }: { user: User }) {
     { id: 'admin-exams' as Page, label: 'الامتحانات النهائية', short: '03' },
     { id: 'updates' as Page, label: 'التحديثات وفحص الإصدار', short: '04' },
   ] : nav;
-  const title = (isAdmin ? visibleNav.find(item => item.id === page)?.label : nav.find(item => item.id === page)?.label) || 'الرئيسية';
+  const title = (isAdmin ? visibleNav.find(item => item.id === page)?.label : nav.find(item => item.id === page)?.label) || (page === 'settings' ? 'الإعدادات' : 'الرئيسية');
   return (
     <div className="app-shell" dir="rtl">
       <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
@@ -425,7 +423,7 @@ export default function App({ user }: { user: User }) {
         <header className="topbar">
           <button className="menu-toggle" onClick={() => setMobileMenu(v => !v)} aria-label="فتح القائمة">☰</button>
           <div className="breadcrumb"><span>EduTrack</span><i>/</i><b>{title}</b></div>
-          <div className="topbar-right"><span className="live-dot" /><span className="account-email">{isAdmin ? 'مدير الحسابات' : studentName || 'اسم الطالب'}</span><span className="sync-label">{syncStatus}</span>
+          <div className="topbar-right"><button className="settings-trigger" type="button" onClick={() => go('settings')} aria-label="فتح الإعدادات">⚙ <span>الإعدادات</span></button><span className="live-dot" /><span className="account-email">{isAdmin ? 'مدير الحسابات' : studentName || 'اسم الطالب'}</span><span className="sync-label">{syncStatus}</span>
             <div className="account-switcher-wrap">
               <button className="account-switcher-trigger" type="button" onClick={() => void openAccountMenu()} aria-expanded={accountMenuOpen}>
                 <span className="account-switcher-trigger-icon">⇄</span><span>تبديل الحساب</span><span className="account-switcher-chevron">⌄</span>
@@ -477,8 +475,7 @@ export default function App({ user }: { user: User }) {
               <button className="quick-link" onClick={() => go('grades')}><span className="quick-symbol">＋</span><span><b>إضافة علامة جديدة</b><small>سجّل نتائج تقييماتك</small></span><i>←</i></button>
               <button className="quick-link" onClick={() => go('library')}><span className="quick-symbol">▤</span><span><b>الكتب المدرسية</b><small>الوصول إلى ملفات الكتب</small></span><i>←</i></button>
               <button className="quick-link" onClick={() => go('teachers')}><span className="quick-symbol">♧</span><span><b>دليل المعلمين</b><small>المواد وأسماء المعلمين</small></span><i>←</i></button>
-            </div>
-          </div>
+            </div>          </div>
           <footer className="page-footer"><span>EduTrack</span><span>منصة متابعة الصف الحادي عشر · BTEC</span></footer>
         </section>}
 
@@ -558,6 +555,8 @@ export default function App({ user }: { user: User }) {
         <AlarmCenter userId={user.uid} subjects={alarmSubjects} visible={page === 'alarm'} />
 
         {page === 'updates' && <section className="page-content"><UpdateCenter isAdmin={isAdmin} /></section>}
+
+        {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} />}
 
         {page === 'library' && <Library />}
       </main>
