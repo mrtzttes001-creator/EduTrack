@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
-  collection, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc,
+  collection, deleteDoc, doc, getDocs, onSnapshot, serverTimestamp, setDoc,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import './admin-content.css';
@@ -23,6 +23,10 @@ function dayForDate(value: string) {
   if (!value) return '';
   const parsed = new Date(value + 'T12:00:00');
   return Number.isNaN(parsed.getTime()) ? '' : examDays[parsed.getDay()];
+}
+function displayExamDate(value: string) {
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value || '');
+  return match ? `${Number(match[2])}/${Number(match[3])}` : value || '—';
 }
 const initialExamSchedule = [
   { id: 'schedule-2026-12-15', date: '2026-12-15', day: 'الثلاثاء', subject: 'عربي' },
@@ -260,23 +264,31 @@ export function AdminFinalExams({ adminUid }: { adminUid: string }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Seed the supplied December 2026 timetable only when its deterministic record is absent.
-    // Existing manager edits are never overwritten by this initializer.
-    void Promise.all(initialExamSchedule.map(async item => {
-      const ref = doc(db, 'finalExams', item.id);
-      const existing = await getDoc(ref);
-      if (!existing.exists()) {
-        await setDoc(ref, {
+    // Remove only the obsolete default record that was mistakenly shown instead of the requested first exam.
+    // Then create any missing entries from the exact timetable supplied by the user.
+    void (async () => {
+      const current = await getDocs(collection(db, 'finalExams'));
+      const obsolete = current.docs.filter(item => {
+        const data = item.data();
+        return data.date === '2026-12-15'
+          && (data.subject === 'استكشاف الأعمال' || data.title === 'استكشاف الأعمال');
+      });
+      await Promise.all(obsolete.map(item => deleteDoc(item.ref)));
+      const existingIds = new Set(current.docs
+        .filter(item => !obsolete.some(old => old.id === item.id))
+        .map(item => item.id));
+      await Promise.all(initialExamSchedule.filter(item => !existingIds.has(item.id)).map(item =>
+        setDoc(doc(db, 'finalExams', item.id), {
           ...item, title: item.subject, time: '', duration: '', details: '',
           published: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
           createdBy: adminUid, updatedBy: adminUid,
-        });
-      }
-    })).catch(reason => setError(messageForError(reason, 'initial exam schedule')));
+        })
+      ));
+    })().catch(reason => setError(messageForError(reason, 'initial exam schedule')));
     const unsubscribe = onSnapshot(collection(db, 'finalExams'), snapshot => {
       const rows = snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as FinalExam);
       rows.sort((a, b) => ((a.date || '') + (a.time || '')).localeCompare((b.date || '') + (b.time || '')));
-      setExams(rows); setLoading(false); setError('');
+      setExams(rows); setLoading(false);
     }, reason => { setError(messageForError(reason, 'final exams')); setLoading(false); });
     return () => unsubscribe();
   }, [adminUid]);
@@ -356,7 +368,7 @@ export function AdminFinalExams({ adminUid }: { adminUid: string }) {
         {loading ? <div className="admin-empty">جارٍ تحميل الامتحانات...</div>
           : !exams.length ? <div className="admin-empty">لا توجد امتحانات مسجلة.</div>
           : <div className="ac-saved-list">{exams.map(exam => <article className="ac-saved-item" key={exam.id}>
-            <div className="ac-saved-copy"><span>{exam.day || dayForDate(exam.date)} · {exam.date} {exam.time ? '· ' + exam.time : ''}</span><b>{exam.subject || exam.title}</b>
+            <div className="ac-saved-copy"><span>{exam.day || dayForDate(exam.date)} · {displayExamDate(exam.date)} {exam.time ? '· ' + exam.time : ''}</span><b>{exam.subject || exam.title}</b>
               {exam.duration && <small>المدة: {exam.duration}</small>}{exam.details && <small>{exam.details}</small>}
               <small>{exam.published ? 'منشور لجميع الطلاب' : 'مسودة غير منشورة'}</small></div>
             <div className="ac-row-actions"><button type="button" className="outline-btn" onClick={() => edit(exam)}>تعديل</button>
