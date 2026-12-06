@@ -120,6 +120,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
   const installedVersionRef = useRef(installedVersion);
   const downloadVersionRef = useRef(downloadVersion);
   const stateRef = useRef(state);
+  const installUpdateRef = useRef<((resume?: boolean) => Promise<void>) | null>(null);
   installedVersionRef.current = installedVersion;
   downloadVersionRef.current = downloadVersion;
   stateRef.current = state;
@@ -213,7 +214,16 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') void checkForUpdates(true);
     };
-    const refreshWhenOnline = () => { offlineRef.current = false; void checkForUpdates(true); if (downloadVersion) { if (downloadLockRef.current) resumePendingRef.current = true; else if (state === 'paused' || state === 'error') void installUpdate(true); } };
+    const refreshWhenOnline = () => {
+      offlineRef.current = false;
+      void checkForUpdates(true);
+      if (downloadVersionRef.current) {
+        if (downloadLockRef.current) resumePendingRef.current = true;
+        else if (stateRef.current === 'paused' || stateRef.current === 'error') {
+          void installUpdateRef.current?.(true);
+        }
+      }
+    };
     const markOffline = () => { offlineRef.current = true; setState(current => current === 'downloading' ? 'paused' : current); setMessage('انقطع الاتصال. تم تثبيت شريط التقدم عند آخر نسبة أبلغ عنها محرك التنزيل؛ ستبدأ محاولة الاستكمال تلقائياً عند عودة الاتصال.'); };
     document.addEventListener('visibilitychange', refreshWhenVisible);
     window.addEventListener('online', refreshWhenOnline);
@@ -302,13 +312,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
       }
     }
   };
-
-  useEffect(() => {
-    if (!update || !native) return;
-    const resumeIfPaused = () => { offlineRef.current = false; if (downloadVersion === update.version) { if (downloadLockRef.current) resumePendingRef.current = true; else if (state === 'paused' || state === 'error') void installUpdate(true); } };
-    window.addEventListener('online', resumeIfPaused);
-    return () => window.removeEventListener('online', resumeIfPaused);
-  }, [update, native, state, downloadVersion]);
+  installUpdateRef.current = installUpdate;
 
   const busy = state === 'checking' || state === 'downloading';
 
