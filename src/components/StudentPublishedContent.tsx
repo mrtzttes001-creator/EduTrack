@@ -16,6 +16,10 @@ function examDay(exam: PublishedExam) {
   const date = new Date((exam.date || '') + 'T12:00:00');
   return Number.isNaN(date.getTime()) ? '—' : arabicDays[date.getDay()];
 }
+function displayExamDate(value: string) {
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value || '');
+  return match ? `${Number(match[2])}/${Number(match[3])}` : value || '—';
+}
 
 export function StudentBusinessUnits({ userId }: { userId: string }) {
   const [units, setUnits] = useState<PublishedUnit[]>([]);
@@ -68,7 +72,6 @@ export function StudentFinalExams({ userId }: { userId: string }) {
     return () => unsubscribe();
   }, [userId]);
 
-  const today = [new Date().getFullYear(), String(new Date().getMonth() + 1).padStart(2, '0'), String(new Date().getDate()).padStart(2, '0')].join('-');
   return (
     <section className="page-content">
       <div className="page-intro"><span className="section-kicker">FINAL EXAMINATIONS</span>
@@ -77,10 +80,9 @@ export function StudentFinalExams({ userId }: { userId: string }) {
       {loading ? <div className="content-card sc-muted">جارٍ تحميل جدول الامتحانات...</div>
         : !exams.length ? <div className="content-card empty-state"><span>▤</span><b>لا توجد امتحانات منشورة حالياً</b><small>ستظهر الامتحانات هنا فور نشرها من الإدارة.</small></div>
         : <div className="content-card sc-exam-table-wrap"><div className="sc-exam-table-scroll"><table className="sc-exam-table" dir="rtl">
-          <thead><tr><th>اليوم</th><th>التاريخ</th><th>المادة</th><th>الحالة</th></tr></thead>
+          <thead><tr><th>اليوم</th><th>التاريخ</th><th>المادة</th></tr></thead>
           <tbody>{exams.map(exam => <tr key={exam.id}>
-            <td>{examDay(exam)}</td><td dir="ltr">{exam.date}</td><td><b>{exam.subject || exam.title}</b></td>
-            <td><span className={exam.date < today ? 'sc-exam-status past' : 'sc-exam-status upcoming'}>{exam.date < today ? 'انتهى' : 'قادم'}</span></td>
+            <td>{examDay(exam)}</td><td dir="ltr">{displayExamDate(exam.date)}</td><td><b>{exam.subject || exam.title}</b></td>
           </tr>)}</tbody>
         </table></div></div>}
     </section>
