@@ -24,7 +24,7 @@ type LiveUpdate = {
   requiresNative?: boolean;
 };
 
-type CheckState = 'idle' | 'checking' | 'current' | 'available' | 'error' | 'downloading' | 'installed';
+type CheckState = 'idle' | 'checking' | 'current' | 'available' | 'error' | 'downloading' | 'paused' | 'installed';
 
 async function readLatestManifest(): Promise<LiveUpdate> {
   if (Capacitor.isNativePlatform()) {
@@ -104,6 +104,9 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
   const [installedBundleId, setInstalledBundleId] = useState<string | null>(null);
   const [message, setMessage] = useState('جارٍ جلب بيانات الإصدار المنشور تلقائياً…');
   const [percent, setPercent] = useState(0);
+  const [downloadVersion, setDownloadVersion] = useState<string | null>(null);
+  const downloadLockRef = useRef(false);
+  const offlineRef = useRef(typeof navigator !== 'undefined' ? !navigator.onLine : false);
   const [lastChecked, setLastChecked] = useState<string | null>(null);
   const checkingRef = useRef(false);
 
@@ -143,6 +146,11 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
       const latest = await readLatestManifest();
       validateUpdate(latest);
       setUpdate(latest);
+      const savedProgress = Number(localStorage.getItem('edutrack:update-progress:' + latest.version) || 0);
+      if (Number.isFinite(savedProgress) && savedProgress > 0 && savedProgress < 100) {
+        setPercent(current => Math.max(current, savedProgress));
+        setDownloadVersion(latest.version);
+      }
       setLastChecked(new Intl.DateTimeFormat('ar-JO', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date()));
 
       const installedMatches = installedVersion !== 'unknown' &&
@@ -178,50 +186,90 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') void checkForUpdates(true);
     };
-    const refreshWhenOnline = () => void checkForUpdates(true);
+    const refreshWhenOnline = () => { offlineRef.current = false; void checkForUpdates(true); };
+    const markOffline = () => { offlineRef.current = true; setState(current => current === 'downloading' ? 'paused' : current); setMessage('انقطع الاتصال. توقف شريط التقدم عند آخر نسبة مؤكدة وسيُستأنف عند عودة الاتصال.'); };
     document.addEventListener('visibilitychange', refreshWhenVisible);
     window.addEventListener('online', refreshWhenOnline);
+    window.addEventListener('offline', markOffline);
     window.addEventListener('focus', refreshWhenOnline);
     return () => {
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
       window.removeEventListener('online', refreshWhenOnline);
+      window.removeEventListener('offline', markOffline);
       window.removeEventListener('focus', refreshWhenOnline);
     };
   }, [checkForUpdates]);
 
-  const installUpdate = async () => {
-    if (!update || update.requiresNative || state === 'downloading') return;
-    setState('downloading');
-    setPercent(0);
-    setMessage('جارٍ تنزيل التحديث والتحقق من سلامته…');
+  const installUpdate = async (resume = false) => {
+    if (!update || update.requiresNative || downloadLockRef.current) return;
+    downloadLockRef.current = true;
+    setDownloadVersion(update.version);
+    if (!resume) {
+      setPercent(0);
+      localStorage.setItem('edutrack:update-progress:' + update.version, '0');
+    }
+    setState(offlineRef.current || !navigator.onLine ? 'paused' : 'downloading');
+    setMessage(offlineRef.current || !navigator.onLine
+      ? 'بانتظار عودة الاتصال. سيبقى شريط التقدم عند آخر نسبة مؤكدة.'
+      : resume ? 'عاد الاتصال. جارٍ استئناف محاولة التنزيل…' : 'جارٍ تنزيل التحديث والتحقق من سلامته…');
     let listener: { remove: () => Promise<void> } | undefined;
     try {
       listener = await CapacitorUpdater.addListener('updaterEvent', event => {
         if (event.type === 'download' && event.data.bundle?.version === update.version) {
-          setPercent(Math.max(0, Math.min(100, event.data.percent)));
+          const incoming = Math.max(0, Math.min(100, Number(event.data.percent) || 0));
+          setPercent(current => {
+            const next = Math.max(current, incoming);
+            localStorage.setItem('edutrack:update-progress:' + update.version, String(next));
+            return next;
+          });
+          if (navigator.onLine && !offlineRef.current) {
+            setState('downloading');
+            setMessage('جارٍ تنزيل التحديث…');
+          }
         }
         if (event.type === 'downloadFailed' && event.data.version === update.version) {
-          setState('error');
-          setMessage('تعذّر تنزيل التحديث. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.');
+          if (!navigator.onLine || offlineRef.current) {
+            setState('paused');
+            setMessage('انقطع الإنترنت. حُفظ آخر تقدم مؤكد وسيُستأنف عند عودة الاتصال.');
+          } else {
+            setState('error');
+            setMessage('تعذّر إكمال التنزيل. بقيت آخر نسبة مؤكدة محفوظة؛ يمكنك استئناف المحاولة.');
+          }
         }
       });
-      const bundle = await CapacitorUpdater.download({
-        url: update.url,
-        version: update.version,
-        checksum: update.checksum,
-      });
+      if (!navigator.onLine || offlineRef.current) {
+        setState('paused');
+        setMessage('لا يوجد اتصال بالإنترنت. سيبقى التقدم محفوظاً حتى عودة الاتصال.');
+        return;
+      }
+      const bundle = await CapacitorUpdater.download({ url: update.url, version: update.version, checksum: update.checksum });
+      localStorage.setItem('edutrack:update-progress:' + update.version, '100');
+      setPercent(100);
       await CapacitorUpdater.set({ id: bundle.id });
       setState('installed');
-      setMessage('اكتمل تنزيل التحديث. ستُعاد تهيئة المنصة لتشغيل الإصدار الجديد.');
+      setMessage('اكتمل تنزيل التحديث والتحقق منه. ستُعاد تهيئة المنصة لتشغيل الإصدار الجديد.');
     } catch (error) {
-      setState('error');
-      setMessage('تعذّر تثبيت التحديث. حاول مرة أخرى بعد التحقق من اتصال الإنترنت.');
+      if (!navigator.onLine || offlineRef.current) {
+        setState('paused');
+        setMessage('انقطع الاتصال أثناء التنزيل. حُفظ آخر تقدم مؤكد وسيُستأنف عند عودة الاتصال.');
+      } else {
+        setState('error');
+        setMessage('تعذّر تثبيت التحديث. بقيت آخر نسبة مؤكدة محفوظة؛ يمكنك استئناف المحاولة.');
+      }
       console.error('[EduTrack] Update installation failed:', error);
     } finally {
       if (listener) await listener.remove();
+      downloadLockRef.current = false;
     }
   };
+
+  useEffect(() => {
+    if (!update || !native) return;
+    const resumeIfPaused = () => { offlineRef.current = false; if ((state === 'paused' || state === 'error') && downloadVersion === update.version) void installUpdate(true); };
+    window.addEventListener('online', resumeIfPaused);
+    return () => window.removeEventListener('online', resumeIfPaused);
+  }, [update, native, state, downloadVersion]);
 
   const busy = state === 'checking' || state === 'downloading';
 
@@ -263,21 +311,24 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
           </>}
         </div>
 
-        {state === 'downloading' && (
+        {(state === 'downloading' || state === 'paused' || (state === 'error' && percent > 0)) && (
           <div className="update-progress" role="status">
-            <div className="update-progress-label"><span>تقدم التنزيل</span><strong>{percent}%</strong></div>
+            <div className="update-progress-label"><span>{state === 'paused' ? 'التنزيل متوقف مؤقتاً · آخر تقدم مؤكد' : state === 'error' ? 'آخر تقدم محفوظ' : 'تقدم التنزيل'}</span><strong>{percent}%</strong></div>
             <div className="update-progress-track"><i style={{ width: `${percent}%` }} /></div>
           </div>
         )}
         <div className="update-center-status" data-state={state}>
           <span className="update-status-dot" />
-          <span>{state === 'checking' ? 'جارٍ البحث' : state === 'current' ? 'المنصة محدّثة' : state === 'available' ? 'يتوفر تحديث' : state === 'downloading' ? 'جارٍ التنزيل' : state === 'installed' ? 'اكتمل التنزيل' : state === 'error' ? 'تعذّر إكمال العملية' : 'بانتظار الفحص'}</span>
+          <span>{state === 'checking' ? 'جارٍ البحث' : state === 'current' ? 'المنصة محدّثة' : state === 'available' ? 'يتوفر تحديث' : state === 'downloading' ? 'جارٍ التنزيل' : state === 'paused' ? 'متوقف مؤقتاً · بانتظار الاتصال' : state === 'installed' ? 'اكتمل التنزيل' : state === 'error' ? 'تعذّر إكمال العملية' : 'بانتظار الفحص'}</span>
         </div>
         <div className="update-center-actions">
           <button className="primary-btn" onClick={() => void checkForUpdates()} disabled={busy}>
             {state === 'checking' ? 'جارٍ البحث…' : 'تحديث بيانات الإصدار'}
             {state !== 'checking' && <span>↻</span>}
           </button>
+          {(state === 'paused' || state === 'error') && update && !update.requiresNative && native && (
+            <button className="update-install-btn" onClick={() => void installUpdate(true)} disabled={busy || !navigator.onLine}>استئناف التنزيل</button>
+          )}
           {state === 'available' && update && !update.requiresNative && native && (
             <button className="update-install-btn" onClick={() => void installUpdate()} disabled={busy}>تنزيل التحديث وتطبيقه</button>
           )}
