@@ -57,11 +57,9 @@ async function checkForUpdates() {
   const minimumDelay = preferences.intervalMinutes * 60 * 1000;
   if (now - lastCheckAt < minimumDelay) return;
 
-  // Record the attempt before network IO so repeated OS callbacks do not create
-  // a burst of duplicate requests after a slow or failing connection.
-  state.lastCheckAt = now;
-  CapacitorKV.set(STATE_KEY, JSON.stringify(state));
-
+  // Do not advance the successful-check clock until the manifest has been
+  // fetched and validated. A transient network/server failure must not suppress
+  // the next scheduled retry for the full user-selected interval.
   const response = await fetch(MANIFEST_URL + '?background_check=' + now, {
     method: 'GET',
     headers: {
@@ -75,6 +73,12 @@ async function checkForUpdates() {
 
   const manifest = await response.json();
   if (!validManifest(manifest)) throw new Error('Invalid or untrusted update manifest.');
+
+  // Persist only a successful, validated check. This also rate-limits repeated
+  // callbacks when the OS wakes the runner more often than the selected interval.
+  state.lastCheckAt = now;
+  state.lastSuccessfulCheckAt = now;
+  CapacitorKV.set(STATE_KEY, JSON.stringify(state));
 
   const installedVersion = preferences.currentBuildVersion;
   if (!installedVersion || installedVersion === 'unknown' || manifest.version === installedVersion) return;
