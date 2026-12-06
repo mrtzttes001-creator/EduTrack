@@ -121,10 +121,6 @@ jobs:
               raise SystemExit("Background Runner AAR compileOnly verification failed")
           if app_dependency not in app_gradle.read_text(encoding="utf-8"):
               raise SystemExit("Android app AAR packaging verification failed")
-          if "compileOnly files('src/main/libs/android-js-engine-release.aar')" not in plugin_gradle.read_text(encoding="utf-8"):
-              raise SystemExit("Background Runner AAR compileOnly verification failed")
-          if dependency not in app_gradle.read_text(encoding="utf-8"):
-              raise SystemExit("Android app AAR packaging verification failed")
           print("Background Runner JS engine AAR moved to the application packaging layer.")
           PY
 
