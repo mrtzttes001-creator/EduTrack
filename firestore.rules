@@ -16,8 +16,11 @@ service cloud.firestore {
         && request.auth.uid == studentId;
     }
 
-    // Student directory: a student may create only their own initial profile.
-    // Only the account manager may read the full directory or edit a student's name.
+    function validUsername(username) {
+      return username is string
+        && username.matches('^[a-z0-9._]{3,20}$');
+    }
+
     match /studentProfiles/{studentId} {
       allow get: if isVerifiedUser()
         && (isAccountManager() || request.auth.uid == studentId);
@@ -28,14 +31,24 @@ service cloud.firestore {
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.role == 'student'
         && request.resource.data.name is string
-        && request.resource.data.username is string
-        && request.resource.data.username.matches('^[a-z0-9._]{3,20}
+        && request.resource.data.name.size() >= 3
+        && request.resource.data.name.size() <= 80
+        && validUsername(request.resource.data.username)
+        && request.resource.data.publicId == 'ET-' + studentId
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == studentId
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'name', 'username', 'publicId', 'role', 'createdAt'
+        ]);
 
+      // The manager may edit only the display name and audit fields.
+      // A student may repair only a legacy profile missing identity/name fields.
       allow update: if (
           isAccountManager()
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.email == resource.data.email
           && request.resource.data.role == resource.data.role
+          && request.resource.data.username == resource.data.username
+          && request.resource.data.publicId == resource.data.publicId
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['name', 'updatedAt', 'updatedBy'])
           && request.resource.data.name is string
@@ -43,235 +56,51 @@ service cloud.firestore {
           && request.resource.data.name.size() <= 80
         ) || (
           ownsStudentRecord(studentId)
-          && !('username' in resource.data)
-          && !('publicId' in resource.data)
+          && (!('username' in resource.data)
+            || !('publicId' in resource.data)
+            || !('name' in resource.data)
+            || resource.data.name == '')
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.email == resource.data.email
-          && request.resource.data.name == resource.data.name
           && request.resource.data.role == resource.data.role
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['username', 'publicId'])
-          && request.resource.data.username.matches('^[a-z0-9._]{3,20}
-
-      allow delete: if false;
-    }
-
-    // Username reservations are immutable and unique (document ID is the normalized username).
-    match /usernames/{username} {
-      allow get: if isVerifiedUser();
-      allow list: if isAccountManager();
-      allow create: if isVerifiedUser()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.username == username
-        && username.matches('^[a-z0-9._]{3,20}
-    // Students can read only the grades nested under their own UID.
-    match /studentRecords/{studentId}/grades/{gradeId} {
-      allow read: if isVerifiedUser()
-        && (isAccountManager() || request.auth.uid == studentId);
-      allow create, update, delete: if isAccountManager();
-    }
-
-    // Existing private task data remains isolated to its owner.
-    match /users/{userId}/{document=**} {
-      allow read, create, update, delete: if ownsStudentRecord(userId);
-    }
-  }
-}
-)
-        && request.resource.data.publicId == 'ET-' + studentId
-        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == studentId
-        && request.resource.data.keys().hasOnly([
-          'uid', 'email', 'name', 'username', 'publicId', 'role', 'createdAt'
-        ]);
-
-      allow update: if isAccountManager()
-        && request.resource.data.uid == resource.data.uid
-        && request.resource.data.email == resource.data.email
-        && request.resource.data.role == resource.data.role
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'updatedAt', 'updatedBy'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2
-        && request.resource.data.name.size() <= 80;
-
-      allow delete: if false;
-    }
-
-    // Grades are written only by the verified account-manager email.
-    // Students can read only the grades nested under their own UID.
-    match /studentRecords/{studentId}/grades/{gradeId} {
-      allow read: if isVerifiedUser()
-        && (isAccountManager() || request.auth.uid == studentId);
-      allow create, update, delete: if isAccountManager();
-    }
-
-    // Existing private task data remains isolated to its owner.
-    match /users/{userId}/{document=**} {
-      allow read, create, update, delete: if ownsStudentRecord(userId);
-    }
-  }
-}
-);
-      allow update, delete: if false;
-    }
-
-    // Grades are written only by the verified account-manager email.
-    // Students can read only the grades nested under their own UID.
-    match /studentRecords/{studentId}/grades/{gradeId} {
-      allow read: if isVerifiedUser()
-        && (isAccountManager() || request.auth.uid == studentId);
-      allow create, update, delete: if isAccountManager();
-    }
-
-    // Existing private task data remains isolated to its owner.
-    match /users/{userId}/{document=**} {
-      allow read, create, update, delete: if ownsStudentRecord(userId);
-    }
-  }
-}
-)
-        && request.resource.data.publicId == 'ET-' + studentId
-        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == studentId
-        && request.resource.data.keys().hasOnly([
-          'uid', 'email', 'name', 'username', 'publicId', 'role', 'createdAt'
-        ]);
-
-      allow update: if isAccountManager()
-        && request.resource.data.uid == resource.data.uid
-        && request.resource.data.email == resource.data.email
-        && request.resource.data.role == resource.data.role
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'updatedAt', 'updatedBy'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2
-        && request.resource.data.name.size() <= 80;
-
-      allow delete: if false;
-    }
-
-    // Grades are written only by the verified account-manager email.
-    // Students can read only the grades nested under their own UID.
-    match /studentRecords/{studentId}/grades/{gradeId} {
-      allow read: if isVerifiedUser()
-        && (isAccountManager() || request.auth.uid == studentId);
-      allow create, update, delete: if isAccountManager();
-    }
-
-    // Existing private task data remains isolated to its owner.
-    match /users/{userId}/{document=**} {
-      allow read, create, update, delete: if ownsStudentRecord(userId);
-    }
-  }
-}
-)
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'username', 'publicId'])
+          && validUsername(request.resource.data.username)
           && request.resource.data.publicId == 'ET-' + studentId
+          && (
+            (('name' in resource.data)
+              && resource.data.name is string
+              && resource.data.name.size() > 0
+              && request.resource.data.name == resource.data.name)
+            || (request.resource.data.name is string
+              && request.resource.data.name.size() >= 3
+              && request.resource.data.name.size() <= 80)
+          )
           && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == studentId
         );
 
       allow delete: if false;
     }
 
-    // Username reservations are immutable and unique (document ID is the normalized username).
+    // Username claims are unique and immutable after creation.
     match /usernames/{username} {
       allow get: if isVerifiedUser();
       allow list: if isAccountManager();
       allow create: if isVerifiedUser()
+        && validUsername(username)
+        && !exists(/databases/$(database)/documents/usernames/$(username))
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.username == username
-        && username.matches('^[a-z0-9._]{3,20}
-    // Students can read only the grades nested under their own UID.
-    match /studentRecords/{studentId}/grades/{gradeId} {
-      allow read: if isVerifiedUser()
-        && (isAccountManager() || request.auth.uid == studentId);
-      allow create, update, delete: if isAccountManager();
-    }
-
-    // Existing private task data remains isolated to its owner.
-    match /users/{userId}/{document=**} {
-      allow read, create, update, delete: if ownsStudentRecord(userId);
-    }
-  }
-}
-)
-        && request.resource.data.publicId == 'ET-' + studentId
-        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == studentId
-        && request.resource.data.keys().hasOnly([
-          'uid', 'email', 'name', 'username', 'publicId', 'role', 'createdAt'
-        ]);
-
-      allow update: if isAccountManager()
-        && request.resource.data.uid == resource.data.uid
-        && request.resource.data.email == resource.data.email
-        && request.resource.data.role == resource.data.role
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'updatedAt', 'updatedBy'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2
-        && request.resource.data.name.size() <= 80;
-
-      allow delete: if false;
-    }
-
-    // Grades are written only by the verified account-manager email.
-    // Students can read only the grades nested under their own UID.
-    match /studentRecords/{studentId}/grades/{gradeId} {
-      allow read: if isVerifiedUser()
-        && (isAccountManager() || request.auth.uid == studentId);
-      allow create, update, delete: if isAccountManager();
-    }
-
-    // Existing private task data remains isolated to its owner.
-    match /users/{userId}/{document=**} {
-      allow read, create, update, delete: if ownsStudentRecord(userId);
-    }
-  }
-}
-);
+        && getAfter(/databases/$(database)/documents/studentProfiles/$(request.auth.uid)).data.username == username;
       allow update, delete: if false;
     }
 
-    // Grades are written only by the verified account-manager email.
-    // Students can read only the grades nested under their own UID.
     match /studentRecords/{studentId}/grades/{gradeId} {
       allow read: if isVerifiedUser()
         && (isAccountManager() || request.auth.uid == studentId);
       allow create, update, delete: if isAccountManager();
     }
 
-    // Existing private task data remains isolated to its owner.
-    match /users/{userId}/{document=**} {
-      allow read, create, update, delete: if ownsStudentRecord(userId);
-    }
-  }
-}
-)
-        && request.resource.data.publicId == 'ET-' + studentId
-        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == studentId
-        && request.resource.data.keys().hasOnly([
-          'uid', 'email', 'name', 'username', 'publicId', 'role', 'createdAt'
-        ]);
-
-      allow update: if isAccountManager()
-        && request.resource.data.uid == resource.data.uid
-        && request.resource.data.email == resource.data.email
-        && request.resource.data.role == resource.data.role
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'updatedAt', 'updatedBy'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2
-        && request.resource.data.name.size() <= 80;
-
-      allow delete: if false;
-    }
-
-    // Grades are written only by the verified account-manager email.
-    // Students can read only the grades nested under their own UID.
-    match /studentRecords/{studentId}/grades/{gradeId} {
-      allow read: if isVerifiedUser()
-        && (isAccountManager() || request.auth.uid == studentId);
-      allow create, update, delete: if isAccountManager();
-    }
-
-    // Existing private task data remains isolated to its owner.
     match /users/{userId}/{document=**} {
       allow read, create, update, delete: if ownsStudentRecord(userId);
     }
