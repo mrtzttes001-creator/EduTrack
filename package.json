@@ -20,7 +20,7 @@
     "firebase": "^11.10.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "pdfjs-dist": "^5.4.296",
+    "pdfjs-dist": "6.5.438",
     "@capacitor/local-notifications": "^9.0.0"
   },
   "devDependencies": {
@@ -29,10 +29,15 @@
     "@types/react-dom": "18.3.5",
     "@vitejs/plugin-react": "4.3.4",
     "autoprefixer": "10.4.20",
-    "postcss": "8.5.1",
+    "postcss": "8.5.34",
     "tailwindcss": "3.4.17",
     "typescript": "5.7.3",
-    "vite": "6.0.7",
+    "vite": "6.4.6",
     "@firebase/rules-unit-testing": "^4.0.1"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.7",
+    "esbuild": "0.28.2",
+    "postcss": "8.5.34"
   }
 }
