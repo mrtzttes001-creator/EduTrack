@@ -59,7 +59,8 @@ service cloud.firestore {
           && (!('username' in resource.data)
             || !('publicId' in resource.data)
             || !('name' in resource.data)
-            || resource.data.name == '')
+            || resource.data.name == ''
+            || !exists(/databases/$(database)/documents/usernames/$(resource.data.username)))
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.email == resource.data.email
           && request.resource.data.role == resource.data.role
