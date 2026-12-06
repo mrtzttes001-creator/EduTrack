@@ -152,5 +152,10 @@ service cloud.firestore {
         && validStudentPrivateData(request.resource.data);
       allow delete: if false;
     }
+
+    // Explicit default-deny: every collection must opt in above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
   }
 }
