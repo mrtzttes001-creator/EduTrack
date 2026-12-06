@@ -1,10 +1,61 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{userId}/{document=**} {
-      allow read, create, update, delete: if request.auth != null
-        && request.auth.uid == userId
+    function isVerifiedUser() {
+      return request.auth != null
         && request.auth.token.email_verified == true;
+    }
+
+    function isAccountManager() {
+      return isVerifiedUser()
+        && request.auth.token.email == 'hsamalsmwr0@gmail.com';
+    }
+
+    function ownsStudentRecord(studentId) {
+      return isVerifiedUser()
+        && request.auth.uid == studentId;
+    }
+
+    // Student directory: a student may create only their own initial profile.
+    // Only the account manager may read the full directory or edit a student's name.
+    match /studentProfiles/{studentId} {
+      allow get: if isVerifiedUser()
+        && (isAccountManager() || request.auth.uid == studentId);
+      allow list: if isAccountManager();
+
+      allow create: if ownsStudentRecord(studentId)
+        && request.resource.data.uid == studentId
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'student'
+        && request.resource.data.name is string
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'name', 'role', 'createdAt'
+        ]);
+
+      allow update: if isAccountManager()
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'updatedAt', 'updatedBy'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 80;
+
+      allow delete: if false;
+    }
+
+    // Grades are written only by the verified account-manager email.
+    // Students can read only the grades nested under their own UID.
+    match /studentRecords/{studentId}/grades/{gradeId} {
+      allow read: if isVerifiedUser()
+        && (isAccountManager() || request.auth.uid == studentId);
+      allow create, update, delete: if isAccountManager();
+    }
+
+    // Existing private task data remains isolated to its owner.
+    match /users/{userId}/{document=**} {
+      allow read, create, update, delete: if ownsStudentRecord(userId);
     }
   }
 }
