@@ -61,6 +61,12 @@ jobs:
       - name: Install dependencies
         run: npm install --no-fund --no-audit
 
+      - name: Apply compatible dependency security patches
+        run: npm audit fix --no-fund
+
+      - name: Inspect security-sensitive dependency versions
+        run: npm ls @grpc/grpc-js esbuild postcss pdfjs-dist tar --all
+
       - name: Audit direct and transitive dependencies
         run: npm audit --audit-level=high
 
