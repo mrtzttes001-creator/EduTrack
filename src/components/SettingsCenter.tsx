@@ -2,11 +2,19 @@ import { useEffect, useMemo, useState } from 'react';
 import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { db } from '../firebase';
+import {
+  getUpdateBackgroundPreferences,
+  getUpdateNotificationPermission,
+  requestUpdateNotificationPermission,
+  saveUpdateBackgroundPreferences,
+  sendUpdateNotificationTest,
+} from '../update-background';
+import type { UpdateBackgroundPreferences } from '../update-background';
 import './settings-center.css';
 
 type Props = { user: User; isAdmin: boolean; accountName: string };
 
-type Section = 'menu' | 'profile' | 'about' | 'terms' | 'safety';
+type Section = 'menu' | 'profile' | 'about' | 'terms' | 'safety' | 'updates';
 
 function ageFromBirthDate(value: string): number | null {
   if (!value) return null;
@@ -27,6 +35,13 @@ export default function SettingsCenter({ user, isAdmin, accountName }: Props) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
+  const [updatePreferences, setUpdatePreferences] = useState<UpdateBackgroundPreferences>(() => getUpdateBackgroundPreferences());
+  const [notificationPermission, setNotificationPermission] = useState('unknown');
+  const [notificationBusy, setNotificationBusy] = useState(false);
+  useEffect(() => {
+    void getUpdateNotificationPermission().then(setNotificationPermission);
+  }, []);
+
   const age = useMemo(() => ageFromBirthDate(birthDate), [birthDate]);
   const currentDate = new Date();
   const today = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(currentDate.getDate()).padStart(2, '0')}`;
@@ -68,6 +83,49 @@ export default function SettingsCenter({ user, isAdmin, accountName }: Props) {
     } finally { setSaving(false); }
   }
 
+  async function saveNotificationSettings() {
+    setNotificationBusy(true);
+    setNotice('');
+    let next = { ...updatePreferences };
+    try {
+      if (next.notificationsEnabled) {
+        const granted = await requestUpdateNotificationPermission();
+        setNotificationPermission(granted ? 'granted' : await getUpdateNotificationPermission());
+        if (!granted) {
+          next = { ...next, notificationsEnabled: false };
+          setUpdatePreferences(next);
+          setNotice('لم يُمنح إذن إشعارات النظام. فعّله من إعدادات Android ثم احفظ الخيارات مجدداً.');
+          return;
+        }
+      }
+      saveUpdateBackgroundPreferences(next);
+      setNotice(next.backgroundEnabled
+        ? 'تم حفظ الإعدادات. سيبحث Android عن تحديثات وفق الفاصل المحدد ويرسل إشعاراً عند توفر إصدار جديد.'
+        : 'تم حفظ الإعدادات. فحص التحديثات بالخلفية متوقف.');
+    } catch (error) {
+      console.error('[EduTrack] Could not save update notification settings:', error);
+      setNotice('تعذّر حفظ الإعدادات أو إعداد قناة الإشعارات. حاول مرة أخرى.');
+    } finally {
+      setNotificationBusy(false);
+    }
+  }
+
+  async function sendTestNotification() {
+    setNotificationBusy(true);
+    setNotice('');
+    try {
+      await sendUpdateNotificationTest();
+      setNotificationPermission('granted');
+      setNotice('تم جدولة إشعار تجريبي ليظهر في لوحة إشعارات الجهاز.');
+    } catch (error) {
+      console.error('[EduTrack] Test notification failed:', error);
+      setNotificationPermission(await getUpdateNotificationPermission());
+      setNotice(error instanceof Error ? error.message : 'تعذّر إرسال الإشعار التجريبي.');
+    } finally {
+      setNotificationBusy(false);
+    }
+  }
+
   const back = () => { setSection('menu'); setNotice(''); };
   return <section className="page-content settings-page">
     <div className="page-intro"><span className="section-kicker">EDUTRACK · SETTINGS</span><h1>الإعدادات</h1><p>إدارة معلومات حسابك والتعرّف على المنصة وضوابط استخدامها.</p></div>
@@ -76,6 +134,7 @@ export default function SettingsCenter({ user, isAdmin, accountName }: Props) {
       <button className="settings-tile" onClick={() => setSection('about')}><span>ⓘ</span><b>لمحة عن التطبيق</b><small>تعرف على EduTrack وأقسامه</small><i>←</i></button>
       <button className="settings-tile" onClick={() => setSection('terms')}><span>▤</span><b>شروط الاستخدام والتعامل</b><small>حقوق المستخدم ومسؤولياته وقواعد المنصة</small><i>←</i></button>
       <button className="settings-tile" onClick={() => setSection('safety')}><span>⬡</span><b>السلامة الرقمية</b><small>وسائل الحماية والخصوصية المتاحة</small><i>←</i></button>
+      <button className="settings-tile" onClick={() => setSection('updates')}><span>↻</span><b>إشعارات التحديثات</b><small>فحص بالخلفية وخيارات التنبيه إلى الإصدارات الجديدة</small><i>←</i></button>
     </div>}
     {section !== 'menu' && <div className="content-card settings-detail">
       <button className="settings-back" onClick={back}>→ العودة إلى الإعدادات</button>
@@ -92,6 +151,43 @@ export default function SettingsCenter({ user, isAdmin, accountName }: Props) {
           <div className="age-display"><span>العمر الحالي</span><strong>{age === null ? '—' : `${age} سنة`}</strong><small>{birthDate ? 'يُحسب تلقائياً من تاريخ الميلاد' : 'أدخل تاريخ الميلاد لاحتساب العمر'}</small></div>
           <button className="primary-btn settings-save" onClick={() => void saveProfile()} disabled={saving}>{saving ? 'جارٍ الحفظ…' : 'حفظ التغييرات'}</button>
         </>}
+      </>}
+      {section === 'updates' && <>
+        <span className="section-kicker">BACKGROUND UPDATES</span>
+        <h2>إشعارات التحديثات</h2>
+        <p className="settings-lead">يمكن للتطبيق فحص ملف الإصدار أثناء وجوده بالخلفية وإظهار إشعار في لوحة إشعارات Android عند اكتشاف إصدار جديد. لا يتم تنزيل التحديث أو تثبيته تلقائياً.</p>
+        <div className="settings-info-list">
+          <article>
+            <b>حالة إذن الإشعارات</b>
+            <p>{notificationPermission === 'granted' ? 'الإذن ممنوح ويمكن عرض التنبيهات.' : notificationPermission === 'denied' ? 'الإذن مرفوض. افتح إعدادات Android واسمح بإشعارات EduTrack.' : notificationPermission === 'unsupported' ? 'ميزة الإشعار بالخلفية متاحة في تطبيق Android المثبّت.' : 'لم يتم التحقق من إذن الإشعارات بعد.'}</p>
+          </article>
+        </div>
+        <label className="update-preference-row">
+          <span><b>فحص التحديثات بالخلفية</b><small>يعمل عبر جدولة النظام حتى عندما لا تكون المنصة مفتوحة</small></span>
+          <input type="checkbox" checked={updatePreferences.backgroundEnabled} onChange={e => setUpdatePreferences(current => ({ ...current, backgroundEnabled: e.target.checked }))} />
+        </label>
+        <label className="update-preference-row">
+          <span><b>إظهار إشعار عند توفر تحديث</b><small>يظهر في لوحة إشعارات الجهاز وليس داخل الموقع فقط</small></span>
+          <input type="checkbox" checked={updatePreferences.notificationsEnabled} onChange={e => setUpdatePreferences(current => ({ ...current, notificationsEnabled: e.target.checked }))} />
+        </label>
+        <label className="settings-field">الفاصل المطلوب بين عمليات الفحص
+          <select value={String(updatePreferences.intervalMinutes)} onChange={e => setUpdatePreferences(current => ({ ...current, intervalMinutes: Number(e.target.value) as UpdateBackgroundPreferences['intervalMinutes'] }))}>
+            <option value="15">كل 15 دقيقة (الحد الأدنى المسموح به من Android)</option>
+            <option value="30">كل 30 دقيقة</option>
+            <option value="60">كل ساعة</option>
+            <option value="180">كل 3 ساعات</option>
+            <option value="360">كل 6 ساعات</option>
+          </select>
+        </label>
+        <label className="update-preference-row">
+          <span><b>التنبيهات الأمنية فقط</b><small>أرسل إشعاراً عند تصنيف الإصدار كإصلاح أمني، أو احتوائه على إصلاحات أمنية معلنة</small></span>
+          <input type="checkbox" checked={updatePreferences.securityOnly} onChange={e => setUpdatePreferences(current => ({ ...current, securityOnly: e.target.checked }))} />
+        </label>
+        <div className="update-notification-actions">
+          <button className="primary-btn settings-save" onClick={() => void saveNotificationSettings()} disabled={notificationBusy}>{notificationBusy ? 'جارٍ الحفظ…' : 'حفظ خيارات الإشعارات'}</button>
+          <button className="outline-btn" onClick={() => void sendTestNotification()} disabled={notificationBusy}>إرسال إشعار تجريبي</button>
+        </div>
+        <p className="settings-disclaimer">ملاحظة: يحدد Android مواعيد مهام الخلفية وفق حالة البطارية واستخدام الجهاز، لذلك قد يتأخر الفحص عن الفاصل المختار. يلزم فتح التطبيق بعد تثبيته مرة واحدة ومنح إذن الإشعارات. إيقاف التطبيق قسرياً من إعدادات النظام قد يمنع مهام الخلفية حتى فتحه مجدداً.</p>
       </>}
       {section === 'about' && <><span className="section-kicker">ABOUT EDUTRACK</span><h2>لمحة عن التطبيق</h2><p className="settings-lead">EduTrack منصة تعليمية رقمية تجمع أدوات متابعة التعلّم والمهام والنتائج في مساحة واحدة.</p><div className="settings-info-list"><article><b>المتابعة الدراسية</b><p>عرض الجدول والمهام والمواد التعليمية المنشورة.</p></article><article><b>العلامات والتحصيل</b><p>متابعة العلامات المسجلة من الإدارة ومراجعة ملخص الأداء.</p></article><article><b>أدوات الطالب</b><p>المكتبة والمنبّه الدراسي ومركز التحديثات وإدارة الحساب.</p></article><article><b>الإدارة</b><p>تتيح صلاحيات إدارية محددة إدارة سجلات العلامات والوحدات والامتحانات المنشورة.</p></article></div><small className="settings-version">EduTrack · منصة التعليم المتكاملة</small></>}
       {section === 'terms' && <><span className="section-kicker">TERMS & CONDUCT</span><h2>شروط الاستخدام والتعامل</h2><p className="settings-lead">باستخدام المنصة، يلتزم المستخدم بالقواعد التالية للمحافظة على بيئة تعليمية آمنة ومنظمة.</p><ol className="settings-terms"><li>استخدم حسابك الشخصي فقط، ولا تشارك كلمة المرور أو رموز التحقق مع أي شخص.</li><li>قدّم معلومات صحيحة عند اختيار إدخال بيانات الملف الشخصي، وتذكّر أن الاسم وتاريخ الميلاد اختياريان.</li><li>لا تحاول الوصول إلى حسابات الآخرين أو بياناتهم أو تجاوز الصلاحيات المحددة لحسابك.</li><li>لا تنشر محتوى مسيئاً أو مخالفاً أو ينتهك حقوق الآخرين، وتعامل باحترام مع الطلاب والمعلمين والإدارة.</li><li>العلامات والامتحانات والوحدات الإدارية تُدار من الحساب المخوّل، ولا يجوز العبث بها أو انتحال صفة الإدارة.</li><li>استخدم المواد التعليمية لأغراض التعلّم، واحترم حقوق الملكية الفكرية ومصادر المحتوى.</li><li>أبلغ إدارة المنصة عن أي خلل أمني أو محتوى غير مناسب، ولا تستغل الخلل أو تنشر تفاصيله لاستهداف الآخرين.</li><li>قد تتطلب بعض الخدمات اتصالاً بالإنترنت، وقد تتأخر المزامنة عند انقطاع الاتصال.</li></ol><p className="settings-disclaimer">هذه إرشادات استخدام داخلية للمنصة، وليست بديلاً عن إشعارات أو شروط قانونية رسمية عند اعتمادها من الجهة المالكة.</p></>}
