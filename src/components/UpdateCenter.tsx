@@ -41,12 +41,19 @@ async function readLatestManifest(): Promise<LiveUpdate> {
     return (typeof data === 'string' ? JSON.parse(data) : data) as LiveUpdate;
   }
 
-  const response = await fetch(`${UPDATE_MANIFEST_URL}?_check=${Date.now()}`, {
-    cache: 'no-store',
-    headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return await response.json() as LiveUpdate;
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(`${UPDATE_MANIFEST_URL}?_check=${Date.now()}`, {
+      cache: 'no-store',
+      signal: controller.signal,
+      headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.json() as LiveUpdate;
+  } finally {
+    window.clearTimeout(timeout);
+  }
 }
 
 function validateUpdate(update: LiveUpdate) {
@@ -110,6 +117,12 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
   const [lastChecked, setLastChecked] = useState<string | null>(null);
   const checkingRef = useRef(false);
   const resumePendingRef = useRef(false);
+  const installedVersionRef = useRef(installedVersion);
+  const downloadVersionRef = useRef(downloadVersion);
+  const stateRef = useRef(state);
+  installedVersionRef.current = installedVersion;
+  downloadVersionRef.current = downloadVersion;
+  stateRef.current = state;
 
   const native = Capacitor.isNativePlatform();
 
@@ -154,19 +167,20 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
       }
       setLastChecked(new Intl.DateTimeFormat('ar-JO', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date()));
 
-      const activeDownload = downloadVersion === latest.version &&
-        (state === 'downloading' || state === 'paused' || state === 'error');
+      const activeDownload = downloadVersionRef.current === latest.version &&
+        (stateRef.current === 'downloading' || stateRef.current === 'paused' || stateRef.current === 'error');
       if (activeDownload) {
-        setMessage(state === 'paused'
+        setMessage(stateRef.current === 'paused'
           ? 'التنزيل متوقف مؤقتاً. النسبة المعروضة هي آخر نسبة مؤكدة من محرك التنزيل.'
-          : state === 'error'
+          : stateRef.current === 'error'
             ? 'تعذّرت المحاولة السابقة. آخر نسبة مؤكدة محفوظة ويمكن إعادة المحاولة.'
             : 'جارٍ تنزيل التحديث. يعرض الشريط آخر نسبة تقدم مؤكدة من محرك التنزيل.');
       }
 
-      const installedMatches = installedVersion !== 'unknown' &&
-        installedVersion !== 'تعذّر تحديد الإصدار' &&
-        (latest.version === installedVersion || (!native && latest.version === CURRENT_BUILD_VERSION));
+      const currentInstalledVersion = installedVersionRef.current;
+      const installedMatches = currentInstalledVersion !== 'unknown' &&
+        currentInstalledVersion !== 'تعذّر تحديد الإصدار' &&
+        (latest.version === currentInstalledVersion || (!native && latest.version === CURRENT_BUILD_VERSION));
 
       if (activeDownload) {
         // Keep the active download state and its last confirmed progress visible.
@@ -191,7 +205,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
     } finally {
       checkingRef.current = false;
     }
-  }, [installedVersion, native, downloadVersion, state]);
+  }, [native]);
 
   useEffect(() => {
     void checkForUpdates();
@@ -212,7 +226,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
       window.removeEventListener('offline', markOffline);
       window.removeEventListener('focus', refreshWhenOnline);
     };
-  }, [checkForUpdates, downloadVersion, state]);
+  }, [checkForUpdates]);
 
   const installUpdate = async (resume = false) => {
     if (!update || update.requiresNative || downloadLockRef.current) return;
