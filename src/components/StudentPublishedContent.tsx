@@ -7,9 +7,15 @@ type PublishedUnit = {
   id: string; subject: string; unitNumber: string; title: string; summary: string; content: string;
 };
 type PublishedExam = {
-  id: string; subject: string; title: string; date: string; time: string;
-  duration: string; details: string;
+  id: string; subject: string; title: string; date: string; day?: string; time?: string;
+  duration?: string; details?: string;
 };
+const arabicDays = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+function examDay(exam: PublishedExam) {
+  if (exam.day) return exam.day;
+  const date = new Date((exam.date || '') + 'T12:00:00');
+  return Number.isNaN(date.getTime()) ? '—' : arabicDays[date.getDay()];
+}
 
 export function StudentBusinessUnits({ userId }: { userId: string }) {
   const [units, setUnits] = useState<PublishedUnit[]>([]);
@@ -62,7 +68,7 @@ export function StudentFinalExams({ userId }: { userId: string }) {
     return () => unsubscribe();
   }, [userId]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = [new Date().getFullYear(), String(new Date().getMonth() + 1).padStart(2, '0'), String(new Date().getDate()).padStart(2, '0')].join('-');
   return (
     <section className="page-content">
       <div className="page-intro"><span className="section-kicker">FINAL EXAMINATIONS</span>
@@ -70,11 +76,13 @@ export function StudentFinalExams({ userId }: { userId: string }) {
       {error && <div className="content-card sc-error">{error}</div>}
       {loading ? <div className="content-card sc-muted">جارٍ تحميل جدول الامتحانات...</div>
         : !exams.length ? <div className="content-card empty-state"><span>▤</span><b>لا توجد امتحانات منشورة حالياً</b><small>ستظهر الامتحانات هنا فور نشرها من الإدارة.</small></div>
-        : <div className="sc-exam-grid">{exams.map(exam => <article className="content-card sc-exam" key={exam.id}>
-          <div className="sc-exam-top"><span>{exam.subject}</span><b className={exam.date < today ? 'is-past' : 'is-upcoming'}>{exam.date < today ? 'انتهى' : 'موعد قادم'}</b></div>
-          <h3>{exam.title}</h3><div className="sc-exam-date"><strong>{exam.date}</strong><span>{exam.time}</span></div>
-          {exam.duration && <p>المدة: {exam.duration}</p>}{exam.details && <div className="sc-exam-details">{exam.details}</div>}
-        </article>)}</div>}
+        : <div className="content-card sc-exam-table-wrap"><div className="sc-exam-table-scroll"><table className="sc-exam-table" dir="rtl">
+          <thead><tr><th>اليوم</th><th>التاريخ</th><th>المادة</th><th>الحالة</th></tr></thead>
+          <tbody>{exams.map(exam => <tr key={exam.id}>
+            <td>{examDay(exam)}</td><td dir="ltr">{exam.date}</td><td><b>{exam.subject || exam.title}</b></td>
+            <td><span className={exam.date < today ? 'sc-exam-status past' : 'sc-exam-status upcoming'}>{exam.date < today ? 'انتهى' : 'قادم'}</span></td>
+          </tr>)}</tbody>
+        </table></div></div>}
     </section>
   );
 }
