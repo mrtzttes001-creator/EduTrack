@@ -12,6 +12,7 @@ export type UpdateBackgroundPreferences = {
   notificationsEnabled: boolean;
   intervalMinutes: 15 | 30 | 60 | 180 | 360;
   securityOnly: boolean;
+  wifiOnly: boolean;
 };
 
 export const DEFAULT_UPDATE_BACKGROUND_PREFERENCES: UpdateBackgroundPreferences = {
@@ -19,6 +20,7 @@ export const DEFAULT_UPDATE_BACKGROUND_PREFERENCES: UpdateBackgroundPreferences 
   notificationsEnabled: true,
   intervalMinutes: 60,
   securityOnly: false,
+  wifiOnly: false,
 };
 
 const ALLOWED_INTERVALS = [15, 30, 60, 180, 360] as const;
@@ -36,6 +38,7 @@ export function getUpdateBackgroundPreferences(): UpdateBackgroundPreferences {
         ? interval as UpdateBackgroundPreferences['intervalMinutes']
         : DEFAULT_UPDATE_BACKGROUND_PREFERENCES.intervalMinutes,
       securityOnly: parsed.securityOnly === true,
+      wifiOnly: parsed.wifiOnly === true,
     };
   } catch {
     return { ...DEFAULT_UPDATE_BACKGROUND_PREFERENCES };
