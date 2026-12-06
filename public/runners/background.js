@@ -8,6 +8,7 @@ const DEFAULTS = {
   notificationsEnabled: true,
   intervalMinutes: 60,
   securityOnly: false,
+  wifiOnly: false,
   currentBuildVersion: 'unknown'
 };
 const ALLOWED_INTERVALS = [15, 30, 60, 180, 360];
@@ -24,6 +25,7 @@ function readPreferences() {
     notificationsEnabled: stored.notificationsEnabled !== false,
     intervalMinutes: ALLOWED_INTERVALS.indexOf(interval) >= 0 ? interval : DEFAULTS.intervalMinutes,
     securityOnly: stored.securityOnly === true,
+    wifiOnly: stored.wifiOnly === true,
     currentBuildVersion: typeof stored.currentBuildVersion === 'string'
       ? stored.currentBuildVersion
       : DEFAULTS.currentBuildVersion
@@ -50,6 +52,7 @@ async function checkForUpdates() {
 
   const network = CapacitorDevice.getNetworkStatus();
   if (!network || network.connected !== true) return;
+  if (preferences.wifiOnly && network.connectionType !== 'wifi') return;
 
   const now = Date.now();
   const state = readJson(CapacitorKV.get(STATE_KEY).value, {});
@@ -123,6 +126,7 @@ addEventListener('syncUpdatePreferences', (resolve, reject, args) => {
       notificationsEnabled: incoming.notificationsEnabled !== false,
       intervalMinutes: ALLOWED_INTERVALS.indexOf(interval) >= 0 ? interval : DEFAULTS.intervalMinutes,
       securityOnly: incoming.securityOnly === true,
+      wifiOnly: incoming.wifiOnly === true,
       currentBuildVersion: typeof currentBuildVersion === 'string' ? currentBuildVersion : 'unknown'
     };
 
