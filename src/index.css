@@ -117,6 +117,16 @@ button{cursor:pointer}
 @media(max-width:760px){.update-center-card{padding:21px}.update-center-actions{flex-direction:column}.update-center-actions button{width:100%}}
 
 
+
+.update-release-details>div{align-items:flex-start;padding:7px 0;border-bottom:1px solid #29434a}
+.update-release-details>div:last-child{border-bottom:0}
+.update-release-details strong{max-width:62%;text-align:left;overflow-wrap:anywhere}
+.update-release-details .update-changed-files{display:block}
+.update-changed-files>span{display:block;margin-bottom:8px}
+.update-changed-files ul{display:grid;gap:6px;margin:0;padding:0 18px 0 0;max-height:260px;overflow:auto}
+.update-changed-files li{color:#9eb5b0;font-size:11px;overflow-wrap:anywhere}
+.update-changed-files code{color:#d9e7e2;font-size:11px;direction:ltr;unicode-bidi:plaintext}
+
 /* Central textbook library and optional offline copies */
 .library-subject-card{align-items:flex-start}
 .library-book-list{margin-top:24px}
