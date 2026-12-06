@@ -779,3 +779,99 @@ body{
 @media(prefers-reduced-motion:reduce){
   .app-shell:after,.main-area:after{animation:none!important}
 }
+
+
+/* SIDEBAR FIX — keep the cloud promo below a scrollable navigation region. */
+.sidebar{
+  height:100vh!important;
+  height:100dvh!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+.sidebar-account-actions{
+  flex:0 0 auto!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:7px!important;
+}
+.sidebar .side-nav{
+  flex:1 1 0!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  align-content:start!important;
+  overscroll-behavior:contain!important;
+  scrollbar-width:thin;
+}
+.sidebar .side-nav .nav-item{
+  flex:0 0 auto!important;
+  min-height:49px!important;
+}
+.sidebar .sidebar-bottom{
+  position:relative!important;
+  z-index:1!important;
+  flex:0 0 112px!important;
+  min-height:112px!important;
+  max-height:112px!important;
+  margin-top:9px!important;
+  padding:47px 12px 8px!important;
+  overflow:hidden!important;
+}
+.sidebar .sidebar-cloud-visual{
+  top:-2px!important;
+  right:4px!important;
+  height:54px!important;
+  transform:scale(.82);
+  transform-origin:top right;
+}
+.sidebar .sidebar-cloud-copy p{
+  margin:2px 0 4px!important;
+  font-size:8px!important;
+  line-height:1.45!important;
+}
+.sidebar .sidebar-cloud-footer{
+  padding-top:5px!important;
+}
+.sidebar .side-foot{
+  flex:0 0 auto!important;
+  padding-top:7px!important;
+}
+.sidebar .sidebar-updates-button .sidebar-action-icon{
+  background:linear-gradient(145deg,rgba(88,229,204,.28),rgba(112,132,255,.24))!important;
+  color:#aaffeb!important;
+}
+@media(max-width:760px){
+  .sidebar{
+    height:100dvh!important;
+    max-height:100dvh!important;
+    overflow:hidden!important;
+    padding:13px 13px 9px!important;
+  }
+  .sidebar .brand{flex:0 0 auto!important;padding-bottom:13px!important}
+  .sidebar .side-caption{flex:0 0 auto!important;padding-bottom:8px!important}
+  .sidebar-account-actions{
+    flex:0 0 auto!important;
+    margin:7px 0 8px!important;
+    padding:8px!important;
+    gap:6px!important;
+  }
+  .sidebar-action-button{min-height:40px!important}
+  .sidebar .side-nav{
+    flex:1 1 0!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    padding:2px 0 5px!important;
+    gap:6px!important;
+  }
+  .sidebar .side-nav .nav-item{min-height:47px!important}
+  .sidebar .sidebar-bottom{
+    flex:0 0 104px!important;
+    min-height:104px!important;
+    max-height:104px!important;
+    margin-top:7px!important;
+    padding:43px 11px 7px!important;
+  }
+  .sidebar .side-foot{padding-top:6px!important}
+}
