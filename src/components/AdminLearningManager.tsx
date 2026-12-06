@@ -1,0 +1,341 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
+import {
+  collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc,
+} from 'firebase/firestore';
+import { db } from '../firebase';
+import './admin-content.css';
+
+type Student = { uid: string; name: string; email: string; username?: string; publicId?: string };
+type BusinessUnit = {
+  id: string; subject: string; unitNumber: string; title: string; summary: string; content: string;
+  published: boolean; recipientUids: string[]; updatedAt?: unknown;
+};
+type UnitDraft = { subject: string; unitNumber: string; title: string; summary: string; content: string };
+type FinalExam = {
+  id: string; subject: string; title: string; date: string; time: string;
+  duration: string; details: string; published: boolean;
+};
+type ExamDraft = { subject: string; title: string; date: string; time: string; duration: string; details: string };
+
+const emptyUnit: UnitDraft = { subject: 'استكشاف الأعمال', unitNumber: '', title: '', summary: '', content: '' };
+const emptyExam: ExamDraft = { subject: 'استكشاف الأعمال', title: '', date: '', time: '', duration: '', details: '' };
+
+function messageForError(error: unknown, action: string) {
+  console.error('EduTrack ' + action + ' failed:', error);
+  const code = (error as { code?: string })?.code;
+  return code === 'permission-denied'
+    ? 'رفضت قواعد Firestore العملية. تأكد من نشر القواعد المحدّثة على مشروع edutrack-13bae.'
+    : 'تعذّر إكمال العملية. تحقق من الاتصال ثم أعد المحاولة.';
+}
+
+function RecipientPicker({
+  students, selected, onChange, search, setSearch,
+}: {
+  students: Student[]; selected: string[]; onChange: (next: string[]) => void;
+  search: string; setSearch: (value: string) => void;
+}) {
+  const filtered = useMemo(() => {
+    const needle = search.trim().toLocaleLowerCase();
+    if (!needle) return students;
+    return students.filter(student =>
+      (student.name || '').toLocaleLowerCase().includes(needle)
+      || (student.email || '').toLocaleLowerCase().includes(needle)
+      || (student.username || '').toLocaleLowerCase().includes(needle)
+      || (student.publicId || '').toLocaleLowerCase().includes(needle));
+  }, [students, search]);
+  const toggle = (uid: string) => onChange(selected.includes(uid)
+    ? selected.filter(item => item !== uid)
+    : [...selected, uid]);
+  return (
+    <div className="ac-recipient-box">
+      <div className="ac-recipient-heading">
+        <b>تحديد الطلاب الذين سيصلهم المحتوى</b>
+        <span>{selected.length} من {students.length} محدد</span>
+      </div>
+      <input className="ac-search" value={search} onChange={event => setSearch(event.target.value)}
+        placeholder="ابحث بالاسم أو البريد أو اسم المستخدم..." />
+      <div className="ac-recipient-actions">
+        <button type="button" className="outline-btn" onClick={() => onChange(students.map(student => student.uid))}
+          disabled={!students.length}>تحديد الكل</button>
+        <button type="button" className="outline-btn" onClick={() => onChange([])} disabled={!selected.length}>إلغاء التحديد</button>
+        {!!search.trim() && <button type="button" className="outline-btn"
+          onClick={() => onChange([...new Set([...selected, ...filtered.map(student => student.uid)])])}
+          disabled={!filtered.length}>تحديد نتائج البحث</button>}
+      </div>
+      {filtered.length ? <div className="ac-recipient-list">
+        {filtered.map(student => (
+          <label className="ac-recipient-item" key={student.uid}>
+            <input type="checkbox" checked={selected.includes(student.uid)} onChange={() => toggle(student.uid)} />
+            <span className="ac-recipient-copy"><b>{student.name || 'اسم غير محدد'}</b>
+              <small>{student.email} · {student.username ? '@' + student.username : 'بلا اسم مستخدم'}</small></span>
+          </label>
+        ))}
+      </div> : <p className="ac-empty">لا توجد نتائج مطابقة لبحثك.</p>}
+    </div>
+  );
+}
+
+export function AdminBusinessUnits() {
+  const [students, setStudents] = useState<Student[]>([]);
+  const [units, setUnits] = useState<BusinessUnit[]>([]);
+  const [draft, setDraft] = useState<UnitDraft>(emptyUnit);
+  const [editingId, setEditingId] = useState('');
+  const [selectedUids, setSelectedUids] = useState<string[]>([]);
+  const [studentSearch, setStudentSearch] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const stopStudents = onSnapshot(collection(db, 'studentProfiles'), snapshot => {
+      const rows = snapshot.docs.map(item => ({ ...item.data(), uid: item.id }) as Student)
+        .filter(student => !!student.uid && (itemRole(student) === 'student'));
+      rows.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+      setStudents(rows);
+    }, reason => setError(messageForError(reason, 'student roster')));
+    const stopUnits = onSnapshot(collection(db, 'businessUnits'), snapshot => {
+      const rows = snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as BusinessUnit);
+      rows.sort((a, b) => (b.updatedAt as { seconds?: number } | undefined)?.seconds
+        ? ((b.updatedAt as { seconds: number }).seconds - ((a.updatedAt as { seconds?: number } | undefined)?.seconds || 0))
+        : (a.title || '').localeCompare(b.title || '', 'ar'));
+      setUnits(rows);
+      setLoading(false);
+      setError('');
+    }, reason => { setError(messageForError(reason, 'business units')); setLoading(false); });
+    return () => { stopStudents(); stopUnits(); };
+  }, []);
+
+  function startEdit(unit: BusinessUnit) {
+    setEditingId(unit.id);
+    setDraft({ subject: unit.subject || 'استكشاف الأعمال', unitNumber: unit.unitNumber || '',
+      title: unit.title || '', summary: unit.summary || '', content: unit.content || '' });
+    setSelectedUids(Array.isArray(unit.recipientUids) ? unit.recipientUids : []);
+    setNotice('تم تحميل الوحدة للتعديل. احفظها كمسودة أو أعد نشرها لتحديث الطلاب المحددين.');
+    setError('');
+  }
+  function resetForm() {
+    setEditingId(''); setDraft(emptyUnit); setSelectedUids([]); setStudentSearch(''); setNotice(''); setError('');
+  }
+
+  async function saveDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft.title.trim() || !draft.content.trim()) {
+      setError('أدخل اسم الوحدة ومحتواها قبل الحفظ.'); return;
+    }
+    setSaving(true); setError(''); setNotice('');
+    try {
+      const unitId = editingId || doc(collection(db, 'businessUnits')).id;
+      const previous = units.find(unit => unit.id === unitId)?.recipientUids || [];
+      await Promise.all(previous.map(uid => deleteDoc(doc(db, 'studentUnits', uid, 'items', unitId))));
+      await setDoc(doc(db, 'businessUnits', unitId), {
+        subject: draft.subject, unitNumber: draft.unitNumber.trim(), title: draft.title.trim(),
+        summary: draft.summary.trim(), content: draft.content.trim(), published: false,
+        recipientUids: [], updatedAt: serverTimestamp(), updatedBy: 'manager',
+        createdAt: units.some(unit => unit.id === unitId) ? (units.find(unit => unit.id === unitId)?.updatedAt || serverTimestamp()) : serverTimestamp(),
+      }, { merge: true });
+      setNotice('تم حفظ الوحدة كمسودة، وأُلغي نشر النسخة السابقة للطلاب.');
+      setEditingId(''); setDraft(emptyUnit); setSelectedUids([]);
+    } catch (reason) { setError(messageForError(reason, 'unit draft save')); }
+    finally { setSaving(false); }
+  }
+
+  async function publishUnit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft.title.trim() || !draft.content.trim()) { setError('أدخل اسم الوحدة ومحتواها قبل النشر.'); return; }
+    if (!selectedUids.length) { setError('حدد طالباً واحداً على الأقل، أو استخدم زر تحديد الكل.'); return; }
+    setSaving(true); setError(''); setNotice('');
+    try {
+      const unitId = editingId || doc(collection(db, 'businessUnits')).id;
+      const previous = units.find(unit => unit.id === unitId)?.recipientUids || [];
+      const shared = {
+        unitId, subject: draft.subject, unitNumber: draft.unitNumber.trim(), title: draft.title.trim(),
+        summary: draft.summary.trim(), content: draft.content.trim(), published: true,
+        publishedAt: serverTimestamp(), updatedAt: serverTimestamp(), updatedBy: 'manager',
+      };
+      await Promise.all(selectedUids.map(uid => setDoc(doc(db, 'studentUnits', uid, 'items', unitId), {
+        ...shared, recipientUid: uid,
+      })));
+      await Promise.all(previous.filter(uid => !selectedUids.includes(uid))
+        .map(uid => deleteDoc(doc(db, 'studentUnits', uid, 'items', unitId))));
+      await setDoc(doc(db, 'businessUnits', unitId), {
+        ...shared, recipientUids: selectedUids,
+        createdAt: units.some(unit => unit.id === unitId) ? (units.find(unit => unit.id === unitId)?.updatedAt || serverTimestamp()) : serverTimestamp(),
+      }, { merge: true });
+      setNotice('تم نشر الوحدة بنجاح إلى ' + selectedUids.length + ' حساب طالب.');
+      setEditingId(''); setDraft(emptyUnit); setSelectedUids([]); setStudentSearch('');
+    } catch (reason) { setError(messageForError(reason, 'unit publish')); }
+    finally { setSaving(false); }
+  }
+
+  async function removeUnit(unit: BusinessUnit) {
+    if (!window.confirm('هل تريد حذف هذه الوحدة وإزالتها من حسابات الطلاب الذين استلموها؟')) return;
+    setSaving(true); setError(''); setNotice('');
+    try {
+      await Promise.all((unit.recipientUids || []).map(uid => deleteDoc(doc(db, 'studentUnits', uid, 'items', unit.id))));
+      await deleteDoc(doc(db, 'businessUnits', unit.id));
+      if (editingId === unit.id) resetForm();
+      setNotice('تم حذف الوحدة من لوحة الإدارة وحسابات الطلاب المستلمين.');
+    } catch (reason) { setError(messageForError(reason, 'unit delete')); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <section className="page-content admin-content-page">
+      <div className="page-intro"><span className="section-kicker">BUSINESS CURRICULUM · PUBLISHING</span>
+        <h1>إدارة وحدات الأعمال</h1>
+        <p>أنشئ محتوى وحدات استكشاف الأعمال وتمويل الأعمال، حرّره، ثم انشره للطلاب الذين تختارهم أو لجميع الحسابات.</p></div>
+      <div className="ac-overview"><div><span>الوحدات المحفوظة</span><b>{units.length}</b></div>
+        <div><span>الوحدات المنشورة</span><b>{units.filter(unit => unit.published).length}</b></div>
+        <div><span>حسابات الطلاب</span><b>{students.length}</b></div></div>
+      <div className="content-card ac-editor">
+        <div className="card-heading"><div><span className="section-kicker">UNIT EDITOR</span><h3>{editingId ? 'تعديل وحدة دراسية' : 'إنشاء وحدة دراسية'}</h3></div>
+          {editingId && <button type="button" className="outline-btn" onClick={resetForm}>إلغاء التعديل</button>}</div>
+        <form onSubmit={saveDraft}>
+          <div className="ac-form-grid">
+            <label>المادة<select value={draft.subject} onChange={e => setDraft({ ...draft, subject: e.target.value })}>
+              <option>استكشاف الأعمال</option><option>تمويل الأعمال</option></select></label>
+            <label>رقم الوحدة أو رمزها<input value={draft.unitNumber} onChange={e => setDraft({ ...draft, unitNumber: e.target.value })} maxLength={40} placeholder="مثال: الوحدة الأولى" /></label>
+            <label className="ac-wide">عنوان الوحدة<input required maxLength={140} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="عنوان الدرس أو الوحدة" /></label>
+            <label className="ac-wide">ملخص مختصر<input maxLength={300} value={draft.summary} onChange={e => setDraft({ ...draft, summary: e.target.value })} placeholder="ملخص يظهر قبل فتح المحتوى (اختياري)" /></label>
+            <label className="ac-wide">المحتوى الدراسي<textarea required rows={10} value={draft.content} onChange={e => setDraft({ ...draft, content: e.target.value })} placeholder="اكتب شرح الوحدة، العناوين، النقاط، الأمثلة والأنشطة..." /></label>
+          </div>
+          <RecipientPicker students={students} selected={selectedUids} onChange={setSelectedUids}
+            search={studentSearch} setSearch={setStudentSearch} />
+          {error && <p className="admin-error" role="alert">{error}</p>}
+          {notice && <p className="admin-notice" role="status">{notice}</p>}
+          <div className="ac-form-actions">
+            <button type="submit" className="outline-btn" disabled={saving}>{saving ? 'جارٍ الحفظ...' : 'حفظ كمسودة'}</button>
+            <button type="button" className="primary-btn" disabled={saving} onClick={() => {
+              const form = document.getElementById('ac-unit-publish-form');
+              if (form instanceof HTMLFormElement) form.requestSubmit();
+            }}>نشر الوحدة المحددة</button>
+          </div>
+        </form>
+        <form id="ac-unit-publish-form" className="ac-hidden-submit" onSubmit={publishUnit}><button type="submit" disabled={saving}>publish</button></form>
+      </div>
+
+      <div className="content-card ac-list-card">
+        <div className="card-heading"><div><span className="section-kicker">SAVED CONTENT</span><h3>الوحدات المحفوظة</h3></div><span className="record-count">{units.length}</span></div>
+        {loading ? <div className="admin-empty">جارٍ تحميل الوحدات...</div>
+          : !units.length ? <div className="admin-empty">لا توجد وحدات حتى الآن. أنشئ أول وحدة من النموذج أعلاه.</div>
+          : <div className="ac-saved-list">{units.map(unit => <article className="ac-saved-item" key={unit.id}>
+            <div className="ac-saved-copy"><span>{unit.subject} · {unit.unitNumber || 'بدون رقم'}</span><b>{unit.title}</b>
+              {unit.summary && <small>{unit.summary}</small>}<small>{unit.published ? 'منشورة إلى ' + (unit.recipientUids?.length || 0) + ' طالب' : 'مسودة غير منشورة'}</small></div>
+            <div className="ac-row-actions"><button type="button" className="outline-btn" onClick={() => startEdit(unit)}>تعديل</button>
+              <button type="button" className="delete-btn" disabled={saving} onClick={() => removeUnit(unit)}>حذف</button></div>
+          </article>)}</div>}
+      </div>
+    </section>
+  );
+}
+
+function itemRole(student: Student & { role?: string }) { return student.role; }
+
+export function AdminFinalExams() {
+  const [exams, setExams] = useState<FinalExam[]>([]);
+  const [draft, setDraft] = useState<ExamDraft>(emptyExam);
+  const [editingId, setEditingId] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onSnapshot(collection(db, 'finalExams'), snapshot => {
+      const rows = snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as FinalExam);
+      rows.sort((a, b) => ((a.date || '') + (a.time || '')).localeCompare((b.date || '') + (b.time || '')));
+      setExams(rows); setLoading(false); setError('');
+    }, reason => { setError(messageForError(reason, 'final exams')); setLoading(false); });
+    return () => unsubscribe();
+  }, []);
+
+  function edit(exam: FinalExam) {
+    setEditingId(exam.id);
+    setDraft({ subject: exam.subject || '', title: exam.title || '', date: exam.date || '',
+      time: exam.time || '', duration: exam.duration || '', details: exam.details || '' });
+    setNotice('تم تحميل الامتحان للتعديل. أعد نشره لحفظ التغييرات للطلاب.');
+    setError('');
+  }
+  function reset() { setEditingId(''); setDraft(emptyExam); setNotice(''); setError(''); }
+
+  async function save(event: FormEvent<HTMLFormElement>, publish: boolean) {
+    event.preventDefault();
+    if (!draft.subject || !draft.title.trim() || !draft.date || !draft.time) {
+      setError('أدخل المادة واسم الامتحان وتاريخه ووقته.'); return;
+    }
+    setSaving(true); setError(''); setNotice('');
+    try {
+      const examId = editingId || doc(collection(db, 'finalExams')).id;
+      await setDoc(doc(db, 'finalExams', examId), {
+        subject: draft.subject, title: draft.title.trim(), date: draft.date, time: draft.time,
+        duration: draft.duration.trim(), details: draft.details.trim(), published: publish,
+        publishedAt: publish ? serverTimestamp() : null,
+        updatedAt: serverTimestamp(), updatedBy: 'manager',
+        createdAt: exams.some(exam => exam.id === examId) ? (exams.find(exam => exam.id === examId)?.id || examId) : serverTimestamp(),
+      }, { merge: true });
+      setNotice(publish ? 'تم نشر موعد الامتحان على جميع حسابات الطلاب.' : 'تم حفظ الامتحان كمسودة ولم يظهر للطلاب.');
+      setEditingId(''); setDraft(emptyExam);
+    } catch (reason) { setError(messageForError(reason, 'final exam save')); }
+    finally { setSaving(false); }
+  }
+
+  async function remove(exam: FinalExam) {
+    if (!window.confirm('هل تريد حذف هذا الامتحان من جدول جميع الطلاب؟')) return;
+    setSaving(true); setError(''); setNotice('');
+    try {
+      await deleteDoc(doc(db, 'finalExams', exam.id));
+      if (editingId === exam.id) reset();
+      setNotice('تم حذف الامتحان من جدول الطلاب.');
+    } catch (reason) { setError(messageForError(reason, 'final exam delete')); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <section className="page-content admin-content-page">
+      <div className="page-intro"><span className="section-kicker">FINAL EXAMINATION · SCHEDULE</span>
+        <h1>إدارة الامتحانات النهائية</h1><p>أدخل المادة واسم الامتحان وتاريخه ووقته، واحفظه كمسودة أو انشره فوراً على جميع حسابات الطلاب.</p></div>
+      <div className="ac-overview ac-overview-two"><div><span>كل الامتحانات</span><b>{exams.length}</b></div>
+        <div><span>الامتحانات المنشورة</span><b>{exams.filter(exam => exam.published).length}</b></div></div>
+      <div className="content-card ac-editor">
+        <div className="card-heading"><div><span className="section-kicker">EXAM EDITOR</span><h3>{editingId ? 'تعديل امتحان' : 'إضافة امتحان نهائي'}</h3></div>
+          {editingId && <button type="button" className="outline-btn" onClick={reset}>إلغاء التعديل</button>}</div>
+        <form onSubmit={event => save(event, false)}>
+          <div className="ac-form-grid">
+            <label>المادة<select value={draft.subject} onChange={e => setDraft({ ...draft, subject: e.target.value })}>
+              <option>استكشاف الأعمال</option><option>تمويل الأعمال</option><option>اللغة العربية</option>
+              <option>اللغة الإنجليزية</option><option>تاريخ الأردن</option><option>التربية الإسلامية</option><option>الحاسوب</option>
+            </select></label>
+            <label>اسم الامتحان<input required maxLength={140} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="مثال: الامتحان النهائي للفصل الأول" /></label>
+            <label>تاريخ الامتحان<input required type="date" value={draft.date} onChange={e => setDraft({ ...draft, date: e.target.value })} /></label>
+            <label>وقت الامتحان<input required type="time" value={draft.time} onChange={e => setDraft({ ...draft, time: e.target.value })} /></label>
+            <label>المدة (اختياري)<input value={draft.duration} onChange={e => setDraft({ ...draft, duration: e.target.value })} maxLength={40} placeholder="مثال: ساعتان" /></label>
+            <label className="ac-wide">تعليمات أو ملاحظات<textarea rows={4} value={draft.details} onChange={e => setDraft({ ...draft, details: e.target.value })} maxLength={3000} placeholder="تعليمات الامتحان، القاعة أو ملاحظات للطلاب..." /></label>
+          </div>
+          {error && <p className="admin-error" role="alert">{error}</p>}
+          {notice && <p className="admin-notice" role="status">{notice}</p>}
+          <div className="ac-form-actions">
+            <button type="submit" className="outline-btn" disabled={saving}>{saving ? 'جارٍ الحفظ...' : 'حفظ كمسودة'}</button>
+            <button type="button" className="primary-btn" disabled={saving} onClick={() => {
+              const form = document.getElementById('ac-exam-publish-form');
+              if (form instanceof HTMLFormElement) form.requestSubmit();
+            }}>نشر على جميع الحسابات</button>
+          </div>
+        </form>
+        <form id="ac-exam-publish-form" className="ac-hidden-submit" onSubmit={event => save(event, true)}><button type="submit" disabled={saving}>publish</button></form>
+      </div>
+      <div className="content-card ac-list-card"><div className="card-heading"><div><span className="section-kicker">EXAM CALENDAR</span><h3>جدول الامتحانات</h3></div><span className="record-count">{exams.length}</span></div>
+        {loading ? <div className="admin-empty">جارٍ تحميل الامتحانات...</div>
+          : !exams.length ? <div className="admin-empty">لا توجد امتحانات مسجلة.</div>
+          : <div className="ac-saved-list">{exams.map(exam => <article className="ac-saved-item" key={exam.id}>
+            <div className="ac-saved-copy"><span>{exam.subject} · {exam.date} · {exam.time}</span><b>{exam.title}</b>
+              {exam.duration && <small>المدة: {exam.duration}</small>}{exam.details && <small>{exam.details}</small>}
+              <small>{exam.published ? 'منشور لجميع الطلاب' : 'مسودة غير منشورة'}</small></div>
+            <div className="ac-row-actions"><button type="button" className="outline-btn" onClick={() => edit(exam)}>تعديل</button>
+              <button type="button" className="delete-btn" disabled={saving} onClick={() => remove(exam)}>حذف</button></div>
+          </article>)}</div>}
+      </div>
+    </section>
+  );
+}
