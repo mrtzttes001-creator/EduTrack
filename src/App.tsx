@@ -398,6 +398,25 @@ export default function App({ user }: { user: User }) {
             <span className="nav-item-index">{item.short}</span>
           </button>)}
         </nav>
+        <div className="sidebar-account-actions">
+          <button className={`sidebar-action-button ${page === 'settings' ? 'active' : ''}`} type="button" onClick={() => go('settings')}>
+            <span className="sidebar-action-icon">⚙</span><span>الإعدادات</span><span className="sidebar-action-arrow">←</span>
+          </button>
+          <div className="account-switcher-wrap sidebar-account-switcher">
+            <button className="sidebar-action-button" type="button" onClick={() => void openAccountMenu()} aria-expanded={accountMenuOpen}>
+              <span className="sidebar-action-icon">⇄</span><span>تبديل الحسابات</span><span className="sidebar-action-arrow">⌄</span>
+            </button>
+            {accountMenuOpen && <div className="account-switcher-menu sidebar-account-menu" role="dialog" aria-label="تبديل الحساب">
+              <div className="account-switcher-menu-head"><b>حساباتك المحفوظة</b><small>اختر حساباً للانتقال إليه على هذا الجهاز</small></div>
+              {savedAccounts.length ? savedAccounts.map(account => <button className="account-switcher-option" type="button" key={account.appName} onClick={() => void chooseAccount(account)}>
+                <span className="account-switcher-avatar">{(account.displayName || account.email || 'ح').slice(0,1).toUpperCase()}</span>
+                <span><b>{account.displayName || 'حساب EduTrack'}</b><small>{account.email}</small></span>
+                {account.uid === user.uid && <i>الحساب الحالي</i>}
+              </button>) : <p className="account-switcher-empty">لا توجد حسابات محفوظة بعد.</p>}
+              <button className="account-switcher-add" type="button" onClick={() => void addAnotherAccount()}>＋ إضافة حساب آخر</button>
+            </div>}
+          </div>
+        </div>
         <div className="sidebar-bottom">
           <div className="sidebar-cloud-visual" aria-hidden="true">
             <span className="sidebar-cloud-shape cloud-main" />
@@ -423,23 +442,7 @@ export default function App({ user }: { user: User }) {
         <header className="topbar">
           <button className="menu-toggle" onClick={() => setMobileMenu(v => !v)} aria-label="فتح القائمة">☰</button>
           <div className="breadcrumb"><span>EduTrack</span><i>/</i><b>{title}</b></div>
-          <div className="topbar-right"><button className="settings-trigger" type="button" onClick={() => go('settings')} aria-label="فتح الإعدادات">⚙ <span>الإعدادات</span></button><span className="live-dot" /><span className="account-email">{isAdmin ? 'مدير الحسابات' : studentName || 'اسم الطالب'}</span><span className="sync-label">{syncStatus}</span>
-            <div className="account-switcher-wrap">
-              <button className="account-switcher-trigger" type="button" onClick={() => void openAccountMenu()} aria-expanded={accountMenuOpen}>
-                <span className="account-switcher-trigger-icon">⇄</span><span>تبديل الحساب</span><span className="account-switcher-chevron">⌄</span>
-              </button>
-              {accountMenuOpen && <div className="account-switcher-menu" role="dialog" aria-label="تبديل الحساب">
-                <div className="account-switcher-menu-head"><b>حساباتك المحفوظة</b><small>اختر حساباً للانتقال إليه على هذا الجهاز</small></div>
-                {savedAccounts.length ? savedAccounts.map(account => <button className="account-switcher-option" type="button" key={account.appName} onClick={() => void chooseAccount(account)}>
-                  <span className="account-switcher-avatar">{(account.displayName || account.email || 'ح').slice(0,1).toUpperCase()}</span>
-                  <span><b>{account.displayName || 'حساب EduTrack'}</b><small>{account.email}</small></span>
-                  {account.uid === user.uid && <i>الحساب الحالي</i>}
-                </button>) : <p className="account-switcher-empty">لا توجد حسابات محفوظة بعد.</p>}
-                <button className="account-switcher-add" type="button" onClick={() => void addAnotherAccount()}>＋ إضافة حساب آخر</button>
-              </div>}
-            </div>
-            <div className="avatar">{(isAdmin ? 'م' : studentName || user.email || 'ط').slice(0, 1).toUpperCase()}</div>
-          </div>
+          <div className="topbar-right"><span className="live-dot" /><span className="account-email">{isAdmin ? 'مدير الحسابات' : studentName || 'اسم الطالب'}</span><span className="sync-label">{syncStatus}</span><div className="avatar">{(isAdmin ? 'م' : studentName || user.email || 'ط').slice(0, 1).toUpperCase()}</div></div>
         </header>
 
         {isAdmin && page === 'admin' && <AdminGrades adminUid={user.uid} />}
