@@ -100,6 +100,16 @@ jobs:
               f.write(manifest)
           PY
           npx cap sync android
+          python3 - <<'PY'
+          path = "android/app/src/main/AndroidManifest.xml"
+          with open(path, encoding="utf-8") as f:
+              manifest = f.read()
+          permission = '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\\n'
+          if "android.permission.POST_NOTIFICATIONS" not in manifest:
+              manifest = manifest.replace("<application", permission + "    <application", 1)
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(manifest)
+          PY
 
       - name: Configure stable release signing
         env:
