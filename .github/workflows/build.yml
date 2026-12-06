@@ -28,5 +28,7 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: npm install
+      - name: Apply compatible dependency security patches
+        run: npm audit fix --no-fund
       - name: Build application
         run: npm run build
