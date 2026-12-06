@@ -11,7 +11,8 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import type { User } from 'firebase/auth';
-import { auth } from './firebase';
+import { auth, db } from './firebase';
+import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 
 type Props = { children: (user: User) => ReactNode };
 
@@ -37,6 +38,7 @@ export default function AuthGate({ children }: Props) {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [studentName, setStudentName] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -49,6 +51,11 @@ export default function AuthGate({ children }: Props) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice('');
+    const cleanUsername = username.trim().toLowerCase();
+    if (mode === 'signup' && !/^[a-z0-9._]{3,20}$/.test(cleanUsername)) {
+      setNotice('اسم المستخدم يجب أن يكون من 3 إلى 20 خانة، باستخدام الأحرف الإنجليزية والأرقام والنقطة أو الشرطة السفلية فقط.');
+      return;
+    }
     if (mode === 'signup' && studentName.trim().length < 3) {
       setNotice('اكتب اسم الطالب ثلاث خانات على الأقل.');
       return;
@@ -58,6 +65,20 @@ export default function AuthGate({ children }: Props) {
       if (mode === 'signup') {
         const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
         await updateProfile(credential.user, { displayName: studentName.trim() });
+        const batch = writeBatch(db);
+        const profileRef = doc(db, 'studentProfiles', credential.user.uid);
+        const usernameRef = doc(db, 'usernames', cleanUsername);
+        batch.set(usernameRef, { uid: credential.user.uid, username: cleanUsername, createdAt: serverTimestamp() });
+        batch.set(profileRef, {
+          uid: credential.user.uid,
+          email: credential.user.email || email.trim(),
+          name: studentName.trim(),
+          username: cleanUsername,
+          publicId: `ET-${credential.user.uid}`,
+          role: 'student',
+          createdAt: serverTimestamp(),
+        });
+        await batch.commit();
         await sendEmailVerification(credential.user);
         setNotice('أنشأنا حسابك وأرسلنا رابط إثبات الملكية إلى بريدك الإلكتروني. افتح الرسالة ثم اضغط رابط التحقق.');
       } else {
@@ -174,6 +195,10 @@ export default function AuthGate({ children }: Props) {
           <p>{mode === 'login' ? 'سجّل الدخول للوصول إلى جدولك وعلاماتك وبياناتك.' : 'أنشئ حساباً لحفظ بياناتك الدراسية بشكل مستقل وآمن.'}</p>
         </div>
         <form onSubmit={submit}>
+          {mode === 'signup' && <label className="auth-label">اسم المستخدم
+            <input type="text" autoComplete="username" minLength={3} maxLength={20} required value={username} onChange={e => setUsername(e.target.value.replace(/[^a-zA-Z0-9._]/g, '').toLowerCase())} placeholder="مثال: ahmad2026" />
+            <small>يجب أن يكون فريداً، ويُستخدم كاسم تعريفي داخل EduTrack.</small>
+          </label>}
           {mode === 'signup' && <label className="auth-label">اسم الطالب
             <input type="text" autoComplete="name" maxLength={80} required value={studentName} onChange={e => setStudentName(e.target.value)} placeholder="اكتب الاسم الكامل" />
           </label>}
