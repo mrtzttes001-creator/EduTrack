@@ -183,6 +183,10 @@ export default function SettingsCenter({ user, isAdmin, accountName }: Props) {
           <span><b>التنبيهات الأمنية فقط</b><small>أرسل إشعاراً عند تصنيف الإصدار كإصلاح أمني، أو احتوائه على إصلاحات أمنية معلنة</small></span>
           <input type="checkbox" checked={updatePreferences.securityOnly} onChange={e => setUpdatePreferences(current => ({ ...current, securityOnly: e.target.checked }))} />
         </label>
+        <label className="update-preference-row">
+          <span><b>الفحص عبر Wi-Fi فقط</b><small>لا ينفّذ الفحص بالخلفية عند استخدام بيانات الهاتف</small></span>
+          <input type="checkbox" checked={updatePreferences.wifiOnly} onChange={e => setUpdatePreferences(current => ({ ...current, wifiOnly: e.target.checked }))} />
+        </label>
         <div className="update-notification-actions">
           <button className="primary-btn settings-save" onClick={() => void saveNotificationSettings()} disabled={notificationBusy}>{notificationBusy ? 'جارٍ الحفظ…' : 'حفظ خيارات الإشعارات'}</button>
           <button className="outline-btn" onClick={() => void sendTestNotification()} disabled={notificationBusy}>إرسال إشعار تجريبي</button>
