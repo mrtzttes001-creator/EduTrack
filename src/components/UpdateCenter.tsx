@@ -168,7 +168,9 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
         installedVersion !== 'تعذّر تحديد الإصدار' &&
         (latest.version === installedVersion || (!native && latest.version === CURRENT_BUILD_VERSION));
 
-      if (activeDownload) {\n        // Do not let the periodic manifest check hide or reset an active download.\n      } else if (installedMatches) {
+      if (activeDownload) {
+        // Keep the active download state and its last confirmed progress visible.
+      } else if (installedMatches) {
         setState('current');
         setMessage('أنت تستخدم أحدث إصدار منشور من EduTrack.');
       } else if (latest.requiresNative) {
