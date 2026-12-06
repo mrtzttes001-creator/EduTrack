@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 import {
   addDoc,
   collection,
@@ -173,7 +174,7 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
     }
   }
 
-  async function saveGrade(event: React.FormEvent<HTMLFormElement>) {
+  async function saveGrade(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedStudent) return;
     const mark = Number(draft.mark);
