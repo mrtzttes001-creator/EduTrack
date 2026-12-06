@@ -8,6 +8,7 @@ import {
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
+  updateProfile,
 } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import { auth } from './firebase';
@@ -35,6 +36,7 @@ export default function AuthGate({ children }: Props) {
   const [checking, setChecking] = useState(true);
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
+  const [studentName, setStudentName] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -47,10 +49,15 @@ export default function AuthGate({ children }: Props) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice('');
+    if (mode === 'signup' && studentName.trim().length < 3) {
+      setNotice('اكتب اسم الطالب ثلاث خانات على الأقل.');
+      return;
+    }
     setBusy(true);
     try {
       if (mode === 'signup') {
         const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        await updateProfile(credential.user, { displayName: studentName.trim() });
         await sendEmailVerification(credential.user);
         setNotice('أنشأنا حسابك وأرسلنا رابط إثبات الملكية إلى بريدك الإلكتروني. افتح الرسالة ثم اضغط رابط التحقق.');
       } else {
@@ -167,6 +174,9 @@ export default function AuthGate({ children }: Props) {
           <p>{mode === 'login' ? 'سجّل الدخول للوصول إلى جدولك وعلاماتك وبياناتك.' : 'أنشئ حساباً لحفظ بياناتك الدراسية بشكل مستقل وآمن.'}</p>
         </div>
         <form onSubmit={submit}>
+          {mode === 'signup' && <label className="auth-label">اسم الطالب
+            <input type="text" autoComplete="name" maxLength={80} required value={studentName} onChange={e => setStudentName(e.target.value)} placeholder="اكتب الاسم الكامل" />
+          </label>}
           <label className="auth-label">البريد الإلكتروني
             <input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" />
           </label>

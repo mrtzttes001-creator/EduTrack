@@ -1,0 +1,54 @@
+.admin-grades-page{max-width:1440px}
+.admin-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.admin-overview>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;background:linear-gradient(120deg,#122b32,#142e34);border:1px solid #29464a;border-radius:13px;color:#9bb2b0;font-size:11px}
+.admin-overview strong{color:#e7c574;font-size:17px;max-width:65%;text-align:left;overflow-wrap:anywhere}
+.admin-grades-layout{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:15px;align-items:start}
+.admin-roster{position:sticky;top:82px;min-width:0}
+.admin-search-label,.admin-name-editor label,.admin-grade-form label{display:block;color:#91a6a8;font-size:10px}
+.admin-search-label{margin:14px 0}
+.admin-search-label input,.admin-name-editor input,.admin-grade-form input,.admin-grade-form select{display:block;width:100%;margin-top:7px;border:1px solid #2b444d;background:#0b1a23;color:#e6efec;border-radius:9px;padding:11px 12px;font-size:12px;outline:none;direction:rtl}
+.admin-search-label input:focus,.admin-name-editor input:focus,.admin-grade-form input:focus,.admin-grade-form select:focus{border-color:#6a9e8b;box-shadow:0 0 0 3px #6a9e8b20}
+.admin-student-list{display:grid;gap:7px;max-height:620px;overflow:auto}
+.admin-student-option{width:100%;display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #263e45;border-radius:11px;background:#0e2029;color:#dce8e3;text-align:right;cursor:pointer;transition:.2s}
+.admin-student-option:hover,.admin-student-option.is-selected{border-color:#689b89;background:#17332f}
+.admin-student-avatar{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:11px;background:#294b43;color:#e4c477;font-weight:800}
+.admin-student-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.admin-student-copy strong{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-student-copy small{font-size:9px;color:#829a9d;direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis}
+.admin-student-chevron{font-size:21px;color:#dcb968}
+.admin-student-workspace{display:grid;gap:14px;min-width:0}
+.admin-student-profile{background:linear-gradient(120deg,#143a38,#122c33)}
+.admin-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.admin-section-heading h2{margin:7px 0 4px;color:#e6efec;font-size:20px}
+.admin-section-heading p{margin:0;color:#91aaa6;font-size:10px;direction:ltr;text-align:right}
+.admin-student-tag{padding:7px 10px;border:1px solid #456c5d;border-radius:30px;color:#a6d4bc;background:#1b4039;font-size:9px;white-space:nowrap}
+.admin-name-editor{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid #35534d}
+.admin-name-editor .primary-btn{min-width:120px}
+.admin-grade-form form{margin-top:14px}
+.admin-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.admin-form-wide{grid-column:1/-1}
+.admin-form-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.admin-form-actions .primary-btn{min-width:170px}
+.admin-grade-list{display:grid;gap:9px;margin-top:15px}
+.admin-grade-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:13px;border:1px solid #293f46;border-radius:12px;background:#0d2028}
+.admin-grade-main{display:grid;gap:5px;min-width:0}
+.admin-grade-main strong{color:#e0eae4;font-size:12px}
+.admin-grade-main span,.admin-grade-main small{color:#91a8a7;font-size:10px;line-height:1.6}
+.admin-grade-score{display:grid;gap:4px;text-align:center;white-space:nowrap}
+.admin-grade-score b{font:700 14px Manrope;color:#e5c272;direction:ltr}
+.admin-grade-score small{font-size:10px;color:#8eb7a7}
+.admin-grade-actions{display:flex;gap:6px;flex-wrap:wrap}
+.admin-grade-actions .outline-btn,.admin-grade-actions .delete-btn{padding:7px 9px;font-size:9px}
+.admin-grade-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;margin-top:15px;border-top:1px solid #293f46;color:#9bb2ad;font-size:11px}
+.admin-grade-footer strong{font:800 21px Manrope;color:#e6c16c}
+.admin-empty,.admin-empty-large{padding:22px;text-align:center;color:#8fa6a5;font-size:11px;line-height:1.9}
+.admin-empty-large{min-height:190px;display:grid;align-content:center;gap:9px}
+.admin-empty-large b{font-size:15px;color:#e0eae4}
+.admin-error{padding:10px 12px;border-radius:9px;background:#3a282c;border:1px solid #684248;color:#efb4b4;font-size:10px;line-height:1.7}
+.admin-notice{padding:10px 12px;border-radius:9px;background:#243a31;border:1px solid #426c57;color:#b4d9bd;font-size:10px;line-height:1.7}
+.grade-readonly-note{display:flex;flex-direction:column;justify-content:center;gap:10px}
+.grade-readonly-note h3{margin:0;color:#e3ece7;font-size:16px}
+.grade-readonly-note p{margin:0;color:#9cb2ae;font-size:11px;line-height:1.9}
+.grade-readonly-status{color:#8fc5aa;font-size:10px}
+@media(max-width:900px){.admin-grades-layout{grid-template-columns:1fr}.admin-roster{position:static}.admin-student-list{max-height:300px}}
+@media(max-width:650px){.admin-overview{grid-template-columns:1fr}.admin-name-editor{grid-template-columns:1fr}.admin-name-editor .primary-btn{width:100%}.admin-form-grid{grid-template-columns:1fr}.admin-form-wide{grid-column:auto}.admin-grade-row{grid-template-columns:minmax(0,1fr) auto}.admin-grade-actions{grid-column:1/-1;justify-content:flex-start}.admin-section-heading h2{font-size:16px}}

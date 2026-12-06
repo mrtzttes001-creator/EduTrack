@@ -1,0 +1,389 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  serverTimestamp,
+  updateDoc,
+} from 'firebase/firestore';
+import { db } from '../firebase';
+import './admin-grades.css';
+
+type StudentProfile = {
+  uid: string;
+  email: string;
+  name: string;
+  role: string;
+};
+
+type Grade = {
+  id: string;
+  subject: string;
+  title: string;
+  date: string;
+  mark: number;
+  total: number;
+  note: string;
+  type: string;
+};
+
+type GradeDraft = {
+  subject: string;
+  title: string;
+  date: string;
+  mark: string;
+  total: string;
+  note: string;
+  type: string;
+};
+
+const subjects = [
+  'اللغة العربية',
+  'اللغة الإنجليزية',
+  'تاريخ الأردن',
+  'التربية الإسلامية',
+  'الحاسوب',
+  'استكشاف الأعمال',
+  'تمويل الأعمال',
+];
+
+const emptyDraft: GradeDraft = {
+  subject: '',
+  title: '',
+  date: new Date().toISOString().slice(0, 10),
+  mark: '',
+  total: '100',
+  note: '',
+  type: 'امتحان',
+};
+
+export default function AdminGrades({ adminUid }: { adminUid: string }) {
+  const [students, setStudents] = useState<StudentProfile[]>([]);
+  const [selectedUid, setSelectedUid] = useState('');
+  const [search, setSearch] = useState('');
+  const [studentsLoading, setStudentsLoading] = useState(true);
+  const [studentsError, setStudentsError] = useState('');
+  const [grades, setGrades] = useState<Grade[]>([]);
+  const [gradesLoading, setGradesLoading] = useState(false);
+  const [selectedError, setSelectedError] = useState('');
+  const [nameDraft, setNameDraft] = useState('');
+  const [draft, setDraft] = useState<GradeDraft>(emptyDraft);
+  const [editingId, setEditingId] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    const unsubscribe = onSnapshot(collection(db, 'studentProfiles'), snapshot => {
+      const rows = snapshot.docs
+        .map(item => item.data() as StudentProfile)
+        .filter(student => student.role === 'student' && student.uid);
+      rows.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+      setStudents(rows);
+      setStudentsLoading(false);
+      setStudentsError('');
+    }, error => {
+      console.error('EduTrack admin roster listener failed:', error);
+      setStudentsError('تعذّر تحميل قائمة الطلاب. تحقق من نشر قواعد Firestore الجديدة.');
+      setStudentsLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!students.length) {
+      setSelectedUid('');
+      return;
+    }
+    if (!selectedUid || !students.some(student => student.uid === selectedUid)) {
+      setSelectedUid(students[0].uid);
+    }
+  }, [students, selectedUid]);
+
+  const selectedStudent = useMemo(
+    () => students.find(student => student.uid === selectedUid) || null,
+    [students, selectedUid],
+  );
+
+  const filteredStudents = useMemo(() => {
+    const needle = search.trim().toLocaleLowerCase();
+    if (!needle) return students;
+    return students.filter(student =>
+      (student.name || '').toLocaleLowerCase().includes(needle)
+      || (student.email || '').toLocaleLowerCase().includes(needle),
+    );
+  }, [students, search]);
+
+  useEffect(() => {
+    if (!selectedStudent) {
+      setNameDraft('');
+      setGrades([]);
+      setGradesLoading(false);
+      setSelectedError('');
+      return;
+    }
+
+    setNameDraft(selectedStudent.name || '');
+    setGrades([]);
+    setGradesLoading(true);
+    setSelectedError('');
+    setEditingId('');
+    setDraft(emptyDraft);
+
+    const gradesRef = collection(db, 'studentRecords', selectedStudent.uid, 'grades');
+    const unsubscribe = onSnapshot(gradesRef, snapshot => {
+      const rows = snapshot.docs.map(item => ({
+        id: item.id,
+        ...item.data(),
+      } as Grade));
+      rows.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      setGrades(rows);
+      setGradesLoading(false);
+    }, error => {
+      console.error('EduTrack admin grades listener failed:', error);
+      setSelectedError('تعذّر تحميل علامات هذا الطالب. تحقق من صلاحيات مدير الحسابات في Firestore.');
+      setGradesLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [selectedStudent?.uid]);
+
+  async function saveStudentName() {
+    if (!selectedStudent) return;
+    const cleanName = nameDraft.trim();
+    if (cleanName.length < 2 || cleanName.length > 80) {
+      setNotice('اسم الطالب يجب أن يكون بين حرفين و80 حرفاً.');
+      return;
+    }
+    setSaving(true);
+    setNotice('');
+    try {
+      await updateDoc(doc(db, 'studentProfiles', selectedStudent.uid), {
+        name: cleanName,
+        updatedAt: serverTimestamp(),
+        updatedBy: adminUid,
+      });
+      setNotice('تم حفظ اسم الطالب وتحديثه في حسابه.');
+    } catch (error) {
+      console.error('EduTrack student name update failed:', error);
+      setNotice('تعذّر حفظ الاسم. تأكد من تسجيل الدخول بحساب مدير الحسابات ونشر القواعد الجديدة.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveGrade(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedStudent) return;
+    const mark = Number(draft.mark);
+    const total = Number(draft.total);
+    if (!draft.subject || !draft.title.trim() || !draft.date
+      || !['واجب', 'امتحان', 'علامات مشاركة'].includes(draft.type)
+      || draft.mark.trim() === '' || !Number.isFinite(mark)
+      || !Number.isFinite(total) || total <= 0 || mark < 0 || mark > total) {
+      setNotice('أكمل المادة واسم التقييم والتاريخ والعلامة والدرجة الكلية بشكل صحيح.');
+      return;
+    }
+
+    const gradeData = {
+      subject: draft.subject,
+      title: draft.title.trim(),
+      date: draft.date,
+      mark,
+      total,
+      note: draft.note.trim(),
+      type: draft.type,
+      updatedAt: serverTimestamp(),
+      updatedBy: adminUid,
+    };
+
+    setSaving(true);
+    setNotice('');
+    try {
+      const gradesRef = collection(db, 'studentRecords', selectedStudent.uid, 'grades');
+      if (editingId) {
+        await updateDoc(doc(db, 'studentRecords', selectedStudent.uid, 'grades', editingId), gradeData);
+        setNotice('تم تحديث العلامة لهذا الطالب فقط.');
+      } else {
+        await addDoc(gradesRef, {
+          ...gradeData,
+          createdAt: serverTimestamp(),
+          createdBy: adminUid,
+        });
+        setNotice('تمت إضافة العلامة إلى سجل هذا الطالب فقط.');
+      }
+      setEditingId('');
+      setDraft(emptyDraft);
+    } catch (error) {
+      console.error('EduTrack grade save failed:', error);
+      setNotice('تعذّر حفظ العلامة. تحقق من صلاحيات مدير الحسابات وقواعد Firestore.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function editGrade(grade: Grade) {
+    setEditingId(grade.id);
+    setDraft({
+      subject: grade.subject || '',
+      title: grade.title || '',
+      date: grade.date || '',
+      mark: String(grade.mark ?? ''),
+      total: String(grade.total ?? 100),
+      note: grade.note || '',
+      type: ['واجب', 'امتحان', 'علامات مشاركة'].includes(grade.type) ? grade.type : 'امتحان',
+    });
+    setNotice('أنت تعدّل علامة الطالب المحدد فقط.');
+  }
+
+  async function removeGrade(gradeId: string) {
+    if (!selectedStudent) return;
+    if (!window.confirm('هل تريد حذف هذه العلامة من سجل هذا الطالب؟')) return;
+    setSaving(true);
+    setNotice('');
+    try {
+      await deleteDoc(doc(db, 'studentRecords', selectedStudent.uid, 'grades', gradeId));
+      if (editingId === gradeId) {
+        setEditingId('');
+        setDraft(emptyDraft);
+      }
+      setNotice('تم حذف العلامة من سجل الطالب المحدد.');
+    } catch (error) {
+      console.error('EduTrack grade deletion failed:', error);
+      setNotice('تعذّر حذف العلامة. تحقق من صلاحيات مدير الحسابات.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const average = grades.length
+    ? Math.round(grades.reduce((sum, grade) => sum + (grade.mark / grade.total) * 100, 0) / grades.length)
+    : null;
+
+  return (
+    <section className="page-content admin-grades-page">
+      <div className="page-intro">
+        <span className="section-kicker">ACCOUNT MANAGEMENT · EDUTRACK</span>
+        <h1>إدارة الطلاب والعلامات</h1>
+        <p>اختر طالباً من القائمة، حدّث اسمه، ثم أضف علاماته أو عدّلها. كل تغيير يُحفظ في سجل الطالب المحدد فقط.</p>
+      </div>
+
+      <div className="admin-overview">
+        <div><span>حسابات الطلاب المسجلة</span><strong>{students.length}</strong></div>
+        <div><span>الطالب المحدد</span><strong>{selectedStudent ? (selectedStudent.name || 'اسم غير محدد') : '—'}</strong></div>
+        <div><span>تقييمات الطالب</span><strong>{selectedStudent ? grades.length : '—'}</strong></div>
+      </div>
+
+      <div className="admin-grades-layout">
+        <aside className="content-card admin-roster">
+          <div className="card-heading">
+            <div><span className="section-kicker">STUDENT DIRECTORY</span><h3>قائمة الطلاب</h3></div>
+            <span className="record-count">{students.length}</span>
+          </div>
+          <label className="admin-search-label">ابحث باسم الطالب أو البريد الإلكتروني
+            <input value={search} onChange={event => setSearch(event.target.value)} placeholder="اكتب اسم الطالب..." />
+          </label>
+          {studentsLoading ? <div className="admin-empty">جارٍ تحميل قائمة الطلاب...</div>
+            : studentsError ? <div className="admin-error">{studentsError}</div>
+            : filteredStudents.length === 0 ? <div className="admin-empty">{students.length ? 'لا توجد نتائج مطابقة.' : 'لا توجد حسابات طلاب ظاهرة بعد. ستظهر الحسابات بعد دخول الطلاب إلى النسخة المحدّثة مرة واحدة.'}</div>
+            : <div className="admin-student-list">
+              {filteredStudents.map(student => (
+                <button type="button" key={student.uid}
+                  className={`admin-student-option ${selectedUid === student.uid ? 'is-selected' : ''}`}
+                  onClick={() => { setSelectedUid(student.uid); setNotice(''); }}>
+                  <span className="admin-student-avatar">{(student.name || student.email || 'ط').slice(0, 1)}</span>
+                  <span className="admin-student-copy">
+                    <strong>{student.name || 'اسم غير محدد'}</strong>
+                    <small>{student.email || 'بريد غير متاح'}</small>
+                  </span>
+                  <span className="admin-student-chevron">‹</span>
+                </button>
+              ))}
+            </div>}
+        </aside>
+
+        <div className="admin-student-workspace">
+          {!selectedStudent ? <div className="content-card admin-empty-large"><b>لم يتم اختيار طالب</b><span>ستظهر هنا أدوات إدارة الأسماء والعلامات عندما يتوفر حساب طالب.</span></div>
+            : <>
+              <div className="content-card admin-student-profile">
+                <div className="admin-section-heading">
+                  <div><span className="section-kicker">STUDENT PROFILE</span><h2>{selectedStudent.name || 'اسم الطالب غير محدد'}</h2><p>{selectedStudent.email}</p></div>
+                  <span className="admin-student-tag">طالب مسجل</span>
+                </div>
+                <div className="admin-name-editor">
+                  <label>اسم الطالب الظاهر في المنصة
+                    <input value={nameDraft} onChange={event => setNameDraft(event.target.value)} maxLength={80} placeholder="أدخل الاسم الكامل للطالب" />
+                  </label>
+                  <button type="button" className="primary-btn" onClick={saveStudentName} disabled={saving}>حفظ الاسم <span>←</span></button>
+                </div>
+              </div>
+
+              <div className="content-card admin-grade-form">
+                <div className="card-heading"><div><span className="section-kicker">GRADE ENTRY</span><h3>{editingId ? 'تعديل علامة' : 'إضافة علامة للطالب المحدد'}</h3></div><span className="form-plus">{editingId ? '✎' : '＋'}</span></div>
+                <form onSubmit={saveGrade}>
+                  <div className="admin-form-grid">
+                    <label>المادة
+                      <select required value={draft.subject} onChange={event => setDraft({ ...draft, subject: event.target.value })}>
+                        <option value="">اختر المادة</option>{subjects.map(subject => <option key={subject} value={subject}>{subject}</option>)}
+                      </select>
+                    </label>
+                    <label>نوع التقييم
+                      <select required value={draft.type} onChange={event => setDraft({ ...draft, type: event.target.value })}>
+                        <option value="واجب">واجب</option><option value="امتحان">امتحان</option><option value="علامات مشاركة">علامات مشاركة</option>
+                      </select>
+                    </label>
+                    <label className="admin-form-wide">اسم التقييم
+                      <input required maxLength={120} value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} placeholder="مثال: امتحان الوحدة الأولى" />
+                    </label>
+                    <label>تاريخ التقييم
+                      <input required type="date" value={draft.date} onChange={event => setDraft({ ...draft, date: event.target.value })} />
+                    </label>
+                    <label>العلامة
+                      <input required type="number" min="0" step="0.5" value={draft.mark} onChange={event => setDraft({ ...draft, mark: event.target.value })} placeholder="0" />
+                    </label>
+                    <label>الدرجة الكلية
+                      <input required type="number" min="1" step="0.5" value={draft.total} onChange={event => setDraft({ ...draft, total: event.target.value })} />
+                    </label>
+                    <label className="admin-form-wide">ملاحظات
+                      <input maxLength={300} value={draft.note} onChange={event => setDraft({ ...draft, note: event.target.value })} placeholder="ملاحظات اختيارية" />
+                    </label>
+                  </div>
+                  <div className="admin-form-actions">
+                    <button type="submit" className="primary-btn" disabled={saving}>{saving ? 'جارٍ الحفظ...' : editingId ? 'حفظ التعديلات' : 'إضافة العلامة'} <span>←</span></button>
+                    {editingId && <button type="button" className="outline-btn" onClick={() => { setEditingId(''); setDraft(emptyDraft); setNotice('تم إلغاء التعديل.'); }}>إلغاء التعديل</button>}
+                  </div>
+                </form>
+              </div>
+
+              <div className="content-card records-card admin-records-card">
+                <div className="card-heading"><div><span className="section-kicker">STUDENT GRADEBOOK</span><h3>سجل علامات {selectedStudent.name || 'الطالب'}</h3></div><span className="record-count">{grades.length} سجل</span></div>
+                {selectedError && <p className="admin-error">{selectedError}</p>}
+                {notice && <p className="admin-notice" role="status">{notice}</p>}
+                {gradesLoading ? <div className="admin-empty">جارٍ تحميل العلامات...</div>
+                  : grades.length === 0 ? <div className="empty-state"><span>▤</span><b>لا توجد علامات مسجلة لهذا الطالب</b><small>أدخل أول تقييم من النموذج أعلاه.</small></div>
+                  : <div className="admin-grade-list">
+                    {grades.map(grade => (
+                      <article className="admin-grade-row" key={grade.id}>
+                        <div className="admin-grade-main">
+                          <strong>{grade.title}</strong>
+                          <span>{grade.subject} · {grade.type} · {grade.date || 'بدون تاريخ'}</span>
+                          {grade.note && <small>{grade.note}</small>}
+                        </div>
+                        <div className="admin-grade-score"><b>{grade.mark} / {grade.total}</b><small>{grade.total > 0 ? Math.round((grade.mark / grade.total) * 100) + '%' : '—'}</small></div>
+                        <div className="admin-grade-actions">
+                          <button type="button" className="outline-btn" onClick={() => editGrade(grade)} disabled={saving}>تعديل</button>
+                          <button type="button" className="delete-btn" onClick={() => removeGrade(grade.id)} disabled={saving}>حذف</button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>}
+                <div className="admin-grade-footer"><span>المتوسط الحسابي لهذا الطالب</span><strong>{average === null ? '—' : average + '%'}</strong></div>
+              </div>
+            </>}
+        </div>
+      </div>
+    </section>
+  );
+}
