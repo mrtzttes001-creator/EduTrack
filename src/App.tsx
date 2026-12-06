@@ -241,9 +241,19 @@ export default function App({ user }: { user: User }) {
         if (needsIdentityMigration || needsNameRepair) {
           void (async () => {
             const usernameRef = doc(db, 'usernames', username);
-            const usernameSnapshot = await getDoc(usernameRef);
+            let usernameAlreadyOwned = false;
+            try {
+              const usernameSnapshot = await getDoc(usernameRef);
+              usernameAlreadyOwned = usernameSnapshot.exists();
+            } catch (readError) {
+              const code = (readError as { code?: string }).code || '';
+              // Other users' username claims are intentionally unreadable.
+              // For a missing/unreadable claim, attempt an atomic create; Firestore
+              // rules reject it if another account already owns that username.
+              if (code !== 'permission-denied') throw readError;
+            }
             const migration = writeBatch(db);
-            if (!usernameSnapshot.exists()) {
+            if (!usernameAlreadyOwned) {
               migration.set(usernameRef, {
                 uid: user.uid, username, createdAt: serverTimestamp(),
               });
