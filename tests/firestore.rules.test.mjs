@@ -161,3 +161,55 @@ test('student profiles cannot be enumerated by student accounts', async () => {
   await assertFails(getDocs(collection(studentDb(), 'studentProfiles')));
   await assertSucceeds(getDocs(collection(managerDb(), 'studentProfiles')));
 });
+
+
+test('unauthenticated and unverified users cannot read protected records', async () => {
+  const unauthenticated = testEnv.unauthenticatedContext().firestore();
+  const unverified = testEnv.authenticatedContext('unverified-user', {
+    email: 'unverified@example.test',
+    email_verified: false,
+  }).firestore();
+
+  await assertFails(getDoc(doc(unauthenticated, 'studentProfiles/student-a')));
+  await assertFails(getDoc(doc(unverified, 'studentProfiles/student-a')));
+  await assertFails(getDoc(doc(unverified, 'studentRecords/student-a/grades/grade-a')));
+  await assertFails(getDoc(doc(unverified, 'usernames/student.a')));
+});
+
+test('students cannot forge manager roles or modify protected profile identity fields', async () => {
+  const student = studentDb();
+  const profile = doc(student, 'studentProfiles/student-a');
+
+  await assertFails(setDoc(profile, { role: 'admin' }, { merge: true }));
+  await assertFails(setDoc(profile, { email: 'attacker@example.test' }, { merge: true }));
+  await assertFails(setDoc(profile, { uid: 'manager-uid' }, { merge: true }));
+  await assertFails(setDoc(profile, { publicId: 'ET-manager-uid' }, { merge: true }));
+  await assertFails(setDoc(profile, { updatedBy: 'student-a', updatedAt: serverTimestamp() }, { merge: true }));
+});
+
+test('students cannot claim another user name or overwrite username ownership', async () => {
+  const student = studentDb();
+  await assertFails(setDoc(doc(student, 'usernames/student.b'), {
+    uid: 'student-a',
+    username: 'student.b',
+    createdAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(student, 'usernames/student.a'), {
+    uid: 'student-b',
+    username: 'student.a',
+    createdAt: serverTimestamp(),
+  }, { merge: true }));
+  await assertFails(setDoc(doc(student, 'usernames/student.a'), {
+    uid: 'student-a',
+    username: 'student.a',
+  }));
+});
+
+test('unpublished final exams and unknown collections remain private', async () => {
+  const student = studentDb();
+  await assertFails(getDoc(doc(student, 'finalExams/unpublished-exam')));
+  await assertFails(getDoc(doc(student, 'internalSecrets/config')));
+  await assertFails(setDoc(doc(student, 'internalSecrets/config'), {
+    secret: 'must-never-be-writable',
+  }));
+});
