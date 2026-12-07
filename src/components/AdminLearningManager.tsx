@@ -168,8 +168,8 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
       await setDoc(doc(db, 'businessUnits', unitId), {
         subject: draft.subject, unitNumber: draft.unitNumber.trim(), title: draft.title.trim(),
         summary: draft.summary.trim(), content: draft.content.trim(),
-        learningOutcomes: draft.learningOutcomesText.split('\\n').map(item => item.trim()).filter(Boolean),
-        assessmentCriteria: draft.assessmentCriteriaText.split('\\n').map(item => item.trim()).filter(Boolean),
+        learningOutcomes: draft.learningOutcomesText.split('\n').map(item => item.trim()).filter(Boolean),
+        assessmentCriteria: draft.assessmentCriteriaText.split('\n').map(item => item.trim()).filter(Boolean),
         sections: draft.sections.filter(section => section.title.trim() || section.content.trim())
           .map(section => ({ title: section.title.trim(), content: section.content.trim() })),
         published: false,
@@ -195,8 +195,8 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
       const shared = {
         unitId, subject: draft.subject, unitNumber: draft.unitNumber.trim(), title: draft.title.trim(),
         summary: draft.summary.trim(), content: draft.content.trim(),
-        learningOutcomes: draft.learningOutcomesText.split('\\n').map(item => item.trim()).filter(Boolean),
-        assessmentCriteria: draft.assessmentCriteriaText.split('\\n').map(item => item.trim()).filter(Boolean),
+        learningOutcomes: draft.learningOutcomesText.split('\n').map(item => item.trim()).filter(Boolean),
+        assessmentCriteria: draft.assessmentCriteriaText.split('\n').map(item => item.trim()).filter(Boolean),
         sections: draft.sections.filter(section => section.title.trim() || section.content.trim())
           .map(section => ({ title: section.title.trim(), content: section.content.trim() })),
         published: true,
