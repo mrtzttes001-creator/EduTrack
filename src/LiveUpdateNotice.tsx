@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { App as NativeApp } from '@capacitor/app';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { UPDATE_NOTIFICATION_CHANNEL } from './update-background';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
 const MANIFEST_URL = 'https://mrtzttes001-creator.github.io/EduTrack/updates/latest.json';
@@ -45,14 +46,24 @@ export default function LiveUpdateNotice() {
           try {
             const permission = await LocalNotifications.checkPermissions();
             const notifiedVersionKey = 'edutrack:update-notified:' + manifest.version;
-            if (permission.display === 'granted' && !localStorage.getItem(notifiedVersionKey)) {
+            if (permission.display === 'granted' && await LocalNotifications.areEnabled().then(result => result.value) && !localStorage.getItem(notifiedVersionKey)) {
+              await LocalNotifications.createChannel({
+                id: UPDATE_NOTIFICATION_CHANNEL,
+                name: 'تحديثات EduTrack',
+                description: 'تنبيهات مهمة عند توفر إصدار جديد من المنصة',
+                importance: 4,
+                visibility: 1,
+                vibration: true,
+                lights: true,
+                lightColor: '#E94B59',
+              });
               await LocalNotifications.schedule({
                 notifications: [{
                   id: 814204,
                   title: 'يتوفر تحديث جديد · EduTrack',
                   body: 'يتوفر إصدار جديد من المنصة. افتح مركز التحديثات لمعرفة التفاصيل.',
                   schedule: { at: new Date(Date.now() + 500) },
-                  channelId: 'edutrack-updates',
+                  channelId: UPDATE_NOTIFICATION_CHANNEL,
                   extra: { route: 'updates', version: manifest.version },
                 }],
               });
