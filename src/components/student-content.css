@@ -32,3 +32,16 @@
 .sc-unit-block h4{margin:0 0 8px;color:#e6c574;font-size:12px}
 .sc-unit-block p,.sc-unit-block li{color:#d0dfd8;font-size:11px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere}
 .sc-unit-block ul{margin:0;padding-right:20px}
+
+/* Student-facing assessment criteria grouped under each learning outcome */
+.sc-outcomes-block>h4{margin-bottom:14px}
+.sc-outcome-list{display:grid;gap:12px}
+.sc-outcome-item{padding:13px;border:1px solid var(--border,#d9e3df);border-radius:12px;background:var(--surface-soft,#f6f9f7)}
+.sc-outcome-title{display:grid;gap:5px}
+.sc-outcome-title>span{font-size:10px;font-weight:700;color:var(--accent,#47836f)}
+.sc-outcome-title>b{font-size:13px;line-height:1.8;color:var(--text,#24352f)}
+.sc-criteria-list,.sc-unassigned-criteria{display:grid;gap:8px;margin-top:12px}
+.sc-unassigned-criteria h5{margin:0;color:var(--text,#24352f);font-size:12px}
+.sc-criterion-row{display:flex;align-items:flex-start;gap:10px;padding:9px 11px;border-radius:9px;background:var(--surface,#fff);border:1px solid var(--border,#d9e3df)}
+.sc-criterion-row>strong{flex:0 0 auto;min-width:34px;padding:3px 7px;border-radius:6px;background:var(--accent-soft,#e7f2ed);color:var(--accent,#34745e);font-size:11px;text-align:center;direction:ltr}
+.sc-criterion-row>p{margin:0;color:var(--text,#344740);font-size:12px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
