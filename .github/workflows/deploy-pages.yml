@@ -101,10 +101,11 @@ jobs:
           PAGES_BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
           PREVIOUS_BUILD_VERSION: ${{ env.PREVIOUS_BUILD_VERSION }}
         run: |
-          OTA_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-${BUILD_VERSION}/bundle-${BUILD_VERSION}.zip"
+          OTA_URL="${PAGES_BASE}/updates/bundle-${BUILD_VERSION}.zip"
+          FALLBACK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-${BUILD_VERSION}/bundle-${BUILD_VERSION}.zip"
           ARCHIVE="/tmp/edutrack-pages/updates/bundle-${BUILD_VERSION}.zip"
           UPDATE_SIZE="$(stat -c%s "$ARCHIVE")"
-          export UPDATE_SIZE OTA_URL OTA_CHECKSUM BUILD_VERSION PREVIOUS_BUILD_VERSION
+          export UPDATE_SIZE OTA_URL FALLBACK_URL OTA_CHECKSUM BUILD_VERSION PREVIOUS_BUILD_VERSION
           python3 - <<'PY'
           import json, os, re, subprocess
           from datetime import datetime, timezone
@@ -183,6 +184,7 @@ jobs:
               "version": build,
               "displayVersion": f"{package_version}+{build[:7]}",
               "url": os.environ["OTA_URL"],
+              "fallbackUrl": os.environ["FALLBACK_URL"],
               "checksum": os.environ["OTA_CHECKSUM"],
               "sizeBytes": size,
               "expandedSizeBytes": expanded_size,
@@ -234,17 +236,21 @@ jobs:
         run: |
           curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 "$PAGES_BASE/updates/latest.json" -o /tmp/latest.json
           OTA_URL="$(jq -r '.url' /tmp/latest.json)"
+          FALLBACK_URL="$(jq -r '.fallbackUrl // empty' /tmp/latest.json)"
           EXPECTED_CHECKSUM="$(jq -r '.checksum // empty' /tmp/latest.json)"
           EXPECTED_SIZE="$(jq -r '.sizeBytes // empty' /tmp/latest.json)"
           EXPECTED_EXPANDED_SIZE="$(jq -r '.expandedSizeBytes // empty' /tmp/latest.json)"
           EXPECTED_CHANGED_FILES="$(jq -r '.changedFiles // empty' /tmp/latest.json)"
-          EXPECTED_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-${GITHUB_SHA}/bundle-${GITHUB_SHA}.zip"
+          EXPECTED_URL="$PAGES_BASE/updates/bundle-${GITHUB_SHA}.zip"
+          EXPECTED_FALLBACK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/ota-${GITHUB_SHA}/bundle-${GITHUB_SHA}.zip"
           test "$OTA_URL" = "$EXPECTED_URL"
+          test "$FALLBACK_URL" = "$EXPECTED_FALLBACK_URL"
           if ! [[ "$EXPECTED_CHECKSUM" =~ ^[a-fA-F0-9]{64}$ ]] || ! [[ "$EXPECTED_SIZE" =~ ^[0-9]+$ ]] || ! [[ "$EXPECTED_EXPANDED_SIZE" =~ ^[0-9]+$ ]] || ! [[ "$EXPECTED_CHANGED_FILES" =~ ^[0-9]+$ ]]; then
             echo "The published update manifest has incomplete size or change metadata"
             exit 1
           fi
-          echo "Published direct OTA URL: $OTA_URL"
+          echo "Published primary OTA URL: $OTA_URL"
+          echo "Published fallback OTA URL: $FALLBACK_URL"
           curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 "$OTA_URL" -o /tmp/edutrack-deployed-ota.zip
           unzip -tq /tmp/edutrack-deployed-ota.zip
           unzip -Z1 /tmp/edutrack-deployed-ota.zip | grep -qx 'index.html'
