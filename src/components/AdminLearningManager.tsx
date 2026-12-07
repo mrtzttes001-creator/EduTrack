@@ -79,7 +79,7 @@ function readAssessmentCriteria(value: unknown, defaultOutcomeId = ''): Assessme
     const rawDescription = typeof row.description === 'string' ? row.description.trim() : '';
     const rawCode = typeof row.code === 'string' ? row.code.trim() : '';
     const parsed = /^(P|M|D)\s*(\d+)\s*(?:[-–:：.)]\s*)?(.*)$/i.exec(rawCode || rawDescription);
-    const level = row.level === 'P' || row.level === 'M' || row.level === 'D' || row.level === 'OTHER'
+    const level: AssessmentCriterion['level'] = row.level === 'P' || row.level === 'M' || row.level === 'D' || row.level === 'OTHER'
       ? row.level : parsed ? parsed[1].toUpperCase() as 'P' | 'M' | 'D' : 'OTHER';
     const number = typeof row.number === 'string' || typeof row.number === 'number'
       ? String(row.number) : parsed?.[2] || '';
@@ -261,10 +261,14 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
       setError('أدخل عنوان الوحدة ومحتواها أو أضف قسماً دراسياً واحداً على الأقل.'); return;
     }
     if (!selectedUids.length) { setError('حدد طالباً واحداً على الأقل، أو استخدم زر تحديد الكل.'); return; }
-    const learningOutcomes = draft.learningOutcomes.filter(item => item.title.trim())
-      .map(item => ({ id: item.id, title: item.title.trim() }));
+    if (draft.learningOutcomes.some(item => !item.title.trim())) {
+      setError('أكمل وصف كل نتيجة تعلّم أضفتها أو احذف النتيجة الفارغة.'); return;
+    }
+    if (draft.assessmentCriteria.some(item => !criterionCode(item).trim() || !item.description.trim())) {
+      setError('أكمل رمز ووصف كل معيار أضفته، أو احذف المعيار غير المكتمل.'); return;
+    }
+    const learningOutcomes = draft.learningOutcomes.map(item => ({ id: item.id, title: item.title.trim() }));
     const assessmentCriteria = draft.assessmentCriteria
-      .filter(item => criterionCode(item).trim() && item.description.trim())
       .map(item => ({ ...item, code: criterionCode(item), description: item.description.trim() }));
     const criterionCodes = assessmentCriteria.map(item => item.code.toLocaleUpperCase());
     if (new Set(criterionCodes).size !== criterionCodes.length) {
@@ -280,8 +284,7 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
       const shared = {
         unitId, subject: draft.subject, unitNumber: draft.unitNumber.trim(), title: draft.title.trim(),
         summary: draft.summary.trim(), content: draft.content.trim(),
-        learningOutcomes: draft.learningOutcomesText.split('\n').map(item => item.trim()).filter(Boolean),
-        assessmentCriteria: draft.assessmentCriteriaText.split('\n').map(item => item.trim()).filter(Boolean),
+        learningOutcomes, assessmentCriteria,
         sections: draft.sections.filter(section => section.title.trim() || section.content.trim())
           .map(section => ({ title: section.title.trim(), content: section.content.trim() })),
         published: true,
