@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { syncUpdateBackgroundPreferences } from './update-background';
@@ -25,6 +25,10 @@ const AdminFinalExams = lazy(() => import('./components/AdminLearningManager').t
 const StudentBusinessUnits = lazy(() => import('./components/StudentPublishedContent').then(module => ({ default: module.StudentBusinessUnits })));
 const StudentFinalExams = lazy(() => import('./components/StudentPublishedContent').then(module => ({ default: module.StudentFinalExams })));
 import './components/alarm.css';
+
+const UpdateCheckNative = registerPlugin<{
+  consumePendingNotificationRoute(): Promise<{ route: string }>;
+}>('UpdateCheckNative');
 
 type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'settings';
 type Grade = { id: string; subject: string; title: string; date: string; mark: number; total: number; note: string; type: string };
@@ -139,6 +143,29 @@ export default function App({ user }: { user: User }) {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     syncUpdateBackgroundPreferences();
+
+    let active = true;
+    const consumeNotificationRoute = async () => {
+      try {
+        const result = await UpdateCheckNative.consumePendingNotificationRoute();
+        if (active && result.route === 'updates') {
+          setPage('updates');
+          setMobileMenu(false);
+        }
+      } catch (error) {
+        console.warn('[EduTrack] Could not consume notification route:', error);
+      }
+    };
+
+    void consumeNotificationRoute();
+    const appStateListener = CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) void consumeNotificationRoute();
+    });
+
+    return () => {
+      active = false;
+      void appStateListener.then(listener => listener.remove());
+    };
   }, []);
 
   useEffect(() => {
