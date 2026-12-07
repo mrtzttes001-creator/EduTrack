@@ -26,7 +26,7 @@ const config: CapacitorConfig = {
       event: 'checkForUpdates',
       repeat: true,
       interval: 15,
-      autoStart: true,
+      // Android update polling is handled by persistent WorkManager jobs.\n      autoStart: false,
     },
     CapacitorUpdater: {
       appId: 'com.mohammedaziz.edutrack',
