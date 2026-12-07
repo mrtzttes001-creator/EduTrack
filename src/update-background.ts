@@ -108,10 +108,25 @@ export async function requestUpdateNotificationPermission(): Promise<boolean> {
   }
   if (permission.display !== 'granted') return false;
 
+  // Background Runner declares its own POST_NOTIFICATIONS permission alias.
+  // Verify it after the Local Notifications prompt (both resolve to Android's
+  // same runtime permission) so the headless runner can post alerts too.
+  const runnerStatus = await BackgroundRunner.checkPermissions();
+  if (runnerStatus.notifications !== 'granted') {
+    const requested = await BackgroundRunner.requestPermissions({ apis: ['notifications'] });
+    if (requested.notifications !== 'granted') return false;
+  }
+
   // Runtime permission may be granted while the user has disabled all app
-  // notifications from Android settings or an OEM notification control.
+  // notifications or this specific update channel from Android settings.
   const enabled = await LocalNotifications.areEnabled();
-  return enabled.value;
+  if (!enabled.value) return false;
+  if (Capacitor.getPlatform() === 'android') {
+    const channels = await LocalNotifications.listChannels();
+    const updateChannel = channels.channels.find(channel => channel.id === UPDATE_NOTIFICATION_CHANNEL);
+    if (!updateChannel || updateChannel.importance === 0) return false;
+  }
+  return true;
 }
 
 export async function openUpdateNotificationSettings(): Promise<void> {
