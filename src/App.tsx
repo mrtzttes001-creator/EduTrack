@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
+import { LocalNotifications } from '@capacitor/local-notifications';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { syncUpdateBackgroundPreferences } from './update-background';
 import type { User } from 'firebase/auth';
@@ -140,6 +141,28 @@ export default function App({ user }: { user: User }) {
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
   const gradeTotals = useMemo(() => sumGradeScores(grades), [grades]);
   const totalScoreLabel = gradeTotals.total > 0 ? `${formatScore(gradeTotals.mark)} / ${formatScore(gradeTotals.total)}` : '—';
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let active = true;
+    let notificationListener: { remove: () => Promise<void> } | undefined;
+
+    void LocalNotifications.addListener('localNotificationActionPerformed', event => {
+      if (event.notification.extra?.route !== 'updates') return;
+      setPage('updates');
+      setMobileMenu(false);
+    }).then(listener => {
+      if (active) notificationListener = listener;
+      else void listener.remove();
+    }).catch(error => {
+      console.warn('[EduTrack] Could not attach update notification listener:', error);
+    });
+
+    return () => {
+      active = false;
+      if (notificationListener) void notificationListener.remove();
+    };
+  }, []);
+
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     syncUpdateBackgroundPreferences();
