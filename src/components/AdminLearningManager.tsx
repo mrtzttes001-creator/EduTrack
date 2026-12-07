@@ -228,7 +228,7 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
       return snapshot.docs.map(item => ({
         ...item.data(), id: item.id, recipientUid: student.uid,
         recipientUids: [student.uid], published: true,
-      }) as BusinessUnit);
+      }) as unknown as BusinessUnit);
     })).then(groups => {
       if (!active) return;
       const unique = new Map<string, BusinessUnit>();
