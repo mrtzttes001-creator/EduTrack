@@ -15,6 +15,7 @@ import {
 import type { SavedAccount } from './firebase';
 import DayInfoPanel from './components/DayInfoPanel';
 import UpdateCenter from './components/UpdateCenter';
+import LiveUpdateNotice from './LiveUpdateNotice';
 import Library from './components/Library';
 import SettingsCenter from './components/SettingsCenter';
 import AlarmCenter from './components/AlarmCenter';
@@ -635,6 +636,7 @@ export default function App({ user }: { user: User }) {
 
         {page === 'library' && <Library />}
       </main>
+      <LiveUpdateNotice />
       {mobileMenu && <button className="mobile-scrim" aria-label="إغلاق القائمة" onClick={() => setMobileMenu(false)} />}
     </div>
   );
