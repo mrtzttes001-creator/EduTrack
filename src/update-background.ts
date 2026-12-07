@@ -84,19 +84,9 @@ export function syncUpdateBackgroundPreferences(): void {
 export async function requestUpdateNotificationPermission(): Promise<boolean> {
   if (!Capacitor.isNativePlatform()) return false;
 
-  // Request the Android notification runtime permission directly from the
-  // Local Notifications plugin. This must be triggered by a user gesture.
-  let permission = await LocalNotifications.checkPermissions();
-  if (permission.display !== 'granted') {
-    permission = await LocalNotifications.requestPermissions();
-  }
-  if (permission.display !== 'granted') return false;
-
-  // Android may have the runtime permission but app-level notifications can
-  // still be disabled in system settings (or via an OEM notification switch).
-  const enabled = await LocalNotifications.areEnabled();
-  if (!enabled.value) return false;
-
+  // Create the dedicated channel before the permission request. It will then
+  // be visible in Android's per-app notification settings even if the user
+  // decides to grant the permission later from system settings.
   if (Capacitor.getPlatform() === 'android') {
     await LocalNotifications.createChannel({
       id: UPDATE_NOTIFICATION_CHANNEL,
@@ -109,7 +99,19 @@ export async function requestUpdateNotificationPermission(): Promise<boolean> {
       lightColor: '#E94B59',
     });
   }
-  return true;
+
+  // Request the Android 13+ runtime permission directly through the local
+  // notifications plugin, from the explicit user action in SettingsCenter.
+  let permission = await LocalNotifications.checkPermissions();
+  if (permission.display !== 'granted') {
+    permission = await LocalNotifications.requestPermissions();
+  }
+  if (permission.display !== 'granted') return false;
+
+  // Runtime permission may be granted while the user has disabled all app
+  // notifications from Android settings or an OEM notification control.
+  const enabled = await LocalNotifications.areEnabled();
+  return enabled.value;
 }
 
 export async function openUpdateNotificationSettings(): Promise<void> {
