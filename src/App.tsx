@@ -23,6 +23,8 @@ const AlarmCenter = lazy(() => import('./components/AlarmCenter'));
 const AdminGrades = lazy(() => import('./components/AdminGrades'));
 const AdminBusinessUnits = lazy(() => import('./components/AdminLearningManager').then(module => ({ default: module.AdminBusinessUnits })));
 const AdminFinalExams = lazy(() => import('./components/AdminLearningManager').then(module => ({ default: module.AdminFinalExams })));
+const StudentBusinessUnits = lazy(() => import('./components/StudentPublishedContent').then(module => ({ default: module.StudentBusinessUnits })));
+const StudentFinalExams = lazy(() => import('./components/StudentPublishedContent').then(module => ({ default: module.StudentFinalExams })));
 import './components/alarm.css';
 
 type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'settings';
