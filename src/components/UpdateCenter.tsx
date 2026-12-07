@@ -302,7 +302,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
         setMessage('لا يوجد اتصال بالإنترنت. سيبقى التقدم محفوظاً حتى عودة الاتصال.');
         return;
       }
-      let bundle;
+      let bundle: Awaited<ReturnType<typeof CapacitorUpdater.download>>;
       try {
         bundle = await CapacitorUpdater.download({
           url: update.url,
