@@ -5,6 +5,7 @@ import './student-content.css';
 
 type PublishedUnit = {
   id: string; subject: string; unitNumber: string; title: string; summary: string; content: string;
+  learningOutcomes?: string[]; assessmentCriteria?: string[]; sections?: { title: string; content: string }[];
 };
 type PublishedExam = {
   id: string; subject: string; title: string; date: string; day?: string; time?: string;
@@ -48,7 +49,14 @@ export function StudentBusinessUnits({ userId }: { userId: string }) {
         : <div className="sc-unit-list">{units.map(unit => <details className="sc-unit" key={unit.id}>
           <summary><span><small>{unit.subject} {unit.unitNumber ? '· ' + unit.unitNumber : ''}</small><b>{unit.title}</b>
             {unit.summary && <em>{unit.summary}</em>}</span><strong>عرض المحتوى</strong></summary>
-          <div className="sc-unit-content">{unit.content}</div>
+          <div className="sc-unit-content">
+            {unit.content && <p className="sc-unit-intro">{unit.content}</p>}
+            {!!unit.learningOutcomes?.length && <section className="sc-unit-block"><h4>نتائج التعلّم</h4><ul>{unit.learningOutcomes.map((item, index) => <li key={index}>{item}</li>)}</ul></section>}
+            {!!unit.assessmentCriteria?.length && <section className="sc-unit-block"><h4>معايير التقييم</h4><ul>{unit.assessmentCriteria.map((item, index) => <li key={index}>{item}</li>)}</ul></section>}
+            {!!unit.sections?.length && unit.sections.map((section, index) => <section className="sc-unit-block" key={index}>
+              <h4>{section.title}</h4><p>{section.content}</p>
+            </section>)}
+          </div>
         </details>)}</div>}
     </div>
   );
