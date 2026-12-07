@@ -1,5 +1,4 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { BackgroundRunner } from '@capacitor/background-runner';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
 export const UPDATE_NOTIFICATION_CHANNEL = 'edutrack-updates-v2';
@@ -13,8 +12,6 @@ const UpdateCheckNative = registerPlugin<{
   }): Promise<{ scheduled: boolean; intervalMinutes: number; scheduler: string }>;
 }>('UpdateCheckNative');
 const PREFERENCES_KEY = 'edutrack:update-background-preferences:v1';
-const RUNNER_LABEL = 'com.mohammedaziz.edutrack.update-checker';
-const RUNNER_EVENT = 'syncUpdatePreferences';
 
 export type UpdateBackgroundPreferences = {
   backgroundEnabled: boolean;
