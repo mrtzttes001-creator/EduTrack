@@ -1024,3 +1024,9 @@ html {
     padding-inline: 12px !important;
   }
 }
+
+/* Keep update failures calm and neutral; technical diagnostics stay in the developer console. */
+.update-center-status[data-state="error"] .update-status-dot{
+  background:#a9c5c6!important;
+  box-shadow:0 0 0 4px rgba(169,197,198,.12)!important;
+}
