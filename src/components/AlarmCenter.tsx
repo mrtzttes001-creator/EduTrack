@@ -148,9 +148,15 @@ function AlarmCenter({ userId, subjects, visible }: { userId: string; subjects: 
         if (found) setActiveAlarm(found);
       }),
       LocalNotifications.addListener('localNotificationActionPerformed', event => {
-        const alarmId = Number(event.notification.extra?.alarmId);
+        // Update notifications share the Android notification service, but they
+        // must never be interpreted as study alarms.
+        const rawAlarmId = event.notification.extra?.alarmId;
+        if (rawAlarmId === undefined || rawAlarmId === null) return;
+        const alarmId = Number(rawAlarmId);
+        if (!Number.isFinite(alarmId)) return;
         const found = alarmsRef.current.find(alarm => alarm.id === alarmId);
-        if (found) setActiveAlarm(found);
+        if (!found) return;
+        setActiveAlarm(found);
         window.dispatchEvent(new Event('edutrack:open-alarms'));
       }),
     ]).then(listeners => {
