@@ -616,6 +616,15 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug
 
+      - name: Verify Android notification permission is packaged
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          test -f "$APK"
+          "$AAPT" dump permissions "$APK" | tee /tmp/edutrack-apk-permissions.txt
+          grep -q "android.permission.POST_NOTIFICATIONS" /tmp/edutrack-apk-permissions.txt
+          grep -q "android.permission.SCHEDULE_EXACT_ALARM" /tmp/edutrack-apk-permissions.txt
+
       - name: Rename APK for simple download
         run: cp android/app/build/outputs/apk/debug/app-debug.apk EduTrack.apk
 
