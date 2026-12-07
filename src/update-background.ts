@@ -140,6 +140,19 @@ export async function getUpdateNotificationPermission(): Promise<string> {
   if (!Capacitor.isNativePlatform()) return 'unsupported';
   try {
     const permission = await LocalNotifications.checkPermissions();
+    if (Capacitor.getPlatform() === 'android') {
+      // Ensure Android has a dedicated channel entry to show in app settings.
+      await LocalNotifications.createChannel({
+        id: UPDATE_NOTIFICATION_CHANNEL,
+        name: 'تحديثات EduTrack',
+        description: 'تنبيهات مهمة عند توفر إصدار جديد من المنصة',
+        importance: 4,
+        visibility: 1,
+        vibration: true,
+        lights: true,
+        lightColor: '#E94B59',
+      });
+    }
     if (permission.display !== 'granted') return permission.display;
     const enabled = await LocalNotifications.areEnabled();
     if (!enabled.value) return 'denied';
