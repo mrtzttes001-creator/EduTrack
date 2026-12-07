@@ -17,6 +17,7 @@ on:
       - 'src/components/SettingsCenter.tsx'
       - 'src/components/settings-center.css'
       - 'public/runners/**'
+      - 'scripts/**'
       - 'src/main.tsx'
       - 'src/components/AlarmCenter.tsx'
       - 'src/components/alarm.css'
@@ -595,6 +596,9 @@ jobs:
           if "StudyAlarmPlugin.class" not in main.read_text(encoding="utf-8"):
             raise SystemExit("StudyAlarmPlugin registration verification failed")
           PY
+
+      - name: Install persistent Android update checker
+        run: python3 scripts/install_android_update_checker.py
 
       - name: Create EduTrack monochrome notification icon
         run: |
