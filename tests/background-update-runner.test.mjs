@@ -91,6 +91,7 @@ test('a release triggers one notification and is not repeatedly announced', asyn
   assert.equal(runner.notifications.length, 1);
   assert.equal(runner.fetchCalls, 1);
   assert.equal(runner.notifications[0].actionTypeId, 'open-updates');
+  assert.equal(runner.notifications[0].channelId, 'edutrack-updates-v2');
 });
 
 test('security-only preference suppresses ordinary feature releases', async () => {
