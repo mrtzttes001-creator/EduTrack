@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
 import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { db } from '../firebase';
@@ -40,7 +41,32 @@ export default function SettingsCenter({ user, isAdmin, accountName }: Props) {
   const [notificationPermission, setNotificationPermission] = useState('unknown');
   const [notificationBusy, setNotificationBusy] = useState(false);
   useEffect(() => {
-    void getUpdateNotificationPermission().then(setNotificationPermission);
+    let active = true;
+    let appStateListener: { remove: () => Promise<void> } | undefined;
+    const refreshPermission = () => {
+      void getUpdateNotificationPermission().then(status => {
+        if (active) setNotificationPermission(status);
+      });
+    };
+    refreshPermission();
+    const onFocus = () => refreshPermission();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') refreshPermission();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    void CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) refreshPermission();
+    }).then(listener => {
+      if (active) appStateListener = listener;
+      else void listener.remove();
+    }).catch(error => console.warn('[EduTrack] Notification permission refresh listener failed:', error));
+    return () => {
+      active = false;
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (appStateListener) void appStateListener.remove();
+    };
   }, []);
 
   const age = useMemo(() => ageFromBirthDate(birthDate), [birthDate]);
@@ -122,10 +148,10 @@ export default function SettingsCenter({ user, isAdmin, accountName }: Props) {
         setNotice('لم يتم تفعيل الإشعارات بعد. اسمح بإشعارات EduTrack من نافذة Android أو افتح إعدادات إشعارات التطبيق أدناه.');
         return;
       }
-      const next = { ...updatePreferences, notificationsEnabled: true };
+      const next = { ...updatePreferences, notificationsEnabled: true, backgroundEnabled: true };
       setUpdatePreferences(next);
       saveUpdateBackgroundPreferences(next);
-      setNotice('تم السماح بإشعارات EduTrack وإنشاء قناة تحديثات جديدة. أرسل إشعاراً تجريبياً للتأكد من ظهورها في لوحة الإشعارات.');
+      setNotice('تم تفعيل إذن إشعارات Android والفحص بالخلفية وإنشاء قناة التحديثات. أرسل إشعاراً تجريبياً للتأكد من ظهوره في لوحة الإشعارات.');
     } catch (error) {
       console.error('[EduTrack] Android notification permission request failed:', error);
       setNotificationPermission(await getUpdateNotificationPermission());
