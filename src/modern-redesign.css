@@ -904,3 +904,123 @@ body{
     transition-duration:.01ms!important;
   }
 }
+
+
+/* EduTrack performance pass — lightweight scrolling and compositing on phones. */
+html {
+  scroll-behavior: auto !important;
+}
+@media (max-width: 760px) {
+  html, body {
+    scroll-behavior: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body {
+    background: #0b1420 !important;
+  }
+
+  .app-shell {
+    background: #0b1420 !important;
+    background-image: none !important;
+  }
+
+  /* Fixed decorative layers repaint while scrolling and are not essential to navigation. */
+  .app-shell::before,
+  .app-shell::after,
+  .main-area::before,
+  .main-area::after {
+    display: none !important;
+    content: none !important;
+    animation: none !important;
+    filter: none !important;
+  }
+
+  /* Never blur large moving surfaces on low- and mid-range Android GPUs. */
+  .topbar,
+  .sidebar,
+  .mobile-scrim,
+  .stat-card,
+  .content-card,
+  .day-card,
+  .settings-tile,
+  .settings-detail,
+  .float-card,
+  .sidebar-bottom {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .topbar {
+    background: #102332 !important;
+    box-shadow: 0 1px 0 rgba(255,255,255,.07) !important;
+  }
+
+  .mobile-scrim {
+    background: rgba(2, 9, 15, .58) !important;
+    transition: none !important;
+  }
+
+  .stat-card,
+  .content-card,
+  .day-card,
+  .settings-tile,
+  .settings-detail {
+    box-shadow: 0 3px 12px rgba(0,0,0,.12) !important;
+  }
+
+  .stat-card:hover,
+  .content-card:hover,
+  .day-card:hover,
+  .teacher-card:hover,
+  .book-card:hover,
+  .settings-tile:hover,
+  .sidebar .nav-item:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .brand-mark::after,
+  .auth-brand-mark::after,
+  .orbit-a,
+  .orbit-b,
+  .art-core,
+  .float-card,
+  .sidebar-ambient,
+  .sidebar-cloud-visual,
+  .welcome-panel::after {
+    animation: none !important;
+  }
+
+  .sidebar-ambient,
+  .sidebar-cloud-visual {
+    display: none !important;
+  }
+
+  .sidebar {
+    box-shadow: -8px 0 22px rgba(0,0,0,.2) !important;
+    transition: transform .16s ease-out !important;
+  }
+
+  .sidebar .side-nav,
+  .pdfjs-reader,
+  .records-table-wrap,
+  .criteria-table {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+
+  .page-content {
+    scroll-behavior: auto !important;
+  }
+
+  .welcome-panel {
+    box-shadow: 0 5px 18px rgba(0,0,0,.14) !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .page-content {
+    padding-inline: 12px !important;
+  }
+}
