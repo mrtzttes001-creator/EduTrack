@@ -281,14 +281,24 @@ export default function App({ user }: { user: User }) {
   useEffect(() => {
     if (!cloudReady) return;
     taskStateRef.current = taskState;
-    localStorage.setItem(taskStorageKey(user.uid), JSON.stringify(taskState));
-    const dataRef = doc(db, 'users', user.uid, 'private', 'studentData');
-    setDoc(dataRef, { taskState, updatedAt: serverTimestamp() }, { merge: true })
-      .then(() => setSyncStatus('متصل · بياناتك محفوظة سحابياً'))
-      .catch(error => {
-        console.error('EduTrack task save failed:', error);
-        setSyncStatus('تعذّر حفظ التغييرات · تحقق من الاتصال');
-      });
+    try {
+      localStorage.setItem(taskStorageKey(user.uid), JSON.stringify(taskState));
+    } catch (storageError) {
+      console.warn('EduTrack local task cache unavailable:', storageError);
+    }
+
+    // Debounce cloud writes while the student is rapidly changing task states.
+    const timer = window.setTimeout(() => {
+      const dataRef = doc(db, 'users', user.uid, 'private', 'studentData');
+      setDoc(dataRef, { taskState, updatedAt: serverTimestamp() }, { merge: true })
+        .then(() => setSyncStatus('متصل · بياناتك محفوظة سحابياً'))
+        .catch(error => {
+          console.error('EduTrack task save failed:', error);
+          setSyncStatus('تعذّر حفظ التغييرات · تحقق من الاتصال');
+        });
+    }, 500);
+
+    return () => window.clearTimeout(timer);
   }, [taskState, cloudReady, user.uid]);
 
   // A profile is created once for every student account. The account manager
