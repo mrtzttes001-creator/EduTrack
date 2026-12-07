@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -14,15 +14,15 @@ import {
   prepareNewAccount,
 } from './firebase';
 import type { SavedAccount } from './firebase';
-import DayInfoPanel from './components/DayInfoPanel';
-import UpdateCenter from './components/UpdateCenter';
+const DayInfoPanel = lazy(() => import('./components/DayInfoPanel'));
+const UpdateCenter = lazy(() => import('./components/UpdateCenter'));
 import LiveUpdateNotice from './LiveUpdateNotice';
-import Library from './components/Library';
-import SettingsCenter from './components/SettingsCenter';
-import AlarmCenter from './components/AlarmCenter';
-import AdminGrades from './components/AdminGrades';
-import { AdminBusinessUnits, AdminFinalExams } from './components/AdminLearningManager';
-import { StudentBusinessUnits, StudentFinalExams } from './components/StudentPublishedContent';
+const Library = lazy(() => import('./components/Library'));
+const SettingsCenter = lazy(() => import('./components/SettingsCenter'));
+const AlarmCenter = lazy(() => import('./components/AlarmCenter'));
+const AdminGrades = lazy(() => import('./components/AdminGrades'));
+const AdminBusinessUnits = lazy(() => import('./components/AdminLearningManager').then(module => ({ default: module.AdminBusinessUnits })));
+const AdminFinalExams = lazy(() => import('./components/AdminLearningManager').then(module => ({ default: module.AdminFinalExams })));
 import './components/alarm.css';
 
 type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'settings';
@@ -537,6 +537,7 @@ export default function App({ user }: { user: User }) {
       </aside>
 
       <main className="main-area">
+        <Suspense fallback={<div className="page-loading" role="status">جارٍ تحميل القسم…</div>}>
         <header className="topbar">
           <button className="menu-toggle" onClick={() => setMobileMenu(v => !v)} aria-label="فتح القائمة">☰</button>
           <div className="breadcrumb"><span>EduTrack</span><i>/</i><b>{title}</b></div>
@@ -660,6 +661,7 @@ export default function App({ user }: { user: User }) {
         {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} />}
 
         {page === 'library' && <Library />}
+        </Suspense>
       </main>
       <LiveUpdateNotice />
       {mobileMenu && <button className="mobile-scrim" aria-label="إغلاق القائمة" onClick={() => setMobileMenu(false)} />}
