@@ -8,14 +8,19 @@ import './admin-content.css';
 
 type Student = { uid: string; name: string; email: string; username?: string; publicId?: string };
 type UnitSection = { title: string; content: string };
+type LearningOutcome = { id: string; title: string };
+type AssessmentCriterion = {
+  id: string; level: 'P' | 'M' | 'D' | 'OTHER'; number: string;
+  customCode: string; description: string; learningOutcomeId: string;
+};
 type BusinessUnit = {
   id: string; subject: string; unitNumber: string; title: string; summary: string; content: string;
-  learningOutcomes?: string[]; assessmentCriteria?: string[]; sections?: UnitSection[];
+  learningOutcomes?: unknown[]; assessmentCriteria?: unknown[]; sections?: UnitSection[];
   published: boolean; recipientUids: string[]; updatedAt?: unknown;
 };
 type UnitDraft = {
   subject: string; unitNumber: string; title: string; summary: string; content: string;
-  learningOutcomesText: string; assessmentCriteriaText: string; sections: UnitSection[];
+  learningOutcomes: LearningOutcome[]; assessmentCriteria: AssessmentCriterion[]; sections: UnitSection[];
 };
 type FinalExam = {
   id: string; subject: string; title: string; date: string; day: string; time: string;
@@ -44,9 +49,60 @@ const initialExamSchedule = [
 
 const emptyUnit: UnitDraft = {
   subject: 'استكشاف الأعمال', unitNumber: '', title: '', summary: '', content: '',
-  learningOutcomesText: '', assessmentCriteriaText: '',
+  learningOutcomes: [], assessmentCriteria: [],
   sections: [{ title: 'التمارين التقييمية', content: '' }],
 };
+
+function createEntryId(prefix: string) {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function readLearningOutcomes(value: unknown): LearningOutcome[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((item, index) => {
+    if (typeof item === 'string') return { id: `learning-${index + 1}`, title: item };
+    const row = item as { id?: unknown; title?: unknown; text?: unknown };
+    return {
+      id: typeof row.id === 'string' && row.id ? row.id : `learning-${index + 1}`,
+      title: typeof row.title === 'string' ? row.title : typeof row.text === 'string' ? row.text : '',
+    };
+  }).filter(item => item.title.trim());
+}
+
+function readAssessmentCriteria(value: unknown, defaultOutcomeId = ''): AssessmentCriterion[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((item, index) => {
+    const row = (typeof item === 'string' ? { description: item } : item) as {
+      id?: unknown; level?: unknown; number?: unknown; code?: unknown;
+      customCode?: unknown; description?: unknown; learningOutcomeId?: unknown;
+    };
+    const rawCode = typeof row.code === 'string' ? row.code.trim() : '';
+    const parsed = /^(P|M|D)\s*(\d+)$/i.exec(rawCode);
+    const level = row.level === 'P' || row.level === 'M' || row.level === 'D' || row.level === 'OTHER'
+      ? row.level : parsed ? parsed[1].toUpperCase() as 'P' | 'M' | 'D' : 'OTHER';
+    const number = typeof row.number === 'string' || typeof row.number === 'number'
+      ? String(row.number) : parsed?.[2] || '';
+    const description = typeof row.description === 'string' ? row.description : '';
+    const customCode = typeof row.customCode === 'string' ? row.customCode : (level === 'OTHER' && rawCode ? rawCode : '');
+    return {
+      id: typeof row.id === 'string' && row.id ? row.id : `criterion-${index + 1}`,
+      level, number, customCode, description,
+      learningOutcomeId: typeof row.learningOutcomeId === 'string' ? row.learningOutcomeId : defaultOutcomeId,
+    };
+  }).filter(item => item.description.trim() || item.number.trim() || item.customCode.trim());
+}
+
+function criterionCode(item: AssessmentCriterion) {
+  return item.level === 'OTHER' ? item.customCode.trim() : `${item.level}${item.number.trim()}`;
+}
+
+function nextCriterionNumber(criteria: AssessmentCriterion[], level: 'P' | 'M' | 'D') {
+  const used = new Set(criteria.filter(item => item.level === level)
+    .map(item => Number(item.number)).filter(value => Number.isInteger(value) && value > 0));
+  let next = 1;
+  while (used.has(next)) next += 1;
+  return String(next);
+}
 const emptyExam: ExamDraft = { subject: '', title: '', date: '', day: '', time: '', duration: '', details: '' };
 
 function messageForError(error: unknown, action: string) {
@@ -137,11 +193,12 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
 
   function startEdit(unit: BusinessUnit) {
     setEditingId(unit.id);
+    const learningOutcomes = readLearningOutcomes(unit.learningOutcomes);
+    const assessmentCriteria = readAssessmentCriteria(unit.assessmentCriteria, learningOutcomes[0]?.id || '');
     setDraft({
       subject: unit.subject || 'استكشاف الأعمال', unitNumber: unit.unitNumber || '',
       title: unit.title || '', summary: unit.summary || '', content: unit.content || '',
-      learningOutcomesText: (unit.learningOutcomes || []).join('\\n'),
-      assessmentCriteriaText: (unit.assessmentCriteria || []).join('\\n'),
+      learningOutcomes, assessmentCriteria,
       sections: Array.isArray(unit.sections) && unit.sections.length
         ? unit.sections.map(section => ({ title: section.title || '', content: section.content || '' }))
         : [{ title: 'التمارين التقييمية', content: '' }],
@@ -159,6 +216,18 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
     if (!draft.title.trim() || (!draft.content.trim() && !draft.sections.some(section => section.title.trim() || section.content.trim()))) {
       setError('أدخل عنوان الوحدة ومحتواها أو أضف قسماً دراسياً واحداً على الأقل.'); return;
     }
+    const learningOutcomes = draft.learningOutcomes.filter(item => item.title.trim())
+      .map(item => ({ id: item.id, title: item.title.trim() }));
+    const assessmentCriteria = draft.assessmentCriteria
+      .filter(item => criterionCode(item).trim() && item.description.trim())
+      .map(item => ({ ...item, code: criterionCode(item), description: item.description.trim() }));
+    const criterionCodes = assessmentCriteria.map(item => item.code.toLocaleUpperCase());
+    if (new Set(criterionCodes).size !== criterionCodes.length) {
+      setError('يوجد رمز معيار مكرر. اجعل لكل معيار رمزاً مستقلاً مثل P1 وP2 وM1.'); return;
+    }
+    if (learningOutcomes.length && assessmentCriteria.some(item => !learningOutcomes.some(outcome => outcome.id === item.learningOutcomeId))) {
+      setError('اربط كل معيار بنتيجة التعلّم المناسبة قبل الحفظ.'); return;
+    }
     setSaving(true); setError(''); setNotice('');
     try {
       const unitId = editingId || doc(collection(db, 'businessUnits')).id;
@@ -168,8 +237,7 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
       await setDoc(doc(db, 'businessUnits', unitId), {
         subject: draft.subject, unitNumber: draft.unitNumber.trim(), title: draft.title.trim(),
         summary: draft.summary.trim(), content: draft.content.trim(),
-        learningOutcomes: draft.learningOutcomesText.split('\n').map(item => item.trim()).filter(Boolean),
-        assessmentCriteria: draft.assessmentCriteriaText.split('\n').map(item => item.trim()).filter(Boolean),
+        learningOutcomes, assessmentCriteria,
         sections: draft.sections.filter(section => section.title.trim() || section.content.trim())
           .map(section => ({ title: section.title.trim(), content: section.content.trim() })),
         published: false,
@@ -188,6 +256,18 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
       setError('أدخل عنوان الوحدة ومحتواها أو أضف قسماً دراسياً واحداً على الأقل.'); return;
     }
     if (!selectedUids.length) { setError('حدد طالباً واحداً على الأقل، أو استخدم زر تحديد الكل.'); return; }
+    const learningOutcomes = draft.learningOutcomes.filter(item => item.title.trim())
+      .map(item => ({ id: item.id, title: item.title.trim() }));
+    const assessmentCriteria = draft.assessmentCriteria
+      .filter(item => criterionCode(item).trim() && item.description.trim())
+      .map(item => ({ ...item, code: criterionCode(item), description: item.description.trim() }));
+    const criterionCodes = assessmentCriteria.map(item => item.code.toLocaleUpperCase());
+    if (new Set(criterionCodes).size !== criterionCodes.length) {
+      setError('يوجد رمز معيار مكرر. اجعل لكل معيار رمزاً مستقلاً مثل P1 وP2 وM1.'); return;
+    }
+    if (learningOutcomes.length && assessmentCriteria.some(item => !learningOutcomes.some(outcome => outcome.id === item.learningOutcomeId))) {
+      setError('اربط كل معيار بنتيجة التعلّم المناسبة قبل النشر.'); return;
+    }
     setSaving(true); setError(''); setNotice('');
     try {
       const unitId = editingId || doc(collection(db, 'businessUnits')).id;
@@ -249,8 +329,66 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
             <label className="ac-wide">عنوان الوحدة<input required maxLength={140} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="عنوان الدرس أو الوحدة" /></label>
             <label className="ac-wide">ملخص مختصر<input maxLength={300} value={draft.summary} onChange={e => setDraft({ ...draft, summary: e.target.value })} placeholder="ملخص يظهر قبل فتح المحتوى (اختياري)" /></label>
             <label className="ac-wide">المقدمة والمحتوى الأساسي<textarea rows={7} value={draft.content} onChange={e => setDraft({ ...draft, content: e.target.value })} placeholder="اكتب مقدمة الوحدة والشرح العام..." /></label>
-            <label className="ac-wide">نتائج التعلّم <small>اكتب كل نتيجة في سطر مستقل، ويمكنك إضافة أو حذف النتائج بحرية.</small><textarea rows={5} value={draft.learningOutcomesText} onChange={e => setDraft({ ...draft, learningOutcomesText: e.target.value })} placeholder="أن يفهم الطالب...&#10;أن يميّز الطالب..." /></label>
-            <label className="ac-wide">معايير التقييم <small>اكتب كل معيار في سطر مستقل، مثل P1 أو M1 أو D1 مع وصفه.</small><textarea rows={5} value={draft.assessmentCriteriaText} onChange={e => setDraft({ ...draft, assessmentCriteriaText: e.target.value })} placeholder="P1 - ...&#10;M1 - ...&#10;D1 - ..." /></label>
+            <div className="ac-wide ac-structured-editor">
+              <div className="ac-structured-heading">
+                <div><b>نتائج التعلّم</b><small>أضف أي عدد من النتائج، وسيتم ربط معايير التقييم بها.</small></div>
+                <button type="button" className="outline-btn" onClick={() => setDraft(current => ({
+                  ...current, learningOutcomes: [...current.learningOutcomes, { id: createEntryId('learning'), title: '' }],
+                }))}>＋ إضافة نتيجة تعلّم</button>
+              </div>
+              {draft.learningOutcomes.length ? draft.learningOutcomes.map((outcome, index) => <div className="ac-outcome-edit" key={outcome.id}>
+                <div className="ac-entry-head"><b>نتيجة التعلّم {index + 1}</b>
+                  <button type="button" className="delete-btn" onClick={() => setDraft(current => ({
+                    ...current, learningOutcomes: current.learningOutcomes.filter(item => item.id !== outcome.id),
+                    assessmentCriteria: current.assessmentCriteria.map(item => item.learningOutcomeId === outcome.id ? { ...item, learningOutcomeId: '' } : item),
+                  }))}>حذف النتيجة</button></div>
+                <label>وصف نتيجة التعلّم<input value={outcome.title} onChange={e => setDraft(current => ({
+                  ...current, learningOutcomes: current.learningOutcomes.map(item => item.id === outcome.id ? { ...item, title: e.target.value } : item),
+                }))} placeholder="مثال: فهم طبيعة الأعمال وبيئتها" /></label>
+              </div>) : <p className="ac-editor-empty">لم تُضف نتائج تعلّم بعد.</p>}
+            </div>
+            <div className="ac-wide ac-structured-editor">
+              <div className="ac-structured-heading">
+                <div><b>معايير التقييم</b><small>أضف P1 وP2 وM1 وD1 أو أي عدد تحتاجه. لا يوجد حدّ أقصى للمعايير.</small></div>
+                <button type="button" className="outline-btn" onClick={() => setDraft(current => ({
+                  ...current, assessmentCriteria: [...current.assessmentCriteria, {
+                    id: createEntryId('criterion'), level: 'P', number: nextCriterionNumber(current.assessmentCriteria, 'P'),
+                    customCode: '', description: '', learningOutcomeId: current.learningOutcomes[0]?.id || '',
+                  }],
+                }))}>＋ إضافة معيار</button>
+              </div>
+              {draft.assessmentCriteria.length ? draft.assessmentCriteria.map((criterion, index) => <div className="ac-criterion-edit" key={criterion.id}>
+                <div className="ac-entry-head"><b>المعيار {index + 1} · {criterionCode(criterion) || 'رمز جديد'}</b>
+                  <button type="button" className="delete-btn" onClick={() => setDraft(current => ({
+                    ...current, assessmentCriteria: current.assessmentCriteria.filter(item => item.id !== criterion.id),
+                  }))}>حذف المعيار</button></div>
+                <div className="ac-criterion-fields">
+                  <label>نوع المعيار<select value={criterion.level} onChange={e => setDraft(current => ({
+                    ...current, assessmentCriteria: current.assessmentCriteria.map(item => item.id === criterion.id
+                      ? { ...item, level: e.target.value as AssessmentCriterion['level'], number: e.target.value === 'OTHER' ? '' : nextCriterionNumber(current.assessmentCriteria, e.target.value as 'P' | 'M' | 'D'), customCode: '' }
+                      : item),
+                  }))}>
+                    <option value="P">P · أساسي</option><option value="M">M · متوسط</option><option value="D">D · متقدم</option><option value="OTHER">رمز آخر</option>
+                  </select></label>
+                  {criterion.level === 'OTHER'
+                    ? <label>رمز المعيار<input value={criterion.customCode} onChange={e => setDraft(current => ({
+                        ...current, assessmentCriteria: current.assessmentCriteria.map(item => item.id === criterion.id ? { ...item, customCode: e.target.value } : item),
+                      }))} placeholder="مثال: A1 أو معيار خاص" /></label>
+                    : <label>رقم المعيار<input type="number" inputMode="numeric" min="1" step="1" value={criterion.number} onChange={e => setDraft(current => ({
+                        ...current, assessmentCriteria: current.assessmentCriteria.map(item => item.id === criterion.id ? { ...item, number: e.target.value } : item),
+                      }))} placeholder="1 أو 7 أو 15..." /></label>}
+                  <label className="ac-criterion-outcome">نتيجة التعلّم المرتبطة<select value={criterion.learningOutcomeId} onChange={e => setDraft(current => ({
+                    ...current, assessmentCriteria: current.assessmentCriteria.map(item => item.id === criterion.id ? { ...item, learningOutcomeId: e.target.value } : item),
+                  }))}>
+                    <option value="">غير مرتبط حالياً</option>
+                    {draft.learningOutcomes.map((item, outcomeIndex) => <option key={item.id} value={item.id}>نتيجة {outcomeIndex + 1} · {item.title || 'نتيجة بدون عنوان'}</option>)}
+                  </select></label>
+                </div>
+                <label>وصف المعيار<textarea rows={3} value={criterion.description} onChange={e => setDraft(current => ({
+                  ...current, assessmentCriteria: current.assessmentCriteria.map(item => item.id === criterion.id ? { ...item, description: e.target.value } : item),
+                }))} placeholder="اكتب ما يجب على الطالب تحقيقه لإتمام هذا المعيار..." /></label>
+              </div>) : <p className="ac-editor-empty">لم تُضف معايير تقييم بعد.</p>}
+            </div>
           </div>
           <div className="ac-sections-editor">
             <div className="ac-sections-heading"><div><b>الأقسام الرئيسية للوحدة</b><small>أضف أقساماً مثل الشرح، الأنشطة، التمارين التقييمية أو أي عنوان آخر.</small></div>
