@@ -26,7 +26,7 @@ public class UpdateCheckPlugin extends Plugin {
         boolean securityOnly = incoming.optBoolean("securityOnly", false);
         boolean wifiOnly = incoming.optBoolean("wifiOnly", false);
         int interval = incoming.optInt("intervalMinutes", 60);
-        interval = Math.max(15, Math.min(interval, 360));
+        interval = Math.max(5, Math.min(interval, 360));
         String currentBuildVersion = call.getString("currentBuildVersion", "unknown");
         boolean checkImmediately = call.getBoolean("checkImmediately", false);
 
@@ -45,8 +45,7 @@ public class UpdateCheckPlugin extends Plugin {
         boolean scheduled = enabled && notificationsEnabled;
         try {
             if (scheduled) {
-                UpdateCheckScheduler.schedule(context, interval, wifiOnly);
-                if (checkImmediately) UpdateCheckScheduler.checkNow(context, wifiOnly);
+                UpdateCheckScheduler.schedule(context, interval, wifiOnly, checkImmediately);
             } else {
                 UpdateCheckScheduler.cancel(context);
             }
@@ -54,7 +53,8 @@ public class UpdateCheckPlugin extends Plugin {
             JSObject result = new JSObject();
             result.put("scheduled", scheduled);
             result.put("intervalMinutes", interval);
-            result.put("scheduler", "android-workmanager");
+            result.put("scheduler", "android-workmanager-one-time-chain");
+            result.put("bestEffort", true);
             call.resolve(result);
         } catch (Exception error) {
             call.reject("Could not configure Android background update checks.", error);
