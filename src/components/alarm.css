@@ -84,3 +84,46 @@
 .alarm-ringtone-preview:disabled{opacity:.5;cursor:not-allowed}
 .alarm-ringtone-status{display:block;margin-top:7px;color:#91aaa7;font-size:9px;line-height:1.8}
 @media(max-width:420px){.alarm-ringtone-controls{flex-wrap:wrap}.alarm-ringtone-controls select{flex-basis:100%}.alarm-ringtone-preview{width:100%;min-height:38px}}
+
+
+/* Improve alarm controls and time readability on compact Android screens. */
+.alarm-field{font-size:13px;line-height:1.7}
+.alarm-field input,.alarm-field select{min-height:48px;padding:13px 14px;font-size:15px;line-height:1.5}
+.alarm-days{gap:6px}
+.alarm-days button{min-height:60px;border-radius:11px}
+.alarm-days button b{font-size:16px}
+.alarm-days button small{font-size:10px}
+.alarm-submit,.alarm-cancel-edit{min-height:50px;font-size:14px}
+.alarm-message{font-size:13px;padding:13px 14px}
+.alarm-permission-note p{font-size:12px}
+.alarm-count{font-size:12px}
+.alarm-time{min-width:82px}
+.alarm-time b{font-size:22px;font-variant-numeric:tabular-nums}
+.alarm-time small{font-size:10px}
+.alarm-details b{font-size:14px}
+.alarm-details span{font-size:12px}
+.alarm-details small{font-size:10px}
+.alarm-actions{gap:10px}
+.alarm-switch{width:44px;height:26px}
+.alarm-switch i{width:18px;height:18px}
+.alarm-switch.on i{transform:translateX(-18px)}
+.alarm-delete,.alarm-edit{width:34px;height:34px;font-size:18px}
+.alarm-ringing-card{width:min(100%,440px);padding:38px 26px}
+.alarm-ringing-icon{font-size:58px}
+.alarm-ringing-card h2{font-size:29px}
+.alarm-ringing-card p{font-size:19px}
+.alarm-ringing-card>small{font-size:13px}
+.alarm-ringing-actions button{min-height:52px;font-size:14px}
+.alarm-clock-face span{font-size:10px;letter-spacing:2px}
+.alarm-clock-face small{font-size:9px;letter-spacing:1px}
+@media(max-width:560px){
+ .alarm-form-card,.alarm-list-card{padding:17px}
+ .alarm-days{gap:4px}
+ .alarm-days button{min-height:56px}
+ .alarm-days button b{font-size:15px}
+ .alarm-days button small{font-size:9px}
+ .alarm-time{min-width:76px}
+ .alarm-time b{font-size:20px}
+ .alarm-details b{font-size:13px}
+ .alarm-actions{gap:7px}
+}
