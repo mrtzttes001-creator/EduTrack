@@ -453,7 +453,12 @@ export default function App({ user }: { user: User }) {
     }
   }
 
-  function go(next: Page) { setPage(next); setMobileMenu(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  function go(next: Page) {
+    setPage(current => current === next ? current : next);
+    setMobileMenu(false);
+    // Avoid long main-thread scroll animations when changing sections on mobile.
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
   function cycleTask(index: number) {
     const states = ['لم يبدأ', 'قيد العمل', 'مكتمل'];
     setTaskState(current => ({ ...current, [index]: states[(states.indexOf(current[index] || 'لم يبدأ') + 1) % states.length] }));  }
