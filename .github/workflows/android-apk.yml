@@ -297,6 +297,33 @@ jobs:
               }
               call.resolve();
             }
+
+            @PluginMethod public void openAppNotificationSettings(PluginCall call) {
+              Context context = getContext();
+              try {
+                Intent settings;
+                if (Build.VERSION.SDK_INT >= 26) {
+                  settings = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                  settings.putExtra(Settings.EXTRA_APP_PACKAGE, context.getPackageName());
+                } else {
+                  settings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + context.getPackageName()));
+                }
+                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getActivity().startActivity(settings);
+                call.resolve();
+              } catch (Exception firstError) {
+                try {
+                  Intent fallback = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + context.getPackageName()));
+                  fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  getActivity().startActivity(fallback);
+                  call.resolve();
+                } catch (Exception fallbackError) {
+                  call.reject("Could not open EduTrack notification settings", fallbackError);
+                }
+              }
+            }
           }''',
           "AlarmReceiver.java": r'''package com.mohammedaziz.edutrack;
           import android.app.*;
