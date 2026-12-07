@@ -23,7 +23,10 @@ export default function LiveUpdateNotice() {
     let checking = false;
     let appListener: { remove: () => Promise<void> } | undefined;
     const publish = (available: boolean, version = '') => {
-      if (active) window.dispatchEvent(new CustomEvent('edutrack:update-availability', { detail: { available, version } }));
+      if (active) {
+        try { if (available) localStorage.setItem('edutrack:update-available', version); else localStorage.removeItem('edutrack:update-available'); } catch { /* storage is optional */ }
+        window.dispatchEvent(new CustomEvent('edutrack:update-availability', { detail: { available, version } }));
+      }
     };
     const check = async () => {
       if (!active || checking) return;
