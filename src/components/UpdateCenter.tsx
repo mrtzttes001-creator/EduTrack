@@ -104,18 +104,6 @@ function formatBuildVersion(version: string, latest?: LiveUpdate | null) {
   return version;
 }
 
-function describeUpdateError(error: unknown): string {
-  if (error instanceof Error && error.message) return error.message;
-  if (typeof error === 'string' && error.trim()) return error.trim();
-  if (error && typeof error === 'object') {
-    const details = error as Record<string, unknown>;
-    const parts = [details.message, details.error, details.code]
-      .filter((part): part is string => typeof part === 'string' && part.trim().length > 0);
-    if (parts.length) return parts.join(' · ');
-  }
-  return 'سبب غير معروف';
-}
-
 function changeTypeLabel(type?: LiveUpdate['changeType']) {
   return type === 'feature' ? 'ميزات جديدة'
     : type === 'improvement' ? 'تحسينات'
@@ -222,7 +210,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
       console.error('[EduTrack] Update check failed:', error);
       if (!silent) {
         setState('error');
-        setMessage(`تعذّر جلب بيانات التحديثات: ${describeUpdateError(error).slice(0, 160)}. تحقق من الاتصال ثم أعد المحاولة.`);
+        setMessage('تعذّر التحقق من التحديثات حالياً. يرجى المحاولة مرة أخرى لاحقاً.');
       }
     } finally {
       checkingRef.current = false;
@@ -318,7 +306,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
         setPercent(0);
         localStorage.setItem('edutrack:update-progress:' + update.version, '0');
         setState('downloading');
-        setMessage('تعذّر التنزيل من الرابط المباشر. جارٍ تجربة رابط احتياطي موثوق…');
+        setMessage('جارٍ استكمال التحديث…');
         try {
           bundle = await CapacitorUpdater.download({
             url: fallbackUrl,
@@ -342,7 +330,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
         setMessage('انقطع الاتصال أثناء التنزيل. حُفظ آخر تقدم مؤكد وسيُستأنف عند عودة الاتصال.');
       } else {
         setState('error');
-        setMessage(`تعذّر إكمال التحديث: ${describeUpdateError(error).slice(0, 180)}. بقيت آخر نسبة مؤكدة محفوظة؛ يمكنك إعادة المحاولة.`);
+        setMessage('لم يكتمل التحديث هذه المرة. بياناتك محفوظة، ويمكنك إعادة المحاولة.');
       }
       console.error('[EduTrack] Update installation failed:', error);
     } finally {
