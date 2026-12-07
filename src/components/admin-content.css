@@ -35,3 +35,17 @@
 .ac-saved-copy small{font-size:9px;line-height:1.8;color:#849c9d;white-space:pre-wrap;overflow-wrap:anywhere}
 .ac-row-actions{flex:0 0 auto}
 @media(max-width:760px){.ac-overview,.ac-overview-two{grid-template-columns:1fr}.ac-form-grid{grid-template-columns:1fr}.ac-wide{grid-column:auto}.ac-recipient-list{grid-template-columns:1fr}.ac-saved-item{align-items:flex-start;flex-direction:column}.ac-row-actions{width:100%}.ac-row-actions button{flex:1}}
+
+/* Flexible curriculum editor: sections, learning outcomes and assessment criteria */
+.ac-form-grid label small{display:block;margin-top:5px;color:#829c9b;font-size:9px;line-height:1.7}
+.ac-sections-editor{display:grid;gap:12px;margin-top:18px}
+.ac-sections-heading,.ac-section-edit-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ac-sections-heading>div{display:grid;gap:4px}
+.ac-sections-heading b,.ac-section-edit-head b{color:#e2ece6;font-size:12px}
+.ac-sections-heading small{color:#91a6a8;font-size:9px;line-height:1.7}
+.ac-section-edit{display:grid;gap:10px;padding:13px;border:1px solid #2c464b;border-radius:12px;background:#0d2028}
+.ac-section-edit label{display:block;color:#91a6a8;font-size:10px}
+.ac-section-edit input,.ac-section-edit textarea{display:block;width:100%;margin-top:7px;border:1px solid #2b444d;background:#0b1a23;color:#e6efec;border-radius:9px;padding:11px 12px;font:12px 'IBM Plex Sans Arabic',sans-serif;outline:none;direction:rtl}
+.ac-section-edit textarea{resize:vertical;line-height:1.9}
+.ac-section-edit input:focus,.ac-section-edit textarea:focus{border-color:#6a9e8b;box-shadow:0 0 0 3px #6a9e8b20}
+@media(max-width:760px){.ac-sections-heading{align-items:flex-start;flex-direction:column}.ac-sections-heading button{width:100%}}
