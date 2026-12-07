@@ -167,6 +167,7 @@ function RecipientPicker({
 
 export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
   const [students, setStudents] = useState<Student[]>([]);
+  const [studentsLoading, setStudentsLoading] = useState(true);
   const [masterUnits, setMasterUnits] = useState<BusinessUnit[]>([]);
   const [studentPublishedUnits, setStudentPublishedUnits] = useState<BusinessUnit[]>([]);
   const [studentUnitsLoading, setStudentUnitsLoading] = useState(true);
@@ -209,7 +210,8 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
         .filter(student => !!student.uid && (itemRole(student) === 'student'));
       rows.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
       setStudents(rows);
-    }, reason => setError(messageForError(reason, 'student roster')));
+      setStudentsLoading(false);
+    }, reason => { setError(messageForError(reason, 'student roster')); setStudentsLoading(false); });
     const stopUnits = onSnapshot(collection(db, 'businessUnits'), snapshot => {
       const rows = snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as BusinessUnit);
       setMasterUnits(rows);
@@ -535,7 +537,7 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
       <div className="content-card ac-list-card">
         <div className="card-heading"><div><span className="section-kicker">SAVED CONTENT</span><h3>الوحدات المحفوظة</h3></div><span className="record-count">{units.length}</span></div>
         {studentUnitsWarning && <p className="admin-error" role="status">{studentUnitsWarning}</p>}
-        {loading || studentUnitsLoading ? <div className="admin-empty">جارٍ تحميل الوحدات...</div>
+        {loading || studentsLoading || studentUnitsLoading ? <div className="admin-empty">جارٍ تحميل الوحدات...</div>
           : !units.length ? <div className="admin-empty">لا توجد وحدات حتى الآن. أنشئ أول وحدة من النموذج أعلاه.</div>
           : <div className="ac-saved-list">{units.map(unit => <article className="ac-saved-item" key={unit.id}>
             <div className="ac-saved-copy"><span>{unit.subject} · {unit.unitNumber || 'بدون رقم'}</span><b>{unit.title}</b>
