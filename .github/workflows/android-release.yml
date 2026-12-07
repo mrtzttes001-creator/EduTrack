@@ -111,6 +111,9 @@ jobs:
               f.write(manifest)
           PY
 
+      - name: Install persistent Android update checker
+        run: python3 scripts/install_android_update_checker.py
+
       - name: Configure stable release signing
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
