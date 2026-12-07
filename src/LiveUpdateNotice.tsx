@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { App as NativeApp } from '@capacitor/app';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 const MANIFEST_URL = 'https://mrtzttes001-creator.github.io/EduTrack/updates/latest.json';
 const CURRENT_BUILD_VERSION = import.meta.env.VITE_BUILD_VERSION || 'unknown';
@@ -38,7 +39,29 @@ export default function LiveUpdateNotice() {
         const release = url.hostname === 'github.com' && url.pathname.startsWith('/mrtzttes001-creator/EduTrack/releases/download/ota-') && url.pathname.endsWith('/bundle-' + manifest.version + '.zip');
         const legacy = url.hostname === 'mrtzttes001-creator.github.io' && url.pathname === '/EduTrack/updates/bundle-' + manifest.version + '.zip';
         if (!release && !legacy) throw new Error('Untrusted update source');
-        publish(manifest.version !== CURRENT_BUILD_VERSION, manifest.version);
+        const available = manifest.version !== CURRENT_BUILD_VERSION;
+        publish(available, manifest.version);
+        if (available && Capacitor.isNativePlatform()) {
+          try {
+            const permission = await LocalNotifications.checkPermissions();
+            const notifiedVersionKey = 'edutrack:update-notified:' + manifest.version;
+            if (permission.display === 'granted' && !localStorage.getItem(notifiedVersionKey)) {
+              await LocalNotifications.schedule({
+                notifications: [{
+                  id: 814204,
+                  title: 'يتوفر تحديث جديد · EduTrack',
+                  body: 'يتوفر إصدار جديد من المنصة. افتح مركز التحديثات لمعرفة التفاصيل.',
+                  schedule: { at: new Date(Date.now() + 500) },
+                  channelId: 'edutrack-updates',
+                  extra: { route: 'updates', version: manifest.version },
+                }],
+              });
+              localStorage.setItem(notifiedVersionKey, 'true');
+            }
+          } catch (notificationError) {
+            console.warn('[EduTrack] Could not post foreground update notification:', notificationError);
+          }
+        }
       } catch (error) { console.warn('[EduTrack] Silent update check failed:', error); }
       finally { checking = false; }
     };
