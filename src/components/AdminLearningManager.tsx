@@ -7,11 +7,16 @@ import { db } from '../firebase';
 import './admin-content.css';
 
 type Student = { uid: string; name: string; email: string; username?: string; publicId?: string };
+type UnitSection = { title: string; content: string };
 type BusinessUnit = {
   id: string; subject: string; unitNumber: string; title: string; summary: string; content: string;
+  learningOutcomes?: string[]; assessmentCriteria?: string[]; sections?: UnitSection[];
   published: boolean; recipientUids: string[]; updatedAt?: unknown;
 };
-type UnitDraft = { subject: string; unitNumber: string; title: string; summary: string; content: string };
+type UnitDraft = {
+  subject: string; unitNumber: string; title: string; summary: string; content: string;
+  learningOutcomesText: string; assessmentCriteriaText: string; sections: UnitSection[];
+};
 type FinalExam = {
   id: string; subject: string; title: string; date: string; day: string; time: string;
   duration: string; details: string; published: boolean;
@@ -37,7 +42,11 @@ const initialExamSchedule = [
   { id: 'schedule-2026-12-21', date: '2026-12-21', day: 'الإثنين', subject: 'مهارات الرقمية' },
 ];
 
-const emptyUnit: UnitDraft = { subject: 'استكشاف الأعمال', unitNumber: '', title: '', summary: '', content: '' };
+const emptyUnit: UnitDraft = {
+  subject: 'استكشاف الأعمال', unitNumber: '', title: '', summary: '', content: '',
+  learningOutcomesText: '', assessmentCriteriaText: '',
+  sections: [{ title: 'التمارين التقييمية', content: '' }],
+};
 const emptyExam: ExamDraft = { subject: '', title: '', date: '', day: '', time: '', duration: '', details: '' };
 
 function messageForError(error: unknown, action: string) {
@@ -128,8 +137,15 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
 
   function startEdit(unit: BusinessUnit) {
     setEditingId(unit.id);
-    setDraft({ subject: unit.subject || 'استكشاف الأعمال', unitNumber: unit.unitNumber || '',
-      title: unit.title || '', summary: unit.summary || '', content: unit.content || '' });
+    setDraft({
+      subject: unit.subject || 'استكشاف الأعمال', unitNumber: unit.unitNumber || '',
+      title: unit.title || '', summary: unit.summary || '', content: unit.content || '',
+      learningOutcomesText: (unit.learningOutcomes || []).join('\\n'),
+      assessmentCriteriaText: (unit.assessmentCriteria || []).join('\\n'),
+      sections: Array.isArray(unit.sections) && unit.sections.length
+        ? unit.sections.map(section => ({ title: section.title || '', content: section.content || '' }))
+        : [{ title: 'التمارين التقييمية', content: '' }],
+    });
     setSelectedUids(Array.isArray(unit.recipientUids) ? unit.recipientUids : []);
     setNotice('تم تحميل الوحدة للتعديل. احفظها كمسودة أو أعد نشرها لتحديث الطلاب المحددين.');
     setError('');
@@ -140,8 +156,8 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
 
   async function saveDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft.title.trim() || !draft.content.trim()) {
-      setError('أدخل اسم الوحدة ومحتواها قبل الحفظ.'); return;
+    if (!draft.title.trim() || (!draft.content.trim() && !draft.sections.some(section => section.title.trim() || section.content.trim()))) {
+      setError('أدخل عنوان الوحدة ومحتواها أو أضف قسماً دراسياً واحداً على الأقل.'); return;
     }
     setSaving(true); setError(''); setNotice('');
     try {
@@ -151,7 +167,12 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
       const existingUnit = units.find(unit => unit.id === unitId);
       await setDoc(doc(db, 'businessUnits', unitId), {
         subject: draft.subject, unitNumber: draft.unitNumber.trim(), title: draft.title.trim(),
-        summary: draft.summary.trim(), content: draft.content.trim(), published: false,
+        summary: draft.summary.trim(), content: draft.content.trim(),
+        learningOutcomes: draft.learningOutcomesText.split('\\n').map(item => item.trim()).filter(Boolean),
+        assessmentCriteria: draft.assessmentCriteriaText.split('\\n').map(item => item.trim()).filter(Boolean),
+        sections: draft.sections.filter(section => section.title.trim() || section.content.trim())
+          .map(section => ({ title: section.title.trim(), content: section.content.trim() })),
+        published: false,
         recipientUids: [], updatedAt: serverTimestamp(), updatedBy: adminUid,
         ...(!existingUnit ? { createdAt: serverTimestamp(), createdBy: adminUid } : {}),
       }, { merge: true });
@@ -163,7 +184,9 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
 
   async function publishUnit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft.title.trim() || !draft.content.trim()) { setError('أدخل اسم الوحدة ومحتواها قبل النشر.'); return; }
+    if (!draft.title.trim() || (!draft.content.trim() && !draft.sections.some(section => section.title.trim() || section.content.trim()))) {
+      setError('أدخل عنوان الوحدة ومحتواها أو أضف قسماً دراسياً واحداً على الأقل.'); return;
+    }
     if (!selectedUids.length) { setError('حدد طالباً واحداً على الأقل، أو استخدم زر تحديد الكل.'); return; }
     setSaving(true); setError(''); setNotice('');
     try {
@@ -171,7 +194,12 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
       const previous = units.find(unit => unit.id === unitId)?.recipientUids || [];
       const shared = {
         unitId, subject: draft.subject, unitNumber: draft.unitNumber.trim(), title: draft.title.trim(),
-        summary: draft.summary.trim(), content: draft.content.trim(), published: true,
+        summary: draft.summary.trim(), content: draft.content.trim(),
+        learningOutcomes: draft.learningOutcomesText.split('\\n').map(item => item.trim()).filter(Boolean),
+        assessmentCriteria: draft.assessmentCriteriaText.split('\\n').map(item => item.trim()).filter(Boolean),
+        sections: draft.sections.filter(section => section.title.trim() || section.content.trim())
+          .map(section => ({ title: section.title.trim(), content: section.content.trim() })),
+        published: true,
         publishedAt: serverTimestamp(), updatedAt: serverTimestamp(), updatedBy: adminUid,
       };
       await Promise.all(selectedUids.map(uid => setDoc(doc(db, 'studentUnits', uid, 'items', unitId), {
@@ -220,7 +248,19 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
             <label>رقم الوحدة أو رمزها<input value={draft.unitNumber} onChange={e => setDraft({ ...draft, unitNumber: e.target.value })} maxLength={40} placeholder="مثال: الوحدة الأولى" /></label>
             <label className="ac-wide">عنوان الوحدة<input required maxLength={140} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="عنوان الدرس أو الوحدة" /></label>
             <label className="ac-wide">ملخص مختصر<input maxLength={300} value={draft.summary} onChange={e => setDraft({ ...draft, summary: e.target.value })} placeholder="ملخص يظهر قبل فتح المحتوى (اختياري)" /></label>
-            <label className="ac-wide">المحتوى الدراسي<textarea required rows={10} value={draft.content} onChange={e => setDraft({ ...draft, content: e.target.value })} placeholder="اكتب شرح الوحدة، العناوين، النقاط، الأمثلة والأنشطة..." /></label>
+            <label className="ac-wide">المقدمة والمحتوى الأساسي<textarea rows={7} value={draft.content} onChange={e => setDraft({ ...draft, content: e.target.value })} placeholder="اكتب مقدمة الوحدة والشرح العام..." /></label>
+            <label className="ac-wide">نتائج التعلّم <small>اكتب كل نتيجة في سطر مستقل، ويمكنك إضافة أو حذف النتائج بحرية.</small><textarea rows={5} value={draft.learningOutcomesText} onChange={e => setDraft({ ...draft, learningOutcomesText: e.target.value })} placeholder="أن يفهم الطالب...&#10;أن يميّز الطالب..." /></label>
+            <label className="ac-wide">معايير التقييم <small>اكتب كل معيار في سطر مستقل، مثل P1 أو M1 أو D1 مع وصفه.</small><textarea rows={5} value={draft.assessmentCriteriaText} onChange={e => setDraft({ ...draft, assessmentCriteriaText: e.target.value })} placeholder="P1 - ...&#10;M1 - ...&#10;D1 - ..." /></label>
+          </div>
+          <div className="ac-sections-editor">
+            <div className="ac-sections-heading"><div><b>الأقسام الرئيسية للوحدة</b><small>أضف أقساماً مثل الشرح، الأنشطة، التمارين التقييمية أو أي عنوان آخر.</small></div>
+              <button type="button" className="outline-btn" onClick={() => setDraft(current => ({ ...current, sections: [...current.sections, { title: '', content: '' }] }))}>＋ إضافة قسم</button></div>
+            {draft.sections.map((section, index) => <div className="ac-section-edit" key={index}>
+              <div className="ac-section-edit-head"><b>القسم {index + 1}</b>
+                <button type="button" className="delete-btn" disabled={draft.sections.length <= 1} onClick={() => setDraft(current => ({ ...current, sections: current.sections.filter((_, i) => i !== index) }))}>حذف القسم</button></div>
+              <label>عنوان القسم<input value={section.title} maxLength={140} onChange={e => setDraft(current => ({ ...current, sections: current.sections.map((item, i) => i === index ? { ...item, title: e.target.value } : item) }))} placeholder="مثال: التمارين التقييمية" /></label>
+              <label>محتوى القسم<textarea rows={5} value={section.content} onChange={e => setDraft(current => ({ ...current, sections: current.sections.map((item, i) => i === index ? { ...item, content: e.target.value } : item) }))} placeholder="اكتب محتوى هذا القسم..." /></label>
+            </div>)}
           </div>
           <RecipientPicker students={students} selected={selectedUids} onChange={setSelectedUids}
             search={studentSearch} setSearch={setStudentSearch} />
