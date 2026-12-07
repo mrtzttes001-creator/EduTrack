@@ -142,7 +142,15 @@ export async function getUpdateNotificationPermission(): Promise<string> {
     const permission = await LocalNotifications.checkPermissions();
     if (permission.display !== 'granted') return permission.display;
     const enabled = await LocalNotifications.areEnabled();
-    return enabled.value ? 'granted' : 'denied';
+    if (!enabled.value) return 'denied';
+    if (Capacitor.getPlatform() === 'android') {
+      const channels = await LocalNotifications.listChannels();
+      const updateChannel = channels.channels.find(channel => channel.id === UPDATE_NOTIFICATION_CHANNEL);
+      if (!updateChannel || updateChannel.importance === 0) return 'denied';
+    }
+    const runner = await BackgroundRunner.checkPermissions();
+    if (runner.notifications !== 'granted') return 'denied';
+    return 'granted';
   } catch (error) {
     console.warn('[EduTrack] Could not read notification permission:', error);
     return 'unknown';
