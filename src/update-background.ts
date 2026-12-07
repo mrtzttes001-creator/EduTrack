@@ -16,7 +16,7 @@ const PREFERENCES_KEY = 'edutrack:update-background-preferences:v1';
 export type UpdateBackgroundPreferences = {
   backgroundEnabled: boolean;
   notificationsEnabled: boolean;
-  intervalMinutes: 15 | 30 | 60 | 180 | 360;
+  intervalMinutes: 5 | 15 | 30 | 60 | 180 | 360;
   securityOnly: boolean;
   wifiOnly: boolean;
 };
@@ -29,7 +29,7 @@ export const DEFAULT_UPDATE_BACKGROUND_PREFERENCES: UpdateBackgroundPreferences 
   wifiOnly: false,
 };
 
-const ALLOWED_INTERVALS = [15, 30, 60, 180, 360] as const;
+const ALLOWED_INTERVALS = [5, 15, 30, 60, 180, 360] as const;
 
 async function ensureUpdateNotificationChannel(): Promise<void> {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
