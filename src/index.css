@@ -190,3 +190,25 @@ button{cursor:pointer}
 .pdf-viewer-panel .pdfjs-page canvas{direction:ltr;unicode-bidi:normal;transform:none}
 .pdf-viewer-panel .pdfjs-page-jump{direction:rtl;unicode-bidi:isolate}
 .pdf-viewer-panel .pdfjs-page-jump input{direction:ltr;unicode-bidi:isolate}
+
+
+/* A compact red availability marker beside the Updates navigation item. */
+.nav-item{position:relative}
+.update-availability-dot{
+  display:inline-block;
+  width:9px;
+  height:9px;
+  flex:0 0 9px;
+  margin-inline-start:auto;
+  margin-inline-end:3px;
+  border-radius:50%;
+  background:#ff4d5e;
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:0 0 0 3px rgba(255,77,94,.15),0 0 12px rgba(255,77,94,.48);
+  animation:edutrack-update-pulse 1.8s ease-in-out infinite;
+}
+@keyframes edutrack-update-pulse{
+  0%,100%{box-shadow:0 0 0 3px rgba(255,77,94,.13),0 0 9px rgba(255,77,94,.35)}
+  50%{box-shadow:0 0 0 5px rgba(255,77,94,.06),0 0 14px rgba(255,77,94,.6)}
+}
+@media(prefers-reduced-motion:reduce){.update-availability-dot{animation:none}}
