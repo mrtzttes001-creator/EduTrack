@@ -57,6 +57,7 @@ const nav: { id: Page; label: string; short: string }[] = [
   { id: 'teachers', label: 'المعلمون', short: '06' },
   { id: 'library', label: 'المكتبة', short: '07' },
   { id: 'alarm', label: 'المنبّه الدراسي', short: '08' },
+  { id: 'updates', label: 'التحديثات', short: '09' },
   { id: 'final-exams', label: 'الامتحانات النهائية', short: '10' },
 ];
 
@@ -128,6 +129,7 @@ export default function App({ user }: { user: User }) {
   const initializedRef = useRef(false);
   const taskStateRef = useRef<Record<number, string>>({});
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
   const gradeTotals = useMemo(() => sumGradeScores(grades), [grades]);
@@ -177,6 +179,15 @@ export default function App({ user }: { user: User }) {
       active = false;
       if (appStateListener) void appStateListener.remove();
     };
+  }, []);
+
+  useEffect(() => {
+    const handleUpdateAvailability = (event: Event) => {
+      const detail = (event as CustomEvent<{ available?: boolean }>).detail;
+      setUpdateAvailable(detail?.available === true);
+    };
+    window.addEventListener('edutrack:update-availability', handleUpdateAvailability);
+    return () => window.removeEventListener('edutrack:update-availability', handleUpdateAvailability);
   }, []);
 
   useEffect(() => {
@@ -498,6 +509,7 @@ export default function App({ user }: { user: User }) {
                 : item.id === 'library' ? 'bookOpen' : 'book'
             } /></span>
             <span className="nav-item-label">{item.label}</span>
+            {item.id === "updates" && updateAvailable && <span className="update-availability-dot" role="status" aria-label="يتوفر تحديث جديد" title="يتوفر تحديث جديد" />}
             <span className="nav-item-index">{item.short}</span>
           </button>)}
         </nav>
