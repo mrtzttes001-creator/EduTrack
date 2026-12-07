@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
 
+const weekdayFormatter = new Intl.DateTimeFormat('ar-JO', { weekday: 'long' });
+const dateFormatter = new Intl.DateTimeFormat('ar-JO', { day: 'numeric', month: 'long', year: 'numeric' });
+const timeFormatter = new Intl.DateTimeFormat('ar-JO', { hour: '2-digit', minute: '2-digit', hour12: true });
+
 type WeatherData = {
   temperature: number;
   feelsLike: number;
@@ -36,8 +40,17 @@ export default function DayInfoPanel() {
   const [weatherError, setWeatherError] = useState(false);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(timer);
+    // The dashboard clock is displayed to the minute; refresh only at minute boundaries.
+    let interval = 0;
+    const delay = 60_000 - (Date.now() % 60_000);
+    const firstTick = window.setTimeout(() => {
+      setNow(new Date());
+      interval = window.setInterval(() => setNow(new Date()), 60_000);
+    }, delay);
+    return () => {
+      window.clearTimeout(firstTick);
+      if (interval) window.clearInterval(interval);
+    };
   }, []);
 
   useEffect(() => {
@@ -63,9 +76,9 @@ export default function DayInfoPanel() {
     return () => controller.abort();
   }, []);
 
-  const day = new Intl.DateTimeFormat('ar-JO', { weekday: 'long' }).format(now);
-  const date = new Intl.DateTimeFormat('ar-JO', { day: 'numeric', month: 'long', year: 'numeric' }).format(now);
-  const time = new Intl.DateTimeFormat('ar-JO', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(now);
+  const day = weekdayFormatter.format(now);
+  const date = dateFormatter.format(now);
+  const time = timeFormatter.format(now);
   const condition = weather ? weatherLabels[weather.code] || { label: 'حالة جوية متغيرة', icon: '🌡️' } : null;
 
   return (
