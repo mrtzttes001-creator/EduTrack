@@ -5,6 +5,13 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 export const UPDATE_NOTIFICATION_CHANNEL = 'edutrack-updates-v2';
 
 const StudyAlarmNative = registerPlugin<{ openAppNotificationSettings(): Promise<void> }>('StudyAlarmNative');
+const UpdateCheckNative = registerPlugin<{
+  configureUpdateChecks(options: {
+    preferences: UpdateBackgroundPreferences;
+    currentBuildVersion: string;
+    checkImmediately: boolean;
+  }): Promise<{ scheduled: boolean; intervalMinutes: number; scheduler: string }>;
+}>('UpdateCheckNative');
 const PREFERENCES_KEY = 'edutrack:update-background-preferences:v1';
 const RUNNER_LABEL = 'com.mohammedaziz.edutrack.update-checker';
 const RUNNER_EVENT = 'syncUpdatePreferences';
@@ -61,30 +68,26 @@ export function getUpdateBackgroundPreferences(): UpdateBackgroundPreferences {
   }
 }
 
-function dispatchPreferences(preferences: UpdateBackgroundPreferences): void {
-  if (!Capacitor.isNativePlatform()) return;
+function dispatchPreferences(
+  preferences: UpdateBackgroundPreferences,
+  checkImmediately = false,
+): void {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
   const currentBuildVersion = import.meta.env.VITE_BUILD_VERSION || 'unknown';
-  // The channel must exist before the headless runner tries to post to it.
-  // Do not await dispatchEvent in the React lifecycle: the plugin may keep the
-  // foreground dispatch alive without resolving its promise.
   void (async () => {
     try {
       await ensureUpdateNotificationChannel();
-    } catch (error) {
-      console.warn('[EduTrack] Could not prepare update notification channel:', error);
-    }
-    void BackgroundRunner.dispatchEvent({
-      label: RUNNER_LABEL,
-      event: RUNNER_EVENT,
-      details: {
+      const result = await UpdateCheckNative.configureUpdateChecks({
         preferences,
         currentBuildVersion,
-        updatedAt: Date.now(),
-        checkImmediately: preferences.backgroundEnabled && preferences.notificationsEnabled,
-      },
-    }).catch(error => {
-      console.warn('[EduTrack] Could not sync background update preferences:', error);
-    });
+        checkImmediately,
+      });
+      if (preferences.backgroundEnabled && preferences.notificationsEnabled && !result.scheduled) {
+        console.error('[EduTrack] Android did not confirm that update checks were scheduled.');
+      }
+    } catch (error) {
+      console.error('[EduTrack] Could not configure persistent Android update checks:', error);
+    }
   })();
 }
 
@@ -130,15 +133,6 @@ export async function requestUpdateNotificationPermission(): Promise<boolean> {
   }
   if (permission.display !== 'granted') return false;
 
-  // Background Runner declares its own POST_NOTIFICATIONS permission alias.
-  // Verify it after the Local Notifications prompt (both resolve to Android's
-  // same runtime permission) so the headless runner can post alerts too.
-  const runnerStatus = await BackgroundRunner.checkPermissions();
-  if (runnerStatus.notifications !== 'granted') {
-    const requested = await BackgroundRunner.requestPermissions({ apis: ['notifications'] });
-    if (requested.notifications !== 'granted') return false;
-  }
-
   // Runtime permission may be granted while the user has disabled all app
   // notifications or this specific update channel from Android settings.
   const enabled = await LocalNotifications.areEnabled();
@@ -183,8 +177,6 @@ export async function getUpdateNotificationPermission(): Promise<string> {
       const updateChannel = channels.channels.find(channel => channel.id === UPDATE_NOTIFICATION_CHANNEL);
       if (updateChannel && updateChannel.importance === 0) return 'denied';
     }
-    const runner = await BackgroundRunner.checkPermissions();
-    if (runner.notifications !== 'granted') return 'denied';
     return 'granted';
   } catch (error) {
     console.warn('[EduTrack] Could not read notification permission:', error);
