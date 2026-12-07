@@ -100,3 +100,107 @@
  .sidebar-action-button{min-height:54px;font-size:14px}
  .sidebar-account-menu{max-height:55vh}
 }
+
+
+/* Render the account picker above the entire app viewport, outside sidebar clipping. */
+.account-switcher-overlay{
+  position:fixed!important;
+  inset:0!important;
+  z-index:10060!important;
+  display:grid!important;
+  place-items:center!important;
+  padding:20px!important;
+  background:rgba(5,17,29,.68)!important;
+  -webkit-backdrop-filter:blur(7px);
+  backdrop-filter:blur(7px);
+}
+.account-switcher-dialog{
+  position:relative!important;
+  inset:auto!important;
+  transform:none!important;
+  width:min(430px,100%)!important;
+  max-height:min(78vh,620px)!important;
+  overflow-y:auto!important;
+  padding:18px!important;
+  border:1px solid rgba(132,194,190,.3)!important;
+  border-radius:20px!important;
+  background:linear-gradient(155deg,#fff,#f4f9fb)!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.38)!important;
+  animation:account-dialog-enter .18s ease-out;
+}
+.account-switcher-dialog .account-switcher-menu-head{
+  padding:3px 4px 14px!important;
+  border:0!important;
+}
+.account-switcher-dialog .account-switcher-menu-head b{
+  color:#17374c!important;
+  font-size:17px!important;
+}
+.account-switcher-dialog .account-switcher-menu-head small{
+  color:#71889a!important;
+  font-size:12px!important;
+  line-height:1.7!important;
+}
+.account-switcher-dialog-heading{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  border-bottom:1px solid #e5edf1;
+  margin-bottom:10px;
+}
+.account-switcher-close{
+  flex:0 0 38px;
+  width:38px;
+  height:38px;
+  border:1px solid #dce7ed;
+  border-radius:11px;
+  background:#f4f8fa;
+  color:#466276;
+  font-size:25px;
+  line-height:1;
+}
+.account-switcher-dialog .account-switcher-option{
+  min-height:68px!important;
+  margin-top:8px!important;
+  padding:12px!important;
+  border:1px solid #e2ebef!important;
+  border-radius:13px!important;
+  background:#fff!important;
+  color:#244258!important;
+}
+.account-switcher-dialog .account-switcher-option b{
+  color:#203d52!important;
+  font-size:14px!important;
+}
+.account-switcher-dialog .account-switcher-option small{
+  color:#72899a!important;
+  font-size:11px!important;
+}
+.account-switcher-dialog .account-switcher-option i{
+  color:#147f70!important;
+  font-size:10px!important;
+}
+.account-switcher-dialog .account-switcher-add{
+  min-height:50px!important;
+  margin-top:14px!important;
+  border-color:#b9ddd2!important;
+  background:#eaf6f1!important;
+  color:#176e62!important;
+  font-size:14px!important;
+}
+.account-switcher-dialog .account-switcher-empty{
+  color:#6e8494!important;
+  font-size:13px!important;
+  text-align:center;
+  padding:20px 10px!important;
+}
+@keyframes account-dialog-enter{
+  from{opacity:0;transform:translateY(8px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@media(max-width:760px){
+ .account-switcher-overlay{padding:16px!important}
+ .account-switcher-dialog{width:100%!important;max-height:76vh!important;padding:16px!important}
+}
+@media(prefers-reduced-motion:reduce){.account-switcher-dialog{animation:none}}
