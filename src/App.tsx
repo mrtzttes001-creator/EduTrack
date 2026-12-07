@@ -129,7 +129,9 @@ export default function App({ user }: { user: User }) {
   const initializedRef = useRef(false);
   const taskStateRef = useRef<Record<number, string>>({});
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [updateAvailable, setUpdateAvailable] = useState(() => {
+    try { return Boolean(localStorage.getItem('edutrack:update-available')); } catch { return false; }
+  });
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
   const gradeTotals = useMemo(() => sumGradeScores(grades), [grades]);
