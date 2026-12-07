@@ -50,7 +50,7 @@ const initialExamSchedule = [
 const emptyUnit: UnitDraft = {
   subject: 'استكشاف الأعمال', unitNumber: '', title: '', summary: '', content: '',
   learningOutcomes: [], assessmentCriteria: [],
-  sections: [{ title: 'التمارين التقييمية', content: '' }],
+  sections: [],
 };
 
 function createEntryId(prefix: string) {
@@ -169,6 +169,8 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
   const [students, setStudents] = useState<Student[]>([]);
   const [masterUnits, setMasterUnits] = useState<BusinessUnit[]>([]);
   const [studentPublishedUnits, setStudentPublishedUnits] = useState<BusinessUnit[]>([]);
+  const [studentUnitsLoading, setStudentUnitsLoading] = useState(true);
+  const [studentUnitsWarning, setStudentUnitsWarning] = useState('');
   const units = useMemo(() => {
     const merged = new Map<string, BusinessUnit>();
     masterUnits.forEach(unit => merged.set(unit.id, unit));
@@ -212,7 +214,6 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
       const rows = snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as BusinessUnit);
       setMasterUnits(rows);
       setLoading(false);
-      setError('');
     }, reason => { setError(messageForError(reason, 'business units')); setLoading(false); });
     return () => { stopStudents(); stopUnits(); };
   }, []);
@@ -221,18 +222,45 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
     let active = true;
     if (!students.length) {
       setStudentPublishedUnits([]);
+      setStudentUnitsWarning('');
+      setStudentUnitsLoading(false);
       return () => { active = false; };
     }
-    void Promise.all(students.map(async student => {
-      const snapshot = await getDocs(collection(db, 'studentUnits', student.uid, 'items'));
-      return snapshot.docs.map(item => ({
-        ...item.data(), id: item.id, recipientUid: student.uid,
-        recipientUids: [student.uid], published: true,
-      }) as unknown as BusinessUnit);
-    })).then(groups => {
+
+    setStudentUnitsLoading(true);
+    setStudentUnitsWarning('');
+    void (async () => {
+      const allUnits: BusinessUnit[] = [];
+      let failedStudents = 0;
+
+      // Read a small batch at a time so large student lists do not create a burst of Firestore requests.
+      for (let index = 0; index < students.length; index += 8) {
+        const batch = students.slice(index, index + 8);
+        const results = await Promise.all(batch.map(async student => {
+          try {
+            const snapshot = await getDocs(collection(db, 'studentUnits', student.uid, 'items'));
+            return {
+              failed: false,
+              units: snapshot.docs.map(item => ({
+                ...item.data(), id: item.id, recipientUid: student.uid,
+                recipientUids: [student.uid], published: true,
+              }) as unknown as BusinessUnit),
+            };
+          } catch (reason) {
+            console.warn('EduTrack could not load published units for one student:', student.uid, reason);
+            return { failed: true, units: [] as BusinessUnit[] };
+          }
+        }));
+        if (!active) return;
+        results.forEach(result => {
+          if (result.failed) failedStudents += 1;
+          allUnits.push(...result.units);
+        });
+      }
+
       if (!active) return;
       const unique = new Map<string, BusinessUnit>();
-      groups.flat().forEach(unit => {
+      allUnits.forEach(unit => {
         const existing = unique.get(unit.id);
         unique.set(unit.id, existing ? {
           ...unit, ...existing,
@@ -241,9 +269,18 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
         } : unit);
       });
       setStudentPublishedUnits([...unique.values()]);
-    }).catch(reason => {
-      if (active) setError(messageForError(reason, 'student published units'));
+      setStudentUnitsWarning(failedStudents
+        ? `تعذّر تحميل الوحدات القديمة من ${failedStudents} حساب طالب. ستظهر الوحدات التي تم تحميلها بنجاح؛ تحقق من الاتصال ثم أعد فتح القسم للمحاولة مجدداً.`
+        : '');
+    })().catch(reason => {
+      if (active) {
+        console.error('EduTrack student published units lookup failed:', reason);
+        setStudentUnitsWarning('تعذّر تحميل بعض الوحدات القديمة. تحقق من الاتصال ثم أعد فتح القسم للمحاولة مجدداً.');
+      }
+    }).finally(() => {
+      if (active) setStudentUnitsLoading(false);
     });
+
     return () => { active = false; };
   }, [students]);
 
@@ -255,9 +292,9 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
       subject: unit.subject || 'استكشاف الأعمال', unitNumber: unit.unitNumber || '',
       title: unit.title || '', summary: unit.summary || '', content: unit.content || '',
       learningOutcomes, assessmentCriteria,
-      sections: Array.isArray(unit.sections) && unit.sections.length
+      sections: Array.isArray(unit.sections)
         ? unit.sections.map(section => ({ title: section.title || '', content: section.content || '' }))
-        : [{ title: 'التمارين التقييمية', content: '' }],
+        : [],
     });
     setSelectedUids(Array.isArray(unit.recipientUids) ? unit.recipientUids : []);
     setNotice('تم تحميل الوحدة للتعديل. احفظها كمسودة أو أعد نشرها لتحديث الطلاب المحددين.');
@@ -272,15 +309,23 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
     if (!draft.title.trim()) {
       setError('أدخل عنوان الوحدة فقط؛ بقية الحقول اختيارية ويمكن حفظها بأي ترتيب.'); return;
     }
-    if (draft.learningOutcomes.some(item => !item.title.trim())) {
-      setError('أكمل وصف كل نتيجة تعلّم أضفتها أو احذف النتيجة الفارغة.'); return;
-    }
-    if (draft.assessmentCriteria.some(item => !hasValidCriterionCode(item) || !item.description.trim())) {
-      setError('أكمل رمز ووصف كل معيار أضفته، أو احذف المعيار غير المكتمل.'); return;
-    }
-    const learningOutcomes = draft.learningOutcomes.map(item => ({ id: item.id, title: item.title.trim() }));
+    // Empty optional rows are ignored; only criteria with content are included in the saved unit.
+    const learningOutcomes = draft.learningOutcomes
+      .filter(item => item.title.trim())
+      .map(item => ({ id: item.id, title: item.title.trim() }));
+    const validOutcomeIds = new Set(learningOutcomes.map(item => item.id));
     const assessmentCriteria = draft.assessmentCriteria
-      .map(item => ({ ...item, code: criterionCode(item), description: item.description.trim() }));
+      .filter(item => item.description.trim() || (item.level === 'OTHER' && item.customCode.trim()))
+      .map(item => ({
+        ...item,
+        code: criterionCode(item),
+        description: item.description.trim(),
+        learningOutcomeId: validOutcomeIds.has(item.learningOutcomeId)
+          ? item.learningOutcomeId : (learningOutcomes[0]?.id || ''),
+      }));
+    if (assessmentCriteria.some(item => !hasValidCriterionCode(item) || !item.description.trim())) {
+      setError('أكمل رمز ووصف كل معيار يحتوي على بيانات، أو اتركه فارغاً ليتم تجاهله.'); return;
+    }
     const criterionCodes = assessmentCriteria.map(item => item.code.toLocaleUpperCase());
     if (new Set(criterionCodes).size !== criterionCodes.length) {
       setError('يوجد رمز معيار مكرر. اجعل لكل معيار رمزاً مستقلاً مثل P1 وP2 وM1.'); return;
@@ -316,15 +361,23 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
       setError('أدخل عنوان الوحدة فقط؛ بقية الحقول اختيارية ويمكن حفظها بأي ترتيب.'); return;
     }
     if (!selectedUids.length) { setError('حدد طالباً واحداً على الأقل، أو استخدم زر تحديد الكل.'); return; }
-    if (draft.learningOutcomes.some(item => !item.title.trim())) {
-      setError('أكمل وصف كل نتيجة تعلّم أضفتها أو احذف النتيجة الفارغة.'); return;
-    }
-    if (draft.assessmentCriteria.some(item => !hasValidCriterionCode(item) || !item.description.trim())) {
-      setError('أكمل رمز ووصف كل معيار أضفته، أو احذف المعيار غير المكتمل.'); return;
-    }
-    const learningOutcomes = draft.learningOutcomes.map(item => ({ id: item.id, title: item.title.trim() }));
+    // Empty optional rows are ignored; only criteria with content are included in the saved unit.
+    const learningOutcomes = draft.learningOutcomes
+      .filter(item => item.title.trim())
+      .map(item => ({ id: item.id, title: item.title.trim() }));
+    const validOutcomeIds = new Set(learningOutcomes.map(item => item.id));
     const assessmentCriteria = draft.assessmentCriteria
-      .map(item => ({ ...item, code: criterionCode(item), description: item.description.trim() }));
+      .filter(item => item.description.trim() || (item.level === 'OTHER' && item.customCode.trim()))
+      .map(item => ({
+        ...item,
+        code: criterionCode(item),
+        description: item.description.trim(),
+        learningOutcomeId: validOutcomeIds.has(item.learningOutcomeId)
+          ? item.learningOutcomeId : (learningOutcomes[0]?.id || ''),
+      }));
+    if (assessmentCriteria.some(item => !hasValidCriterionCode(item) || !item.description.trim())) {
+      setError('أكمل رمز ووصف كل معيار يحتوي على بيانات، أو اتركه فارغاً ليتم تجاهله.'); return;
+    }
     const criterionCodes = assessmentCriteria.map(item => item.code.toLocaleUpperCase());
     if (new Set(criterionCodes).size !== criterionCodes.length) {
       setError('يوجد رمز معيار مكرر. اجعل لكل معيار رمزاً مستقلاً مثل P1 وP2 وM1.'); return;
@@ -456,6 +509,7 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
           <div className="ac-sections-editor">
             <div className="ac-sections-heading"><div><b>الأقسام الرئيسية للوحدة</b><small>أضف أقساماً مثل الشرح، الأنشطة، التمارين التقييمية أو أي عنوان آخر.</small></div>
               <button type="button" className="outline-btn" onClick={() => setDraft(current => ({ ...current, sections: [...current.sections, { title: '', content: '' }] }))}>＋ إضافة قسم</button></div>
+            {!draft.sections.length && <p className="ac-editor-empty">لم تضف أقساماً بعد، ويمكنك حفظ الوحدة دون أقسام.</p>}
             {draft.sections.map((section, index) => <div className="ac-section-edit" key={index}>
               <div className="ac-section-edit-head"><b>القسم {index + 1}</b>
                 <button type="button" className="delete-btn" disabled={draft.sections.length <= 1} onClick={() => setDraft(current => ({ ...current, sections: current.sections.filter((_, i) => i !== index) }))}>حذف القسم</button></div>
@@ -480,7 +534,8 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
 
       <div className="content-card ac-list-card">
         <div className="card-heading"><div><span className="section-kicker">SAVED CONTENT</span><h3>الوحدات المحفوظة</h3></div><span className="record-count">{units.length}</span></div>
-        {loading ? <div className="admin-empty">جارٍ تحميل الوحدات...</div>
+        {studentUnitsWarning && <p className="admin-error" role="status">{studentUnitsWarning}</p>}
+        {loading || studentUnitsLoading ? <div className="admin-empty">جارٍ تحميل الوحدات...</div>
           : !units.length ? <div className="admin-empty">لا توجد وحدات حتى الآن. أنشئ أول وحدة من النموذج أعلاه.</div>
           : <div className="ac-saved-list">{units.map(unit => <article className="ac-saved-item" key={unit.id}>
             <div className="ac-saved-copy"><span>{unit.subject} · {unit.unitNumber || 'بدون رقم'}</span><b>{unit.title}</b>
