@@ -5,8 +5,45 @@ import './student-content.css';
 
 type PublishedUnit = {
   id: string; subject: string; unitNumber: string; title: string; summary: string; content: string;
-  learningOutcomes?: string[]; assessmentCriteria?: string[]; sections?: { title: string; content: string }[];
+  learningOutcomes?: unknown[]; assessmentCriteria?: unknown[]; sections?: { title: string; content: string }[];
 };
+type StudentLearningOutcome = { id: string; title: string };
+type StudentAssessmentCriterion = { id: string; code: string; description: string; learningOutcomeId: string };
+
+function normalizeStudentOutcomes(value: unknown): StudentLearningOutcome[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((item, index) => {
+    if (typeof item === 'string') return { id: `learning-${index + 1}`, title: item };
+    const row = item as { id?: unknown; title?: unknown; text?: unknown };
+    return {
+      id: typeof row.id === 'string' && row.id ? row.id : `learning-${index + 1}`,
+      title: typeof row.title === 'string' ? row.title : typeof row.text === 'string' ? row.text : '',
+    };
+  }).filter(item => item.title.trim());
+}
+
+function normalizeStudentCriteria(value: unknown, defaultOutcomeId = ''): StudentAssessmentCriterion[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((item, index) => {
+    const row = (typeof item === 'string' ? { description: item } : item) as {
+      id?: unknown; code?: unknown; level?: unknown; number?: unknown;
+      customCode?: unknown; description?: unknown; learningOutcomeId?: unknown;
+    };
+    const rawDescription = typeof row.description === 'string' ? row.description : '';
+    const legacy = /^(P|M|D)\\s*(\\d+)\\s*(?:[-–:：.)]\\s*)?(.*)$/i.exec(rawDescription.trim());
+    const code = typeof row.code === 'string' ? row.code
+      : typeof row.customCode === 'string' && row.customCode ? row.customCode
+      : legacy ? `${legacy[1].toUpperCase()}${legacy[2]}`
+      : (row.level === 'P' || row.level === 'M' || row.level === 'D') && (typeof row.number === 'string' || typeof row.number === 'number')
+        ? `${row.level}${row.number}` : '';
+    const description = legacy && !(typeof row.code === 'string') ? legacy[3] : rawDescription;
+    return {
+      id: typeof row.id === 'string' && row.id ? row.id : `criterion-${index + 1}`,
+      code, description,
+      learningOutcomeId: typeof row.learningOutcomeId === 'string' ? row.learningOutcomeId : defaultOutcomeId,
+    };
+  }).filter(item => item.code.trim() || item.description.trim());
+}
 type PublishedExam = {
   id: string; subject: string; title: string; date: string; day?: string; time?: string;
   duration?: string; details?: string;
@@ -46,18 +83,44 @@ export function StudentBusinessUnits({ userId }: { userId: string }) {
       {loading ? <p className="sc-muted">جارٍ تحميل المحتوى الدراسي...</p>
         : error ? <p className="sc-error">{error}</p>
         : !units.length ? <p className="sc-muted">لا توجد وحدات جديدة منشورة لحسابك حالياً.</p>
-        : <div className="sc-unit-list">{units.map(unit => <details className="sc-unit" key={unit.id}>
-          <summary><span><small>{unit.subject} {unit.unitNumber ? '· ' + unit.unitNumber : ''}</small><b>{unit.title}</b>
-            {unit.summary && <em>{unit.summary}</em>}</span><strong>عرض المحتوى</strong></summary>
-          <div className="sc-unit-content">
-            {unit.content && <p className="sc-unit-intro">{unit.content}</p>}
-            {!!unit.learningOutcomes?.length && <section className="sc-unit-block"><h4>نتائج التعلّم</h4><ul>{unit.learningOutcomes.map((item, index) => <li key={index}>{item}</li>)}</ul></section>}
-            {!!unit.assessmentCriteria?.length && <section className="sc-unit-block"><h4>معايير التقييم</h4><ul>{unit.assessmentCriteria.map((item, index) => <li key={index}>{item}</li>)}</ul></section>}
-            {!!unit.sections?.length && unit.sections.map((section, index) => <section className="sc-unit-block" key={index}>
-              <h4>{section.title}</h4><p>{section.content}</p>
-            </section>)}
-          </div>
-        </details>)}</div>}
+        : <div className="sc-unit-list">{units.map(unit => {
+          const outcomes = normalizeStudentOutcomes(unit.learningOutcomes);
+          const criteria = normalizeStudentCriteria(unit.assessmentCriteria, outcomes[0]?.id || '');
+          const linkedIds = new Set(outcomes.map(outcome => outcome.id));
+          const unassigned = criteria.filter(item => !linkedIds.has(item.learningOutcomeId));
+          return <details className="sc-unit" key={unit.id}>
+            <summary><span><small>{unit.subject} {unit.unitNumber ? '· ' + unit.unitNumber : ''}</small><b>{unit.title}</b>
+              {unit.summary && <em>{unit.summary}</em>}</span><strong>عرض المحتوى</strong></summary>
+            <div className="sc-unit-content">
+              {unit.content && <p className="sc-unit-intro">{unit.content}</p>}
+              {(outcomes.length > 0 || criteria.length > 0) && <section className="sc-unit-block sc-outcomes-block">
+                <h4>نتائج التعلّم ومعايير التقييم</h4>
+                {outcomes.length > 0 && <div className="sc-outcome-list">{outcomes.map((outcome, index) => {
+                  const related = criteria.filter(item => item.learningOutcomeId === outcome.id);
+                  return <article className="sc-outcome-item" key={outcome.id}>
+                    <div className="sc-outcome-title"><span>نتيجة التعلّم {index + 1}</span><b>{outcome.title}</b></div>
+                    {related.length > 0 && <div className="sc-criteria-list">
+                      {related.map(criterion => <div className="sc-criterion-row" key={criterion.id}>
+                        {criterion.code && <strong>{criterion.code}</strong>}
+                        <p>{criterion.description || '—'}</p>
+                      </div>)}
+                    </div>}
+                  </article>;
+                })}</div>}
+                {unassigned.length > 0 && <div className="sc-unassigned-criteria">
+                  <h5>{outcomes.length ? 'معايير إضافية' : 'معايير التقييم'}</h5>
+                  {unassigned.map(criterion => <div className="sc-criterion-row" key={criterion.id}>
+                    {criterion.code && <strong>{criterion.code}</strong>}
+                    <p>{criterion.description || '—'}</p>
+                  </div>)}
+                </div>}
+              </section>}
+              {!!unit.sections?.length && unit.sections.map((section, index) => <section className="sc-unit-block" key={index}>
+                <h4>{section.title}</h4><p>{section.content}</p>
+              </section>)}
+            </div>
+          </details>;
+        })}</div>}
     </div>
   );
 }
