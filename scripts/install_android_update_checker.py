@@ -58,6 +58,27 @@ if "registerPlugin(UpdateCheckPlugin.class);" not in source:
             "\n        super.onCreate(savedInstanceState);"
             "\n    }"
         ) + source[insertion:]
+# Preserve notification routes when Android reuses an already-running activity.
+if "onNewIntent(android.content.Intent intent)" not in source:
+    source = source.replace(
+        "import com.getcapacitor.BridgeActivity;",
+        "import com.getcapacitor.BridgeActivity;\\nimport android.content.Intent;",
+        1,
+    )
+    class_match = re.search(r"public\\s+class\\s+MainActivity\\s+extends\\s+BridgeActivity\\s*\\{", source)
+    if not class_match:
+        raise SystemExit("Could not locate MainActivity for notification route handling.")
+    insertion = class_match.end()
+    source = source[:insertion] + (
+        "\\n    @Override protected void onNewIntent(Intent intent) {"
+        "\\n        super.onNewIntent(intent);"
+        "\\n        setIntent(intent);"
+        "\\n        if (intent != null && \\"updates\\".equals(intent.getStringExtra(\\"edutrack_route\\"))) {"
+        "\\n            getSharedPreferences(\\"edutrack_update_checks\\", MODE_PRIVATE).edit()"
+        "\\n                .putString(\\"pendingNotificationRoute\\", \\"updates\\").apply();"
+        "\\n        }"
+        "\\n    }"
+    ) + source[insertion:]
 main.write_text(source, encoding="utf-8")
 
 manifest = APP / "src/main/AndroidManifest.xml"
