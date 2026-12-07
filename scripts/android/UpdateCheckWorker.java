@@ -135,17 +135,18 @@ public class UpdateCheckWorker extends Worker {
                 return Result.success();
             }
 
-            Intent launchIntent = context.getPackageManager()
-                .getLaunchIntentForPackage(context.getPackageName());
-            PendingIntent contentIntent = null;
-            if (launchIntent != null) {
-                launchIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                launchIntent.putExtra("edutrack_route", "updates");
-                contentIntent = PendingIntent.getActivity(
-                    context, NOTIFICATION_ID, launchIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                );
-            }
+            // Use an explicit MainActivity intent so Android cannot resolve this
+            // notification tap to another activity (such as the study-alarm screen).
+            Intent launchIntent = new Intent(context, MainActivity.class);
+            launchIntent.setAction("com.mohammedaziz.edutrack.OPEN_UPDATES");
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            launchIntent.putExtra("edutrack_route", "updates");
+            PendingIntent contentIntent = PendingIntent.getActivity(
+                context, NOTIFICATION_ID, launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
 
             String releaseNotes = manifest.optString("releaseNotes", "")
                 .replaceAll("[\\r\\n]+", " ").trim();
