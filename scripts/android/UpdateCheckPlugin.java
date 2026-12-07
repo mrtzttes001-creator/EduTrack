@@ -14,6 +14,25 @@ public class UpdateCheckPlugin extends Plugin {
     private static final String PREFS = "edutrack_update_checks";
 
     @PluginMethod
+    public void consumePendingNotificationRoute(PluginCall call) {
+        Context context = getContext().getApplicationContext();
+        SharedPreferences preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String route = preferences.getString("pendingNotificationRoute", "");
+        if ((route == null || route.isEmpty()) && getActivity() != null) {
+            route = getActivity().getIntent().getStringExtra("edutrack_route");
+        }
+        if ("updates".equals(route)) {
+            preferences.edit().remove("pendingNotificationRoute").apply();
+            if (getActivity() != null) getActivity().getIntent().removeExtra("edutrack_route");
+        } else {
+            route = "";
+        }
+        JSObject result = new JSObject();
+        result.put("route", route);
+        call.resolve(result);
+    }
+
+    @PluginMethod
     public void configureUpdateChecks(PluginCall call) {
         JSObject incoming = call.getObject("preferences");
         if (incoming == null) {
