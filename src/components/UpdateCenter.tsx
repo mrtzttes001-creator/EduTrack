@@ -8,6 +8,7 @@ const CURRENT_BUILD_VERSION = import.meta.env.VITE_BUILD_VERSION || 'unknown';
 type LiveUpdate = {
   version: string;
   url: string;
+  fallbackUrl?: string;
   comment?: string;
   releaseNotes?: string;
   displayVersion?: string;
@@ -69,6 +70,14 @@ function validateUpdate(update: LiveUpdate) {
   const legacyAsset = url.hostname === 'mrtzttes001-creator.github.io' &&
     url.pathname === `/EduTrack/updates/bundle-${update.version}.zip`;
   if (!releaseAsset && !legacyAsset) throw new Error('تعذّر التحقق من مصدر التحديث.');
+
+  if (update.fallbackUrl) {
+    const fallback = new URL(update.fallbackUrl);
+    const trustedReleaseFallback = fallback.protocol === 'https:' &&
+      fallback.hostname === 'github.com' &&
+      fallback.pathname === `/mrtzttes001-creator/EduTrack/releases/download/ota-${update.version}/bundle-${update.version}.zip`;
+    if (!trustedReleaseFallback) throw new Error('رابط التنزيل الاحتياطي غير موثوق.');
+  }
 }
 
 function formatBytes(bytes?: number) {
@@ -93,6 +102,18 @@ function formatBuildVersion(version: string, latest?: LiveUpdate | null) {
     return packageVersion ? `${packageVersion}+${version.slice(0, 7)}` : version.slice(0, 12);
   }
   return version;
+}
+
+function describeUpdateError(error: unknown): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === 'string' && error.trim()) return error.trim();
+  if (error && typeof error === 'object') {
+    const details = error as Record<string, unknown>;
+    const parts = [details.message, details.error, details.code]
+      .filter((part): part is string => typeof part === 'string' && part.trim().length > 0);
+    if (parts.length) return parts.join(' · ');
+  }
+  return 'سبب غير معروف';
 }
 
 function changeTypeLabel(type?: LiveUpdate['changeType']) {
@@ -201,7 +222,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
       console.error('[EduTrack] Update check failed:', error);
       if (!silent) {
         setState('error');
-        setMessage('تعذّر جلب بيانات التحديثات. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
+        setMessage(`تعذّر جلب بيانات التحديثات: ${describeUpdateError(error).slice(0, 160)}. تحقق من الاتصال ثم أعد المحاولة.`);
       }
     } finally {
       checkingRef.current = false;
@@ -281,7 +302,35 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
         setMessage('لا يوجد اتصال بالإنترنت. سيبقى التقدم محفوظاً حتى عودة الاتصال.');
         return;
       }
-      const bundle = await CapacitorUpdater.download({ url: update.url, version: update.version, checksum: update.checksum });
+      let bundle;
+      try {
+        bundle = await CapacitorUpdater.download({
+          url: update.url,
+          version: update.version,
+          checksum: update.checksum,
+        });
+      } catch (primaryError) {
+        const fallbackUrl = update.fallbackUrl;
+        if (!fallbackUrl || !navigator.onLine || offlineRef.current) throw primaryError;
+
+        // Retry through the verified GitHub Release asset when the direct
+        // GitHub Pages file cannot be reached by the device's native downloader.
+        setPercent(0);
+        localStorage.setItem('edutrack:update-progress:' + update.version, '0');
+        setState('downloading');
+        setMessage('تعذّر التنزيل من الرابط المباشر. جارٍ تجربة رابط احتياطي موثوق…');
+        try {
+          bundle = await CapacitorUpdater.download({
+            url: fallbackUrl,
+            version: update.version,
+            checksum: update.checksum,
+          });
+        } catch (fallbackError) {
+          throw new Error(
+            `فشل الرابط المباشر: ${describeUpdateError(primaryError)} | فشل الرابط الاحتياطي: ${describeUpdateError(fallbackError)}`,
+          );
+        }
+      }
       localStorage.setItem('edutrack:update-progress:' + update.version, '100');
       setPercent(100);
       await CapacitorUpdater.set({ id: bundle.id });
@@ -293,7 +342,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
         setMessage('انقطع الاتصال أثناء التنزيل. حُفظ آخر تقدم مؤكد وسيُستأنف عند عودة الاتصال.');
       } else {
         setState('error');
-        setMessage('تعذّر تثبيت التحديث. بقيت آخر نسبة مؤكدة محفوظة؛ يمكنك استئناف المحاولة.');
+        setMessage(`تعذّر إكمال التحديث: ${describeUpdateError(error).slice(0, 180)}. بقيت آخر نسبة مؤكدة محفوظة؛ يمكنك إعادة المحاولة.`);
       }
       console.error('[EduTrack] Update installation failed:', error);
     } finally {
