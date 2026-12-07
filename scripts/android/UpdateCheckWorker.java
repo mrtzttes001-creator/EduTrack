@@ -39,6 +39,20 @@ public class UpdateCheckWorker extends Worker {
     @Override
     public Result doWork() {
         Context context = getApplicationContext();
+        try {
+            return performUpdateCheck(context);
+        } finally {
+            // Keep one successor queued after every completed attempt, including
+            // offline/server errors. The worker itself never depends on the UI.
+            try {
+                UpdateCheckScheduler.scheduleNext(context);
+            } catch (Exception error) {
+                Log.e(TAG, "Could not queue the next background update check.", error);
+            }
+        }
+    }
+
+    private Result performUpdateCheck(Context context) {
         SharedPreferences preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (!preferences.getBoolean("backgroundEnabled", false)
                 || !preferences.getBoolean("notificationsEnabled", true)) {
@@ -46,7 +60,7 @@ public class UpdateCheckWorker extends Worker {
         }
 
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
-            Log.w(TAG, "Notifications are disabled by Android; keeping the periodic work scheduled.");
+            Log.w(TAG, "Android notifications are disabled; next check remains scheduled.");
             return Result.success();
         }
 
@@ -64,7 +78,7 @@ public class UpdateCheckWorker extends Worker {
             int status = connection.getResponseCode();
             if (status < 200 || status >= 300) {
                 Log.w(TAG, "Manifest request returned HTTP " + status);
-                return status >= 500 || status == 429 ? Result.retry() : Result.success();
+                return Result.success();
             }
 
             StringBuilder body = new StringBuilder();
@@ -88,14 +102,15 @@ public class UpdateCheckWorker extends Worker {
 
             String installedVersion = preferences.getString("currentBuildVersion", "unknown");
             if (installedVersion == null || installedVersion.trim().isEmpty()
-                    || "unknown".equals(installedVersion) || version.equalsIgnoreCase(installedVersion)) {
+                    || "unknown".equals(installedVersion)
+                    || version.equalsIgnoreCase(installedVersion)) {
                 return Result.success();
             }
 
             boolean securityOnly = preferences.getBoolean("securityOnly", false);
             boolean isSecurityRelease = "security".equalsIgnoreCase(manifest.optString("changeType", ""))
-                || manifest.optJSONArray("securityFixes") != null
-                    && manifest.optJSONArray("securityFixes").length() > 0;
+                || (manifest.optJSONArray("securityFixes") != null
+                    && manifest.optJSONArray("securityFixes").length() > 0);
             if (securityOnly && !isSecurityRelease) return Result.success();
 
             String lastNotified = preferences.getString("lastNotifiedVersion", "");
@@ -114,12 +129,10 @@ public class UpdateCheckWorker extends Worker {
 
             int icon = context.getResources().getIdentifier(
                 "ic_stat_edutrack", "drawable", context.getPackageName());
-            if (icon == 0) {
-                icon = context.getApplicationInfo().icon;
-            }
+            if (icon == 0) icon = context.getApplicationInfo().icon;
             if (icon == 0) {
                 Log.e(TAG, "No valid notification icon resource was found.");
-                return Result.retry();
+                return Result.success();
             }
 
             Intent launchIntent = context.getPackageManager()
@@ -134,8 +147,8 @@ public class UpdateCheckWorker extends Worker {
                 );
             }
 
-            String title = "يتوفر تحديث جديد · EduTrack";
-            String releaseNotes = manifest.optString("releaseNotes", "").replaceAll("[\\r\\n]+", " ").trim();
+            String releaseNotes = manifest.optString("releaseNotes", "")
+                .replaceAll("[\\r\\n]+", " ").trim();
             String notificationBody = manifest.optBoolean("requiresNative", false)
                 ? "يتوفر إصدار جديد يتطلب تثبيت نسخة Android أحدث. افتح EduTrack لمعرفة التفاصيل."
                 : (releaseNotes.isEmpty()
@@ -147,7 +160,7 @@ public class UpdateCheckWorker extends Worker {
 
             NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(icon)
-                .setContentTitle(title)
+                .setContentTitle("يتوفر تحديث جديد · EduTrack")
                 .setContentText(notificationBody)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(notificationBody))
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -167,10 +180,10 @@ public class UpdateCheckWorker extends Worker {
             return Result.success();
         } catch (java.io.IOException error) {
             Log.w(TAG, "Temporary network error while checking updates.", error);
-            return Result.retry();
+            return Result.success();
         } catch (Exception error) {
             Log.e(TAG, "Background update check failed.", error);
-            return Result.retry();
+            return Result.success();
         } finally {
             if (connection != null) connection.disconnect();
         }
