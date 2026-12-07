@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 interface StudyAlarmNativePlugin {
@@ -65,7 +65,7 @@ function formatDays(days: number[]) {
   return weekDays.filter(day => days.includes(day.value)).map(day => day.label).join('، ');
 }
 
-export default function AlarmCenter({ userId, subjects, visible }: { userId: string; subjects: string[]; visible: boolean }) {
+function AlarmCenter({ userId, subjects, visible }: { userId: string; subjects: string[]; visible: boolean }) {
   const storageKey = STORAGE_PREFIX + userId;
   const [alarms, setAlarms] = useState<StudyAlarm[]>(() => readAlarms(storageKey));
   const [title, setTitle] = useState('موعد المذاكرة');
@@ -453,3 +453,6 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
     </>
   );
 }
+
+// The alarm service remains mounted, but its large hidden UI must not rerender on every page change.
+export default memo(AlarmCenter);
