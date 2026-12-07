@@ -1,7 +1,7 @@
 const MANIFEST_URL = 'https://mrtzttes001-creator.github.io/EduTrack/updates/latest.json';
 const PREFERENCES_KEY = 'edutrack.update-background.preferences.v1';
 const STATE_KEY = 'edutrack.update-background.state.v1';
-const NOTIFICATION_CHANNEL = 'edutrack-updates';
+const NOTIFICATION_CHANNEL = 'edutrack-updates-v2';
 const NOTIFICATION_ID = 814204;
 const DEFAULTS = {
   backgroundEnabled: false,
