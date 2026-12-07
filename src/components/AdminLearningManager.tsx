@@ -98,7 +98,7 @@ function criterionCode(item: AssessmentCriterion) {
 }
 
 function hasValidCriterionCode(item: AssessmentCriterion) {
-  return item.level === 'OTHER' ? !!item.customCode.trim() : /^[1-9]\\d*$/.test(item.number.trim());
+  return item.level === 'OTHER' ? !!item.customCode.trim() : /^[1-9]\d*$/.test(item.number.trim());
 }
 
 function nextCriterionNumber(criteria: AssessmentCriterion[], level: 'P' | 'M' | 'D') {
@@ -167,7 +167,31 @@ function RecipientPicker({
 
 export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
   const [students, setStudents] = useState<Student[]>([]);
-  const [units, setUnits] = useState<BusinessUnit[]>([]);
+  const [masterUnits, setMasterUnits] = useState<BusinessUnit[]>([]);
+  const [studentPublishedUnits, setStudentPublishedUnits] = useState<BusinessUnit[]>([]);
+  const units = useMemo(() => {
+    const merged = new Map<string, BusinessUnit>();
+    masterUnits.forEach(unit => merged.set(unit.id, unit));
+    studentPublishedUnits.forEach(unit => {
+      const existing = merged.get(unit.id);
+      if (existing) {
+        merged.set(unit.id, {
+          ...unit, ...existing,
+          recipientUids: [...new Set([
+            ...(existing.recipientUids || []),
+            ...(unit.recipientUids || []),
+          ])],
+          published: existing.published || unit.published,
+        });
+      } else {
+        merged.set(unit.id, unit);
+      }
+    });
+    return [...merged.values()].sort((a, b) =>
+      ((b.updatedAt as { seconds?: number } | undefined)?.seconds || 0)
+      - ((a.updatedAt as { seconds?: number } | undefined)?.seconds || 0)
+      || (a.title || '').localeCompare(b.title || '', 'ar'));
+  }, [masterUnits, studentPublishedUnits]);
   const [draft, setDraft] = useState<UnitDraft>(emptyUnit);
   const [editingId, setEditingId] = useState('');
   const [selectedUids, setSelectedUids] = useState<string[]>([]);
@@ -186,15 +210,42 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
     }, reason => setError(messageForError(reason, 'student roster')));
     const stopUnits = onSnapshot(collection(db, 'businessUnits'), snapshot => {
       const rows = snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as BusinessUnit);
-      rows.sort((a, b) => (b.updatedAt as { seconds?: number } | undefined)?.seconds
-        ? ((b.updatedAt as { seconds: number }).seconds - ((a.updatedAt as { seconds?: number } | undefined)?.seconds || 0))
-        : (a.title || '').localeCompare(b.title || '', 'ar'));
-      setUnits(rows);
+      setMasterUnits(rows);
       setLoading(false);
       setError('');
     }, reason => { setError(messageForError(reason, 'business units')); setLoading(false); });
     return () => { stopStudents(); stopUnits(); };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!students.length) {
+      setStudentPublishedUnits([]);
+      return () => { active = false; };
+    }
+    void Promise.all(students.map(async student => {
+      const snapshot = await getDocs(collection(db, 'studentUnits', student.uid, 'items'));
+      return snapshot.docs.map(item => ({
+        ...item.data(), id: item.id, recipientUid: student.uid,
+        recipientUids: [student.uid], published: true,
+      }) as BusinessUnit);
+    })).then(groups => {
+      if (!active) return;
+      const unique = new Map<string, BusinessUnit>();
+      groups.flat().forEach(unit => {
+        const existing = unique.get(unit.id);
+        unique.set(unit.id, existing ? {
+          ...unit, ...existing,
+          recipientUids: [...new Set([...(existing.recipientUids || []), ...(unit.recipientUids || [])])],
+          published: true,
+        } : unit);
+      });
+      setStudentPublishedUnits([...unique.values()]);
+    }).catch(reason => {
+      if (active) setError(messageForError(reason, 'student published units'));
+    });
+    return () => { active = false; };
+  }, [students]);
 
   function startEdit(unit: BusinessUnit) {
     setEditingId(unit.id);
@@ -218,8 +269,8 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
 
   async function saveDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft.title.trim() || (!draft.content.trim() && !draft.sections.some(section => section.title.trim() || section.content.trim()))) {
-      setError('أدخل عنوان الوحدة ومحتواها أو أضف قسماً دراسياً واحداً على الأقل.'); return;
+    if (!draft.title.trim()) {
+      setError('أدخل عنوان الوحدة فقط؛ بقية الحقول اختيارية ويمكن حفظها بأي ترتيب.'); return;
     }
     if (draft.learningOutcomes.some(item => !item.title.trim())) {
       setError('أكمل وصف كل نتيجة تعلّم أضفتها أو احذف النتيجة الفارغة.'); return;
@@ -261,8 +312,8 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
 
   async function publishUnit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft.title.trim() || (!draft.content.trim() && !draft.sections.some(section => section.title.trim() || section.content.trim()))) {
-      setError('أدخل عنوان الوحدة ومحتواها أو أضف قسماً دراسياً واحداً على الأقل.'); return;
+    if (!draft.title.trim()) {
+      setError('أدخل عنوان الوحدة فقط؛ بقية الحقول اختيارية ويمكن حفظها بأي ترتيب.'); return;
     }
     if (!selectedUids.length) { setError('حدد طالباً واحداً على الأقل، أو استخدم زر تحديد الكل.'); return; }
     if (draft.learningOutcomes.some(item => !item.title.trim())) {
