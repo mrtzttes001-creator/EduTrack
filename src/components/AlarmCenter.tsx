@@ -93,6 +93,8 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
   }, [alarms, storageKey]);
 
   useEffect(() => {
+    // Defer device queries until the student actually opens the alarm section.
+    if (!visible) return;
     if (Capacitor.isNativePlatform()) {
       let active = true;
       StudyAlarmNative.listRingtones().then(result => {
@@ -114,10 +116,10 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
       return () => { active = false; };
     }
     setPermission(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
-  }, []);
+  }, [visible]);
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!visible || !Capacitor.isNativePlatform()) return;
     const refreshFullScreenPermission = () => {
       StudyAlarmNative.canUseFullScreenIntent()
         .then(result => setFullScreenAllowed(result.allowed))
@@ -133,7 +135,7 @@ export default function AlarmCenter({ userId, subjects, visible }: { userId: str
       document.removeEventListener('visibilitychange', refreshFullScreenPermission);
       window.removeEventListener('focus', refreshFullScreenPermission);
     };
-  }, []);
+  }, [visible]);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
