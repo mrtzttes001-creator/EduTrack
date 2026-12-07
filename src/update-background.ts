@@ -96,7 +96,7 @@ export function saveUpdateBackgroundPreferences(
   } catch (error) {
     console.warn('[EduTrack] Could not persist update notification preferences:', error);
   }
-  dispatchPreferences(preferences);
+  dispatchPreferences(preferences, true);
 }
 
 export function syncUpdateBackgroundPreferences(): void {
