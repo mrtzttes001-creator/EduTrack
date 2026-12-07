@@ -245,7 +245,8 @@ export default function SettingsCenter({ user, isAdmin, accountName }: Props) {
         </label>
         <label className="settings-field">الفاصل المطلوب بين عمليات الفحص
           <select value={String(updatePreferences.intervalMinutes)} onChange={e => setUpdatePreferences(current => ({ ...current, intervalMinutes: Number(e.target.value) as UpdateBackgroundPreferences['intervalMinutes'] }))}>
-            <option value="5">كل 5 دقائق (قد يؤخر Android التنفيذ حسب البطارية والاتصال)</option>\n            <option value="15">كل 15 دقيقة</option>
+            <option value="5">كل 5 دقائق (قد يؤخر Android التنفيذ حسب البطارية والاتصال)</option>
+            <option value="15">كل 15 دقيقة</option>
             <option value="30">كل 30 دقيقة</option>
             <option value="60">كل ساعة</option>
             <option value="180">كل 3 ساعات</option>
