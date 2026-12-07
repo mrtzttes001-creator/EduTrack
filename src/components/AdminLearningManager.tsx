@@ -97,6 +97,10 @@ function criterionCode(item: AssessmentCriterion) {
   return item.level === 'OTHER' ? item.customCode.trim() : `${item.level}${item.number.trim()}`;
 }
 
+function hasValidCriterionCode(item: AssessmentCriterion) {
+  return item.level === 'OTHER' ? !!item.customCode.trim() : /^[1-9]\\d*$/.test(item.number.trim());
+}
+
 function nextCriterionNumber(criteria: AssessmentCriterion[], level: 'P' | 'M' | 'D') {
   const used = new Set(criteria.filter(item => item.level === level)
     .map(item => Number(item.number)).filter(value => Number.isInteger(value) && value > 0));
@@ -220,7 +224,7 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
     if (draft.learningOutcomes.some(item => !item.title.trim())) {
       setError('أكمل وصف كل نتيجة تعلّم أضفتها أو احذف النتيجة الفارغة.'); return;
     }
-    if (draft.assessmentCriteria.some(item => !criterionCode(item).trim() || !item.description.trim())) {
+    if (draft.assessmentCriteria.some(item => !hasValidCriterionCode(item) || !item.description.trim())) {
       setError('أكمل رمز ووصف كل معيار أضفته، أو احذف المعيار غير المكتمل.'); return;
     }
     const learningOutcomes = draft.learningOutcomes.map(item => ({ id: item.id, title: item.title.trim() }));
@@ -264,7 +268,7 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
     if (draft.learningOutcomes.some(item => !item.title.trim())) {
       setError('أكمل وصف كل نتيجة تعلّم أضفتها أو احذف النتيجة الفارغة.'); return;
     }
-    if (draft.assessmentCriteria.some(item => !criterionCode(item).trim() || !item.description.trim())) {
+    if (draft.assessmentCriteria.some(item => !hasValidCriterionCode(item) || !item.description.trim())) {
       setError('أكمل رمز ووصف كل معيار أضفته، أو احذف المعيار غير المكتمل.'); return;
     }
     const learningOutcomes = draft.learningOutcomes.map(item => ({ id: item.id, title: item.title.trim() }));
