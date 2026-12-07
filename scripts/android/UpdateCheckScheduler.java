@@ -17,53 +17,48 @@ public final class UpdateCheckScheduler {
 
     private UpdateCheckScheduler() {}
 
-    private static Constraints networkConstraints() {
+    private static Constraints networkConstraints(boolean wifiOnly) {
         return new Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .setRequiredNetworkType(wifiOnly ? NetworkType.UNMETERED : NetworkType.CONNECTED)
             .build();
     }
 
-    private static OneTimeWorkRequest buildWork(long delayMinutes) {
+    private static OneTimeWorkRequest buildWork(long delayMinutes, boolean wifiOnly) {
         OneTimeWorkRequest.Builder builder = new OneTimeWorkRequest.Builder(UpdateCheckWorker.class)
-            .setConstraints(networkConstraints())
+            .setConstraints(networkConstraints(wifiOnly))
             .addTag(WORK_NAME);
-        if (delayMinutes > 0) {
-            builder.setInitialDelay(delayMinutes, TimeUnit.MINUTES);
-        }
+        if (delayMinutes > 0) builder.setInitialDelay(delayMinutes, TimeUnit.MINUTES);
         return builder.build();
     }
 
     /**
-     * Starts one persistent unique-work chain. One-time requests allow the
-     * selectable five-minute cadence; Android may still defer execution for
-     * Doze, battery optimization, or unmet network constraints.
+     * Starts a persistent unique-work chain. Using one-time work permits a
+     * five-minute requested interval; Android can still defer it for Doze,
+     * battery optimization, and network constraints.
      */
     public static void schedule(Context context, int intervalMinutes, boolean wifiOnly,
                                 boolean restartNow) {
         int interval = Math.max(5, Math.min(intervalMinutes, 360));
-        WorkManager manager = WorkManager.getInstance(context.getApplicationContext());
-        OneTimeWorkRequest request = buildWork(0);
-        manager.enqueueUniqueWork(
+        WorkManager.getInstance(context.getApplicationContext()).enqueueUniqueWork(
             WORK_NAME,
             restartNow ? ExistingWorkPolicy.REPLACE : ExistingWorkPolicy.KEEP,
-            request
+            buildWork(0, wifiOnly)
         );
     }
 
-    /** Appends exactly one next check to the currently running unique chain. */
+    /** Appends one successor to the currently executing unique-work chain. */
     public static void scheduleNext(Context context) {
         Context app = context.getApplicationContext();
         SharedPreferences preferences = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (!preferences.getBoolean("backgroundEnabled", false)
-                || !preferences.getBoolean("notificationsEnabled", true)) {
-            return;
-        }
+                || !preferences.getBoolean("notificationsEnabled", true)) return;
+
         int interval = Math.max(5, Math.min(preferences.getInt("intervalMinutes", 60), 360));
-        OneTimeWorkRequest next = buildWork(interval);
+        boolean wifiOnly = preferences.getBoolean("wifiOnly", false);
         WorkManager.getInstance(app).enqueueUniqueWork(
             WORK_NAME,
             ExistingWorkPolicy.APPEND_OR_REPLACE,
-            next
+            buildWork(interval, wifiOnly)
         );
     }
 
