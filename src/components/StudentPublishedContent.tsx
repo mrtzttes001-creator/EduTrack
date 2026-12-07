@@ -30,7 +30,7 @@ function normalizeStudentCriteria(value: unknown, defaultOutcomeId = ''): Studen
       customCode?: unknown; description?: unknown; learningOutcomeId?: unknown;
     };
     const rawDescription = typeof row.description === 'string' ? row.description : '';
-    const legacy = /^(P|M|D)\\s*(\\d+)\\s*(?:[-–:：.)]\\s*)?(.*)$/i.exec(rawDescription.trim());
+    const legacy = /^(P|M|D)\s*(\d+)\s*(?:[-–:：.)]\s*)?(.*)$/i.exec(rawDescription.trim());
     const code = typeof row.code === 'string' ? row.code
       : typeof row.customCode === 'string' && row.customCode ? row.customCode
       : legacy ? `${legacy[1].toUpperCase()}${legacy[2]}`
