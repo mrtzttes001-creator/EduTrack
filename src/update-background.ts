@@ -1,8 +1,10 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { BackgroundRunner } from '@capacitor/background-runner';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
-export const UPDATE_NOTIFICATION_CHANNEL = 'edutrack-updates';
+export const UPDATE_NOTIFICATION_CHANNEL = 'edutrack-updates-v2';
+
+const StudyAlarmNative = registerPlugin<{ openAppNotificationSettings(): Promise<void> }>('StudyAlarmNative');
 const PREFERENCES_KEY = 'edutrack:update-background-preferences:v1';
 const RUNNER_LABEL = 'com.mohammedaziz.edutrack.update-checker';
 const RUNNER_EVENT = 'syncUpdatePreferences';
@@ -82,35 +84,48 @@ export function syncUpdateBackgroundPreferences(): void {
 export async function requestUpdateNotificationPermission(): Promise<boolean> {
   if (!Capacitor.isNativePlatform()) return false;
 
-  const runnerPermission = await BackgroundRunner.checkPermissions();
-  if (runnerPermission.notifications !== 'granted') {
-    await BackgroundRunner.requestPermissions({ apis: ['notifications'] });
-  }
-
+  // Request the Android notification runtime permission directly from the
+  // Local Notifications plugin. This must be triggered by a user gesture.
   let permission = await LocalNotifications.checkPermissions();
   if (permission.display !== 'granted') {
     permission = await LocalNotifications.requestPermissions();
   }
   if (permission.display !== 'granted') return false;
 
+  // Android may have the runtime permission but app-level notifications can
+  // still be disabled in system settings (or via an OEM notification switch).
+  const enabled = await LocalNotifications.areEnabled();
+  if (!enabled.value) return false;
+
   if (Capacitor.getPlatform() === 'android') {
     await LocalNotifications.createChannel({
       id: UPDATE_NOTIFICATION_CHANNEL,
       name: 'تحديثات EduTrack',
-      description: 'تنبيهات عند توفر إصدار جديد من المنصة',
-      importance: 3,
+      description: 'تنبيهات مهمة عند توفر إصدار جديد من المنصة',
+      importance: 4,
       visibility: 1,
       vibration: true,
+      lights: true,
+      lightColor: '#E94B59',
     });
   }
   return true;
+}
+
+export async function openUpdateNotificationSettings(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) {
+    throw new Error('إعدادات إشعارات النظام متاحة في تطبيق Android المثبّت فقط.');
+  }
+  await StudyAlarmNative.openAppNotificationSettings();
 }
 
 export async function getUpdateNotificationPermission(): Promise<string> {
   if (!Capacitor.isNativePlatform()) return 'unsupported';
   try {
     const permission = await LocalNotifications.checkPermissions();
-    return permission.display;
+    if (permission.display !== 'granted') return permission.display;
+    const enabled = await LocalNotifications.areEnabled();
+    return enabled.value ? 'granted' : 'denied';
   } catch (error) {
     console.warn('[EduTrack] Could not read notification permission:', error);
     return 'unknown';
