@@ -78,3 +78,25 @@
 .sidebar-account-switcher>.sidebar-action-button{width:100%}
 .sidebar-account-menu{top:auto!important;bottom:calc(100% + 8px)!important;left:8px!important;right:8px!important;width:auto!important;max-height:min(55vh,420px);overflow-y:auto;z-index:100}
 @media(max-width:760px){.sidebar-account-actions{margin:11px 0;padding:9px}.sidebar-account-menu{position:absolute!important;left:0!important;right:0!important;width:auto!important;max-height:48vh}}
+
+
+/* Mobile legibility: account controls must remain readable and fully visible. */
+.sidebar-account-actions{gap:10px;padding:12px}
+.sidebar-action-button{min-height:52px;padding:0 14px;font-size:14px;gap:13px}
+.sidebar-action-icon{width:34px;height:34px;border-radius:10px;font-size:20px;flex:0 0 34px}
+.account-switcher-menu{width:min(360px,calc(100vw - 32px));padding:14px;max-height:min(62vh,520px);overflow-y:auto}
+.account-switcher-menu-head{padding:8px 9px 13px}
+.account-switcher-menu-head b{font-size:15px}
+.account-switcher-menu-head small{font-size:12px;line-height:1.6}
+.account-switcher-option{min-height:62px;padding:11px;gap:12px}
+.account-switcher-avatar,.saved-account-avatar{width:42px;height:42px;flex-basis:42px;font-size:16px}
+.account-switcher-option b,.saved-account-copy b{font-size:14px}
+.account-switcher-option small,.saved-account-copy small{font-size:11px;line-height:1.5}
+.account-switcher-option i{font-size:10px}
+.account-switcher-empty{font-size:13px;padding:14px 9px}
+.account-switcher-add{min-height:48px;padding:12px;font-size:13px}
+@media(max-width:760px){
+ .sidebar-account-actions{padding:11px}
+ .sidebar-action-button{min-height:54px;font-size:14px}
+ .sidebar-account-menu{max-height:55vh}
+}
