@@ -76,13 +76,14 @@ function readAssessmentCriteria(value: unknown, defaultOutcomeId = ''): Assessme
       id?: unknown; level?: unknown; number?: unknown; code?: unknown;
       customCode?: unknown; description?: unknown; learningOutcomeId?: unknown;
     };
+    const rawDescription = typeof row.description === 'string' ? row.description.trim() : '';
     const rawCode = typeof row.code === 'string' ? row.code.trim() : '';
-    const parsed = /^(P|M|D)\s*(\d+)$/i.exec(rawCode);
+    const parsed = /^(P|M|D)\s*(\d+)\s*(?:[-–:：.)]\s*)?(.*)$/i.exec(rawCode || rawDescription);
     const level = row.level === 'P' || row.level === 'M' || row.level === 'D' || row.level === 'OTHER'
       ? row.level : parsed ? parsed[1].toUpperCase() as 'P' | 'M' | 'D' : 'OTHER';
     const number = typeof row.number === 'string' || typeof row.number === 'number'
       ? String(row.number) : parsed?.[2] || '';
-    const description = typeof row.description === 'string' ? row.description : '';
+    const description = parsed && !rawCode ? parsed[3] : rawDescription;
     const customCode = typeof row.customCode === 'string' ? row.customCode : (level === 'OTHER' && rawCode ? rawCode : '');
     return {
       id: typeof row.id === 'string' && row.id ? row.id : `criterion-${index + 1}`,
@@ -216,10 +217,14 @@ export function AdminBusinessUnits({ adminUid }: { adminUid: string }) {
     if (!draft.title.trim() || (!draft.content.trim() && !draft.sections.some(section => section.title.trim() || section.content.trim()))) {
       setError('أدخل عنوان الوحدة ومحتواها أو أضف قسماً دراسياً واحداً على الأقل.'); return;
     }
-    const learningOutcomes = draft.learningOutcomes.filter(item => item.title.trim())
-      .map(item => ({ id: item.id, title: item.title.trim() }));
+    if (draft.learningOutcomes.some(item => !item.title.trim())) {
+      setError('أكمل وصف كل نتيجة تعلّم أضفتها أو احذف النتيجة الفارغة.'); return;
+    }
+    if (draft.assessmentCriteria.some(item => !criterionCode(item).trim() || !item.description.trim())) {
+      setError('أكمل رمز ووصف كل معيار أضفته، أو احذف المعيار غير المكتمل.'); return;
+    }
+    const learningOutcomes = draft.learningOutcomes.map(item => ({ id: item.id, title: item.title.trim() }));
     const assessmentCriteria = draft.assessmentCriteria
-      .filter(item => criterionCode(item).trim() && item.description.trim())
       .map(item => ({ ...item, code: criterionCode(item), description: item.description.trim() }));
     const criterionCodes = assessmentCriteria.map(item => item.code.toLocaleUpperCase());
     if (new Set(criterionCodes).size !== criterionCodes.length) {
