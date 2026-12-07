@@ -27,6 +27,22 @@ export const DEFAULT_UPDATE_BACKGROUND_PREFERENCES: UpdateBackgroundPreferences 
 
 const ALLOWED_INTERVALS = [15, 30, 60, 180, 360] as const;
 
+function ensureUpdateNotificationChannel(): void {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
+  void LocalNotifications.createChannel({
+    id: UPDATE_NOTIFICATION_CHANNEL,
+    name: 'تحديثات EduTrack',
+    description: 'تنبيهات مهمة عند توفر إصدار جديد من المنصة',
+    importance: 4,
+    visibility: 1,
+    vibration: true,
+    lights: true,
+    lightColor: '#E94B59',
+  }).catch(error => {
+    console.warn('[EduTrack] Could not prepare update notification channel:', error);
+  });
+}
+
 export function getUpdateBackgroundPreferences(): UpdateBackgroundPreferences {
   try {
     const raw = localStorage.getItem(PREFERENCES_KEY);
@@ -49,6 +65,7 @@ export function getUpdateBackgroundPreferences(): UpdateBackgroundPreferences {
 
 function dispatchPreferences(preferences: UpdateBackgroundPreferences): void {
   if (!Capacitor.isNativePlatform()) return;
+  ensureUpdateNotificationChannel();
   const currentBuildVersion = import.meta.env.VITE_BUILD_VERSION || 'unknown';
   // Do not await this bridge call: Background Runner may not resolve a dispatch
   // while the UI WebView is foregrounded. The task stores the supplied data in
