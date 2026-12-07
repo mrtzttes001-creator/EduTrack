@@ -59,8 +59,7 @@ const nav: { id: Page; label: string; short: string }[] = [
   { id: 'teachers', label: 'المعلمون', short: '06' },
   { id: 'library', label: 'المكتبة', short: '07' },
   { id: 'alarm', label: 'المنبّه الدراسي', short: '08' },
-  { id: 'updates', label: 'التحديثات', short: '09' },
-  { id: 'final-exams', label: 'الامتحانات النهائية', short: '10' },
+  { id: 'final-exams', label: 'الامتحانات النهائية', short: '09' },
 ];
 
 const timetable = [
@@ -458,9 +457,8 @@ export default function App({ user }: { user: User }) {
     { id: 'admin' as Page, label: 'الطلاب والعلامات', short: '01' },
     { id: 'admin-units' as Page, label: 'إدارة وحدات الأعمال', short: '02' },
     { id: 'admin-exams' as Page, label: 'الامتحانات النهائية', short: '03' },
-    { id: 'updates' as Page, label: 'التحديثات وفحص الإصدار', short: '04' },
   ] : nav;
-  const title = (isAdmin ? visibleNav.find(item => item.id === page)?.label : nav.find(item => item.id === page)?.label) || (page === 'settings' ? 'الإعدادات' : 'الرئيسية');
+  const title = (isAdmin ? visibleNav.find(item => item.id === page)?.label : nav.find(item => item.id === page)?.label) || (page === 'settings' ? 'الإعدادات' : page === 'updates' ? 'التحديثات' : 'الرئيسية');
   return (
     <div className="app-shell" dir="rtl">
       <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
@@ -483,7 +481,7 @@ export default function App({ user }: { user: User }) {
             <span className="sidebar-action-icon">⚙</span><span>الإعدادات</span><span className="sidebar-action-arrow">←</span>
           </button>
           <button className={`sidebar-action-button sidebar-updates-button ${page === 'updates' ? 'active' : ''}`} type="button" onClick={() => go('updates')}>
-            <span className="sidebar-action-icon">↻</span><span>التحديثات</span><span className="sidebar-action-arrow">←</span>
+            <span className="sidebar-action-icon">↻</span><span>التحديثات</span>{updateAvailable && <span className="update-availability-dot" role="status" aria-label="يتوفر تحديث جديد" title="يتوفر تحديث جديد" />}<span className="sidebar-action-arrow">←</span>
           </button>
           <div className="account-switcher-wrap sidebar-account-switcher">
             <button className="sidebar-action-button" type="button" onClick={() => void openAccountMenu()} aria-expanded={accountMenuOpen}>
@@ -523,7 +521,6 @@ export default function App({ user }: { user: User }) {
                 : item.id === 'library' ? 'bookOpen' : 'book'
             } /></span>
             <span className="nav-item-label">{item.label}</span>
-            {item.id === "updates" && updateAvailable && <span className="update-availability-dot" role="status" aria-label="يتوفر تحديث جديد" title="يتوفر تحديث جديد" />}
             <span className="nav-item-index">{item.short}</span>
           </button>)}
         </nav>

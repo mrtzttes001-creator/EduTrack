@@ -228,8 +228,8 @@ export default function SettingsCenter({ user, isAdmin, accountName }: Props) {
           </article>
         </div>
         {notificationPermission !== 'unsupported' && <div className="update-permission-actions">
-          <button className="primary-btn" type="button" onClick={() => void enableUpdateNotifications()} disabled={notificationBusy || notificationPermission === 'granted'}>
-            {notificationBusy ? 'جارٍ التحقق…' : notificationPermission === 'granted' ? 'إشعارات Android مفعّلة' : 'السماح بإشعارات التحديثات'}
+          <button className="primary-btn" type="button" onClick={() => void enableUpdateNotifications()} disabled={notificationBusy}>
+            {notificationBusy ? 'جارٍ التفعيل…' : notificationPermission === 'granted' && updatePreferences.backgroundEnabled && updatePreferences.notificationsEnabled ? 'إشعارات التحديثات مفعّلة' : notificationPermission === 'granted' ? 'تفعيل فحص التحديثات بالخلفية' : 'السماح بإشعارات التحديثات'}
           </button>
           <button className="outline-btn" type="button" onClick={() => void openNotificationSettings()} disabled={notificationBusy}>
             فتح إعدادات إشعارات EduTrack

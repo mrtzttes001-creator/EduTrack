@@ -46,7 +46,7 @@ function isSecurityRelease(manifest) {
     (Array.isArray(manifest.securityFixes) && manifest.securityFixes.length > 0);
 }
 
-async function checkForUpdates() {
+async function checkForUpdates(force = false) {
   const preferences = readPreferences();
   if (!preferences.backgroundEnabled || !preferences.notificationsEnabled) return;
 
@@ -58,7 +58,7 @@ async function checkForUpdates() {
   const state = readJson(CapacitorKV.get(STATE_KEY).value, {});
   const lastCheckAt = Number(state.lastCheckAt) || 0;
   const minimumDelay = preferences.intervalMinutes * 60 * 1000;
-  if (now - lastCheckAt < minimumDelay) return;
+  if (!force && now - lastCheckAt < minimumDelay) return;
 
   // Do not advance the successful-check clock until the manifest has been
   // fetched and validated. A transient network/server failure must not suppress
@@ -99,7 +99,7 @@ async function checkForUpdates() {
     id: NOTIFICATION_ID,
     title: 'يتوفر تحديث جديد · EduTrack',
     body: body,
-    scheduleAt: new Date(),
+    scheduleAt: new Date(Date.now() + 1000),
     actionTypeId: 'open-updates',
     channelId: NOTIFICATION_CHANNEL,
     group: NOTIFICATION_CHANNEL,
@@ -131,6 +131,17 @@ addEventListener('syncUpdatePreferences', (resolve, reject, args) => {
     };
 
     CapacitorKV.set(PREFERENCES_KEY, JSON.stringify(preferences));
+    if (preferences.backgroundEnabled && preferences.notificationsEnabled && args.checkImmediately === true) {
+      checkForUpdates(true)
+        .then(() => resolve())
+        .catch(error => {
+          // Settings are safely persisted. A temporary manifest/network error
+          // must not make the user's notification preferences appear unsaved.
+          console.warn('[EduTrack] Immediate update check failed:', error);
+          resolve();
+        });
+      return;
+    }
     resolve();
   } catch (error) {
     reject(error);

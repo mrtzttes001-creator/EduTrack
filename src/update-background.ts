@@ -27,9 +27,9 @@ export const DEFAULT_UPDATE_BACKGROUND_PREFERENCES: UpdateBackgroundPreferences 
 
 const ALLOWED_INTERVALS = [15, 30, 60, 180, 360] as const;
 
-function ensureUpdateNotificationChannel(): void {
+async function ensureUpdateNotificationChannel(): Promise<void> {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
-  void LocalNotifications.createChannel({
+  await LocalNotifications.createChannel({
     id: UPDATE_NOTIFICATION_CHANNEL,
     name: 'تحديثات EduTrack',
     description: 'تنبيهات مهمة عند توفر إصدار جديد من المنصة',
@@ -38,8 +38,6 @@ function ensureUpdateNotificationChannel(): void {
     vibration: true,
     lights: true,
     lightColor: '#E94B59',
-  }).catch(error => {
-    console.warn('[EduTrack] Could not prepare update notification channel:', error);
   });
 }
 
@@ -65,22 +63,29 @@ export function getUpdateBackgroundPreferences(): UpdateBackgroundPreferences {
 
 function dispatchPreferences(preferences: UpdateBackgroundPreferences): void {
   if (!Capacitor.isNativePlatform()) return;
-  ensureUpdateNotificationChannel();
   const currentBuildVersion = import.meta.env.VITE_BUILD_VERSION || 'unknown';
-  // Do not await this bridge call: Background Runner may not resolve a dispatch
-  // while the UI WebView is foregrounded. The task stores the supplied data in
-  // its native key/value store for the next OS-scheduled execution.
-  void BackgroundRunner.dispatchEvent({
-    label: RUNNER_LABEL,
-    event: RUNNER_EVENT,
-    details: {
-      preferences,
-      currentBuildVersion,
-      updatedAt: Date.now(),
-    },
-  }).catch(error => {
-    console.warn('[EduTrack] Could not sync background update preferences:', error);
-  });
+  // The channel must exist before the headless runner tries to post to it.
+  // Do not await dispatchEvent in the React lifecycle: the plugin may keep the
+  // foreground dispatch alive without resolving its promise.
+  void (async () => {
+    try {
+      await ensureUpdateNotificationChannel();
+    } catch (error) {
+      console.warn('[EduTrack] Could not prepare update notification channel:', error);
+    }
+    void BackgroundRunner.dispatchEvent({
+      label: RUNNER_LABEL,
+      event: RUNNER_EVENT,
+      details: {
+        preferences,
+        currentBuildVersion,
+        updatedAt: Date.now(),
+        checkImmediately: preferences.backgroundEnabled && preferences.notificationsEnabled,
+      },
+    }).catch(error => {
+      console.warn('[EduTrack] Could not sync background update preferences:', error);
+    });
+  })();
 }
 
 export function saveUpdateBackgroundPreferences(

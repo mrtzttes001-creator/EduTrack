@@ -36,7 +36,7 @@ function createRunner({ fetchImpl, preferences = {}, connectionType = 'wifi' } =
     assert.equal(typeof handlers[name], 'function', `handler ${name} exists`);
     handlers[name](resolve, reject, args);
   });
-  const syncPreferences = () => invoke('syncUpdatePreferences', {
+  const syncPreferences = ({ checkImmediately = false } = {}) => invoke('syncUpdatePreferences', {
     preferences: {
       backgroundEnabled: true,
       notificationsEnabled: true,
@@ -46,6 +46,7 @@ function createRunner({ fetchImpl, preferences = {}, connectionType = 'wifi' } =
       ...preferences,
     },
     currentBuildVersion: INSTALLED,
+    checkImmediately,
   });
   return {
     invoke, syncPreferences, notifications, values,
@@ -138,4 +139,15 @@ test('Wi-Fi-only preference skips background checks on mobile data', async () =>
   await runner.invoke('checkForUpdates');
   assert.equal(runner.fetchCalls, 0);
   assert.equal(runner.notifications.length, 0);
+});
+
+
+test('enabling update alerts performs an immediate check and schedules the notification', async () => {
+  const runner = createRunner({ fetchImpl: async () => response(manifest()) });
+  const startedAt = Date.now();
+  await runner.syncPreferences({ checkImmediately: true });
+  assert.equal(runner.fetchCalls, 1);
+  assert.equal(runner.notifications.length, 1);
+  assert.equal(runner.notifications[0].actionTypeId, 'open-updates');
+  assert.ok(runner.notifications[0].scheduleAt.getTime() > startedAt);
 });
