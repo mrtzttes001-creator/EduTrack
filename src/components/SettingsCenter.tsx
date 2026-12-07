@@ -5,6 +5,7 @@ import { db } from '../firebase';
 import {
   getUpdateBackgroundPreferences,
   getUpdateNotificationPermission,
+  openUpdateNotificationSettings,
   requestUpdateNotificationPermission,
   saveUpdateBackgroundPreferences,
   sendUpdateNotificationTest,
@@ -110,6 +111,44 @@ export default function SettingsCenter({ user, isAdmin, accountName }: Props) {
     }
   }
 
+  async function enableUpdateNotifications() {
+    setNotificationBusy(true);
+    setNotice('');
+    try {
+      const granted = await requestUpdateNotificationPermission();
+      const status = await getUpdateNotificationPermission();
+      setNotificationPermission(status);
+      if (!granted) {
+        setNotice('لم يتم تفعيل الإشعارات بعد. اسمح بإشعارات EduTrack من نافذة Android أو افتح إعدادات إشعارات التطبيق أدناه.');
+        return;
+      }
+      const next = { ...updatePreferences, notificationsEnabled: true };
+      setUpdatePreferences(next);
+      saveUpdateBackgroundPreferences(next);
+      setNotice('تم السماح بإشعارات EduTrack وإنشاء قناة تحديثات جديدة. أرسل إشعاراً تجريبياً للتأكد من ظهورها في لوحة الإشعارات.');
+    } catch (error) {
+      console.error('[EduTrack] Android notification permission request failed:', error);
+      setNotificationPermission(await getUpdateNotificationPermission());
+      setNotice(error instanceof Error ? error.message : 'تعذّر طلب إذن إشعارات Android.');
+    } finally {
+      setNotificationBusy(false);
+    }
+  }
+
+  async function openNotificationSettings() {
+    setNotificationBusy(true);
+    setNotice('');
+    try {
+      await openUpdateNotificationSettings();
+      setNotice('افتح صفحة إشعارات EduTrack في Android، ثم فعّل السماح بالإشعارات والقنوات.');
+    } catch (error) {
+      console.error('[EduTrack] Could not open Android notification settings:', error);
+      setNotice(error instanceof Error ? error.message : 'تعذّر فتح إعدادات إشعارات التطبيق.');
+    } finally {
+      setNotificationBusy(false);
+    }
+  }
+
   async function sendTestNotification() {
     setNotificationBusy(true);
     setNotice('');
@@ -159,9 +198,17 @@ export default function SettingsCenter({ user, isAdmin, accountName }: Props) {
         <div className="settings-info-list">
           <article>
             <b>حالة إذن الإشعارات</b>
-            <p>{notificationPermission === 'granted' ? 'الإذن ممنوح ويمكن عرض التنبيهات.' : notificationPermission === 'denied' ? 'الإذن مرفوض. افتح إعدادات Android واسمح بإشعارات EduTrack.' : notificationPermission === 'unsupported' ? 'ميزة الإشعار بالخلفية متاحة في تطبيق Android المثبّت.' : 'لم يتم التحقق من إذن الإشعارات بعد.'}</p>
+            <p>{notificationPermission === 'granted' ? 'الإشعارات مفعّلة لهذا التطبيق. يمكنك إرسال إشعار تجريبي للتحقق.' : notificationPermission === 'denied' ? 'إشعارات EduTrack محظورة من Android. استخدم زر فتح إعدادات الإشعارات وفعّل السماح بالإشعارات.' : notificationPermission === 'unsupported' ? 'هذه الصلاحية تتوفر في تطبيق Android المثبّت، وليست في نسخة الموقع.' : notificationPermission === 'prompt' || notificationPermission === 'prompt-with-rationale' ? 'لم تمنح التطبيق إذن الإشعارات بعد. اضغط زر السماح أدناه لإظهار نافذة Android.' : 'جارٍ التحقق من إذن إشعارات Android.'}</p>
           </article>
         </div>
+        {notificationPermission !== 'unsupported' && <div className="update-permission-actions">
+          <button className="primary-btn" type="button" onClick={() => void enableUpdateNotifications()} disabled={notificationBusy || notificationPermission === 'granted'}>
+            {notificationBusy ? 'جارٍ التحقق…' : notificationPermission === 'granted' ? 'إشعارات Android مفعّلة' : 'السماح بإشعارات التحديثات'}
+          </button>
+          <button className="outline-btn" type="button" onClick={() => void openNotificationSettings()} disabled={notificationBusy}>
+            فتح إعدادات إشعارات EduTrack
+          </button>
+        </div>}
         <label className="update-preference-row">
           <span><b>فحص التحديثات بالخلفية</b><small>يعمل عبر جدولة النظام حتى عندما لا تكون المنصة مفتوحة</small></span>
           <input type="checkbox" checked={updatePreferences.backgroundEnabled} onChange={e => setUpdatePreferences(current => ({ ...current, backgroundEnabled: e.target.checked }))} />
