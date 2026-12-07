@@ -314,9 +314,10 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
             checksum: update.checksum,
           });
         } catch (fallbackError) {
-          throw new Error(
-            `فشل الرابط المباشر: ${describeUpdateError(primaryError)} | فشل الرابط الاحتياطي: ${describeUpdateError(fallbackError)}`,
-          );
+          // Keep technical diagnostics in the developer console only.
+          console.error('[EduTrack] Primary OTA download route failed:', primaryError);
+          console.error('[EduTrack] Backup OTA download route failed:', fallbackError);
+          throw new Error('Both trusted update download routes failed.');
         }
       }
       localStorage.setItem('edutrack:update-progress:' + update.version, '100');
