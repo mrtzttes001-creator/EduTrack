@@ -26,3 +26,9 @@
 @media(max-width:760px){.sc-exam-grid{grid-template-columns:1fr}}
 
 .sc-exam-table-wrap{padding:0;overflow:hidden;margin-top:14px}.sc-exam-table-scroll{width:100%;overflow-x:auto}.sc-exam-table{width:100%;border-collapse:collapse;min-width:420px;text-align:right}.sc-exam-table th{padding:14px 16px;background:#102832;color:#9db8ae;font-size:11px;font-weight:700;white-space:nowrap}.sc-exam-table td{padding:14px 16px;border-top:1px solid #29434a;color:#dce8e2;font-size:12px;white-space:nowrap}.sc-exam-table td:nth-child(2){font:600 12px Manrope;color:#e6c574}.sc-exam-table td b{font-weight:700}.sc-exam-status{display:inline-block;padding:5px 9px;border-radius:18px;font-size:10px}.sc-exam-status.upcoming{background:#1d4038;color:#a8d7b8}.sc-exam-status.past{background:#392d2f;color:#dca7a7}
+
+.sc-unit-intro{margin:0 0 14px;white-space:pre-wrap}
+.sc-unit-block{margin-top:14px;padding-top:13px;border-top:1px solid #29434a}
+.sc-unit-block h4{margin:0 0 8px;color:#e6c574;font-size:12px}
+.sc-unit-block p,.sc-unit-block li{color:#d0dfd8;font-size:11px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere}
+.sc-unit-block ul{margin:0;padding-right:20px}
