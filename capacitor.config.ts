@@ -10,6 +10,10 @@ const config: CapacitorConfig = {
     backgroundColor: '#09151d',
   },
   plugins: {
+    LocalNotifications: {
+      smallIcon: 'ic_stat_edutrack',
+      iconColor: '#FFFFFF',
+    },
     SplashScreen: {
       launchShowDuration: 900,
       launchAutoHide: true,

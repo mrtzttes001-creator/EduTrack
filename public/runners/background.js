@@ -102,6 +102,7 @@ async function checkForUpdates(force = false) {
     scheduleAt: new Date(Date.now() + 1000),
     actionTypeId: 'open-updates',
     channelId: NOTIFICATION_CHANNEL,
+    smallIcon: 'ic_stat_edutrack',
     group: NOTIFICATION_CHANNEL,
     autoCancel: true,
     extra: {

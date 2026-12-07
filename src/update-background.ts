@@ -203,6 +203,8 @@ export async function sendUpdateNotificationTest(): Promise<void> {
       body: 'إعداد الإشعارات يعمل بشكل صحيح على هذا الجهاز.',
       schedule: { at: new Date(Date.now() + 1200) },
       channelId: UPDATE_NOTIFICATION_CHANNEL,
+      smallIcon: 'ic_stat_edutrack',
+      iconColor: '#FFFFFF',
       extra: { route: 'updates', source: 'notification-test' },
     }],
   });
