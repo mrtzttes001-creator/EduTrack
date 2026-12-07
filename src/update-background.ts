@@ -141,7 +141,7 @@ export async function requestUpdateNotificationPermission(): Promise<boolean> {
   if (Capacitor.getPlatform() === 'android') {
     const channels = await LocalNotifications.listChannels();
     const updateChannel = channels.channels.find(channel => channel.id === UPDATE_NOTIFICATION_CHANNEL);
-    if (!updateChannel || updateChannel.importance === 0) return false;
+    if (updateChannel && updateChannel.importance === 0) return false;
   }
   return true;
 }
@@ -176,7 +176,7 @@ export async function getUpdateNotificationPermission(): Promise<string> {
     if (Capacitor.getPlatform() === 'android') {
       const channels = await LocalNotifications.listChannels();
       const updateChannel = channels.channels.find(channel => channel.id === UPDATE_NOTIFICATION_CHANNEL);
-      if (!updateChannel || updateChannel.importance === 0) return 'denied';
+      if (updateChannel && updateChannel.importance === 0) return 'denied';
     }
     const runner = await BackgroundRunner.checkPermissions();
     if (runner.notifications !== 'granted') return 'denied';
