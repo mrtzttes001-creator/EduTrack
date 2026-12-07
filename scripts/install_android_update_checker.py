@@ -62,10 +62,10 @@ if "registerPlugin(UpdateCheckPlugin.class);" not in source:
 if "onNewIntent(Intent intent)" not in source:
     source = source.replace(
         "import com.getcapacitor.BridgeActivity;",
-        "import com.getcapacitor.BridgeActivity;\\nimport android.content.Intent;",
+        "import com.getcapacitor.BridgeActivity;\nimport android.content.Intent;",
         1,
     )
-    class_match = re.search(r"public\\s+class\\s+MainActivity\\s+extends\\s+BridgeActivity\\s*\\{", source)
+    class_match = re.search(r"public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{", source)
     if not class_match:
         raise SystemExit("Could not locate MainActivity for notification route handling.")
     insertion = class_match.end()
