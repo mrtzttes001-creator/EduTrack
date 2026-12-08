@@ -11,7 +11,7 @@ const DEFAULTS = {
   wifiOnly: false,
   currentBuildVersion: 'unknown'
 };
-const ALLOWED_INTERVALS = [15, 30, 60, 180, 360];
+const ALLOWED_INTERVALS = [5, 15, 30, 60, 180, 360];
 
 function readJson(value, fallback) {
   try { return value ? JSON.parse(value) : fallback; } catch (_) { return fallback; }
