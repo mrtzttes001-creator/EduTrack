@@ -5,6 +5,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { syncUpdateBackgroundPreferences } from './update-background';
+import { installScopedCopyBehavior } from './copy-behavior';
 import type { User } from 'firebase/auth';
 import { collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import {
@@ -136,6 +137,8 @@ export default function App({ user }: { user: User }) {
   const [switchingAccount, setSwitchingAccount] = useState(false);
   const [schoolDirectory, setSchoolDirectory] = useState<SchoolDirectory>(DEFAULT_SCHOOL_DIRECTORY);
   const [schoolDirectoryError, setSchoolDirectoryError] = useState('');
+  useEffect(() => installScopedCopyBehavior(), []);
+
   const gradeTotals = useMemo(() => sumGradeScores(grades), [grades]);
   const totalScoreLabel = gradeTotals.total > 0 ? `${formatScore(gradeTotals.mark)} / ${formatScore(gradeTotals.total)}` : '—';
   const timetableForDisplay = useMemo(() => timetable.map(day => ({
@@ -618,7 +621,7 @@ export default function App({ user }: { user: User }) {
         {isAdmin && page === 'admin' && <AdminGrades adminUid={user.uid} />}
         {isAdmin && page === 'admin-units' && <AdminBusinessUnits adminUid={user.uid} />}
         {isAdmin && page === 'admin-exams' && <AdminFinalExams adminUid={user.uid} />}
-        {isAdmin && page === 'admin-teachers' && <AdminTeachers adminUid={user.uid} />}
+        {isAdmin && page === 'admin-teachers' && <AdminTeachers adminUid={user.uid} emailVerified={user.emailVerified} />}
         {!isAdmin && page === 'final-exams' && <StudentFinalExams userId={user.uid} />}
 
         {page === 'dashboard' && <section className="page-content">
