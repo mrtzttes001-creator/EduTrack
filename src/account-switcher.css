@@ -204,3 +204,12 @@
  .account-switcher-dialog{width:100%!important;max-height:76vh!important;padding:16px!important}
 }
 @media(prefers-reduced-motion:reduce){.account-switcher-dialog{animation:none}}
+
+
+/* Focused transition while Firebase validates and activates a saved account. */
+.account-switch-loading{position:fixed;inset:0;z-index:12000;display:grid;place-items:center;padding:20px;background:rgba(5,16,24,.78);backdrop-filter:blur(8px)}
+.account-switch-loading-card{width:min(330px,100%);display:flex;flex-direction:column;align-items:center;gap:11px;padding:27px 22px;border:1px solid rgba(125,190,174,.3);border-radius:19px;background:linear-gradient(150deg,#142d35,#0d202a);box-shadow:0 24px 70px #0007;color:#eaf3ef;text-align:center}
+.account-switch-loading-card b{font-size:15px}.account-switch-loading-card small{color:#9bb4b1;font-size:11px;line-height:1.7}
+.account-switch-spinner{width:42px;height:42px;border:3px solid #36554f;border-top-color:#e1bd70;border-right-color:#72c8a9;border-radius:50%;animation:account-switch-spin .8s linear infinite}
+@keyframes account-switch-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.account-switch-spinner{animation:none;border-top-color:#72c8a9}}
