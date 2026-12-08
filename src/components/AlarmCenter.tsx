@@ -59,6 +59,11 @@ function nextOccurrence(time: string, days: number[]) {
   return null;
 }
 
+function alarmNotificationIds(alarm: StudyAlarm): number[] {
+  const recurringIds = Array.isArray(alarm.notificationIds) ? alarm.notificationIds : [];
+  return [...new Set([...recurringIds, alarm.id + 1000000000])];
+}
+
 function formatDays(days: number[]) {
   if (days.length === 7) return 'كل أيام الأسبوع';
   if (days.length === 5 && [0, 1, 2, 3, 4].every(day => days.includes(day))) return 'أيام الدراسة';
@@ -245,7 +250,7 @@ function AlarmCenter({ userId, subjects, visible }: { userId: string; subjects: 
     return status.exact_alarm === 'granted';
   }
 
-  async function scheduleNative(alarm: StudyAlarm, oldIds: number[] = alarm.notificationIds || []) {
+  async function scheduleNative(alarm: StudyAlarm, oldIds: number[] = alarmNotificationIds(alarm)) {
     if (!Capacitor.isNativePlatform()) return null;
     // Android uses ONE native AlarmManager pipeline. Do not also schedule
     // Capacitor LocalNotifications with the same IDs: that second notification
@@ -290,7 +295,7 @@ function AlarmCenter({ userId, subjects, visible }: { userId: string; subjects: 
         notificationIds: days.map(day => id + day + 1),
         ringtoneUri,
       };
-      const scheduleWarning = Capacitor.isNativePlatform() ? await scheduleNative(alarm, existing ? existing.notificationIds : []) : null;
+      const scheduleWarning = Capacitor.isNativePlatform() ? await scheduleNative(alarm, existing ? alarmNotificationIds(existing) : []) : null;
       if (ringtonePreviewPlaying && Capacitor.isNativePlatform()) {
         try { await StudyAlarmNative.stopRingtonePreview(); } catch { /* preview may have ended */ }
         setRingtonePreviewPlaying(false);
@@ -321,10 +326,18 @@ function AlarmCenter({ userId, subjects, visible }: { userId: string; subjects: 
   async function toggleAlarm(alarm: StudyAlarm) {
     const updated = { ...alarm, enabled: !alarm.enabled };
     try {
-      if (Capacitor.isNativePlatform() && updated.enabled) await ensureExactAlarmPermission();
-      const scheduleWarning = Capacitor.isNativePlatform() ? await scheduleNative(updated, alarm.notificationIds) : null;
+      const exactAllowed = Capacitor.isNativePlatform() && updated.enabled
+        ? await ensureExactAlarmPermission()
+        : true;
+      const scheduleWarning = Capacitor.isNativePlatform()
+        ? await scheduleNative(updated, alarmNotificationIds(alarm))
+        : null;
       setAlarms(current => current.map(item => item.id === alarm.id ? updated : item));
-      setMessage(scheduleWarning ? 'تم التفعيل، لكن قد يتأخر التنبيه دون إذن المنبّهات الدقيقة.' : (updated.enabled ? 'تم تفعيل المنبّه.' : 'تم إيقاف المنبّه.'));
+      setMessage(updated.enabled && !exactAllowed
+        ? 'تم تفعيل المنبّه بإشعار احتياطي؛ اسمح بالمنبّهات الدقيقة ليعمل في وقته المحدد.'
+        : scheduleWarning
+          ? 'تم التفعيل، لكن قد يتأخر التنبيه دون إذن المنبّهات الدقيقة.'
+          : (updated.enabled ? 'تم تفعيل المنبّه.' : 'تم إيقاف المنبّه.'));
     } catch (error) {
       console.error('EduTrack alarm update failed:', error);
       setMessage('تعذّر تحديث المنبّه. تحقق من صلاحيات الإشعارات.');
@@ -333,9 +346,10 @@ function AlarmCenter({ userId, subjects, visible }: { userId: string; subjects: 
 
   async function deleteAlarm(alarm: StudyAlarm) {
     try {
-      if (Capacitor.isNativePlatform() && alarm.notificationIds.length) {
-        await LocalNotifications.cancel({ notifications: alarm.notificationIds.map(id => ({ id })) });
-        await StudyAlarmNative.cancel({ ids: alarm.notificationIds });
+      if (Capacitor.isNativePlatform()) {
+        const ids = alarmNotificationIds(alarm);
+        await LocalNotifications.cancel({ notifications: ids.map(id => ({ id })) });
+        await StudyAlarmNative.cancel({ ids });
       }
       setAlarms(current => current.filter(item => item.id !== alarm.id));
       setMessage('تم حذف المنبّه.');
