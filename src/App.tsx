@@ -14,6 +14,8 @@ import {
   prepareNewAccount,
 } from './firebase';
 import type { SavedAccount } from './firebase';
+import { DEFAULT_SCHOOL_DIRECTORY, resolveSubjectName, normalizeSchoolDirectory } from './school-directory';
+import type { SchoolDirectory } from './school-directory';
 const DayInfoPanel = lazy(() => import('./components/DayInfoPanel'));
 const UpdateCenter = lazy(() => import('./components/UpdateCenter'));
 import LiveUpdateNotice from './LiveUpdateNotice';
@@ -21,6 +23,7 @@ const Library = lazy(() => import('./components/Library'));
 const SettingsCenter = lazy(() => import('./components/SettingsCenter'));
 const AlarmCenter = lazy(() => import('./components/AlarmCenter'));
 const AdminGrades = lazy(() => import('./components/AdminGrades'));
+const AdminTeachers = lazy(() => import('./components/AdminTeachers'));
 const AdminBusinessUnits = lazy(() => import('./components/AdminLearningManager').then(module => ({ default: module.AdminBusinessUnits })));
 const AdminFinalExams = lazy(() => import('./components/AdminLearningManager').then(module => ({ default: module.AdminFinalExams })));
 const StudentBusinessUnits = lazy(() => import('./components/StudentPublishedContent').then(module => ({ default: module.StudentBusinessUnits })));
@@ -31,7 +34,7 @@ const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;
 }>('UpdateCheckNative');
 
-type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'settings';
+type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'admin-teachers' | 'settings';
 type Grade = { id: string; subject: string; title: string; date: string; mark: number; total: number; note: string; type: string };
 
 const ADMIN_EMAIL = 'hsamalsmwr0@gmail.com';
@@ -82,14 +85,7 @@ const tasks = [
   { title: 'تمرين 1.3: عرض تقييمي حول الابتكار والتطوير', criteria: 'C.P4 · C.M3 · C.D2', detail: 'دور الابتكار في استمرارية الشركة، تقييم نجاح حالات الابتكار، وكيف استخدمت الشركة الابتكار لمراجعة تقلبات السوق.' },
 ];
 
-const teachers = [
-  { name: 'الأستاذ يزيد البلاونة', subject: 'استكشاف الأعمال', initials: 'يز' },
-  { name: 'الأستاذ وليد', subject: 'التربية الإسلامية', initials: 'ول' },
-  { name: 'الأستاذ محمد الشطي', subject: 'اللغة العربية', initials: 'مح' },
-  { name: 'الأستاذ مروان', subject: 'الحاسوب', initials: 'مر' },
-  { name: 'الأستاذ موسى', subject: 'اللغة الإنجليزية', initials: 'مو' },
-  { name: 'الأستاذ عامر', subject: 'تمويل الأعمال', initials: 'عا' },
-];
+
 
 
 
@@ -139,8 +135,18 @@ export default function App({ user }: { user: User }) {
   });
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
+  const [switchingAccount, setSwitchingAccount] = useState(false);
+  const [schoolDirectory, setSchoolDirectory] = useState<SchoolDirectory>(DEFAULT_SCHOOL_DIRECTORY);
   const gradeTotals = useMemo(() => sumGradeScores(grades), [grades]);
   const totalScoreLabel = gradeTotals.total > 0 ? `${formatScore(gradeTotals.mark)} / ${formatScore(gradeTotals.total)}` : '—';
+  const timetableForDisplay = useMemo(() => timetable.map(day => ({
+    ...day, lessons: day.lessons.map(lesson => resolveSubjectName(lesson, schoolDirectory.subjects)),
+  })), [schoolDirectory.subjects]);
+  const alarmSubjectsForUser = useMemo(() => [...new Set([
+    ...timetableForDisplay.flatMap(day => day.lessons),
+    resolveSubjectName('مذاكرة عامة', schoolDirectory.subjects),
+    ...schoolDirectory.subjects.map(subject => subject.name),
+  ])], [timetableForDisplay, schoolDirectory.subjects]);
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     let active = true;
@@ -220,6 +226,17 @@ export default function App({ user }: { user: User }) {
     window.addEventListener('edutrack:update-availability', handleUpdateAvailability);
     return () => window.removeEventListener('edutrack:update-availability', handleUpdateAvailability);
   }, []);
+
+  useEffect(() => {
+    const directoryRef = doc(db, 'schoolDirectory', 'main');
+    return onSnapshot(directoryRef, snapshot => {
+      if (snapshot.exists()) setSchoolDirectory(normalizeSchoolDirectory(snapshot.data()));
+      else setSchoolDirectory(DEFAULT_SCHOOL_DIRECTORY);
+    }, error => {
+      console.warn('EduTrack school directory listener failed:', error);
+      setSchoolDirectory(DEFAULT_SCHOOL_DIRECTORY);
+    });
+  }, [user.uid]);
 
   useEffect(() => {
     if (isAdmin) return;
@@ -459,11 +476,15 @@ export default function App({ user }: { user: User }) {
   }
   async function chooseAccount(account: SavedAccount) {
     setAccountMenuOpen(false);
+    if (switchingAccount || account.uid === user.uid) return;
+    setSwitchingAccount(true);
     try {
       await activateSavedAccount(account);
     } catch (error) {
       console.error('EduTrack saved account switch failed:', error);
-      setSyncStatus('تعذّر تبديل الحساب · حاول مرة أخرى');
+      setSyncStatus('تعذّر تحديث الحساب. حاول مرة أخرى.');
+    } finally {
+      setSwitchingAccount(false);
     }
   }
   async function addAnotherAccount() {
@@ -490,6 +511,7 @@ export default function App({ user }: { user: User }) {
     { id: 'admin' as Page, label: 'الطلاب والعلامات', short: '01' },
     { id: 'admin-units' as Page, label: 'إدارة وحدات الأعمال', short: '02' },
     { id: 'admin-exams' as Page, label: 'الامتحانات النهائية', short: '03' },
+    { id: 'admin-teachers' as Page, label: 'المعلمون والمواد', short: '04' },
   ] : nav;
   const title = (isAdmin ? visibleNav.find(item => item.id === page)?.label : nav.find(item => item.id === page)?.label) || (page === 'settings' ? 'الإعدادات' : page === 'updates' ? 'التحديثات' : 'الرئيسية');
   return (
@@ -589,6 +611,7 @@ export default function App({ user }: { user: User }) {
         {isAdmin && page === 'admin' && <AdminGrades adminUid={user.uid} />}
         {isAdmin && page === 'admin-units' && <AdminBusinessUnits adminUid={user.uid} />}
         {isAdmin && page === 'admin-exams' && <AdminFinalExams adminUid={user.uid} />}
+        {isAdmin && page === 'admin-teachers' && <AdminTeachers adminUid={user.uid} />}
         {!isAdmin && page === 'final-exams' && <StudentFinalExams userId={user.uid} />}
 
         {page === 'dashboard' && <section className="page-content">
@@ -625,7 +648,7 @@ export default function App({ user }: { user: User }) {
 
         {page === 'timetable' && <section className="page-content">
           <div className="page-intro"><span className="section-kicker">تنظيم الأسبوع</span><h1>الجدول المدرسي</h1><p>الجدول الذي زوّدتني به، موزّع على الحصص الست لكل يوم مدرج.</p></div>
-          <div className="timetable-grid">{timetable.map((day, index) => <article className="day-card" key={day.day}><div className="day-head"><div><small>DAY 0{index + 1}</small><h3>{day.day}</h3></div><span>{day.lessons.length} حصص</span></div>{day.lessons.map((lesson, i) => <div className="lesson" key={i}><span className="lesson-no">{String(i + 1).padStart(2, '0')}</span><span className={`subject-dot dot-${lesson === 'استكشاف الأعمال' ? 'green' : lesson === 'تمويل الأعمال' ? 'gold' : lesson === 'اللغة الإنجليزية' ? 'blue' : 'muted'}`} /><b>{lesson}</b></div>)}</article>)}</div>
+          <div className="timetable-grid">{timetableForDisplay.map((day, index) => <article className="day-card" key={day.day}><div className="day-head"><div><small>DAY 0{index + 1}</small><h3>{day.day}</h3></div><span>{day.lessons.length} حصص</span></div>{day.lessons.map((lesson, i) => <div className="lesson" key={i}><span className="lesson-no">{String(i + 1).padStart(2, '0')}</span><span className={`subject-dot dot-${lesson === 'استكشاف الأعمال' ? 'green' : lesson === 'تمويل الأعمال' ? 'gold' : lesson === 'اللغة الإنجليزية' ? 'blue' : 'muted'}`} /><b>{lesson}</b></div>)}</article>)}</div>
           
         </section>}
 
@@ -694,9 +717,9 @@ export default function App({ user }: { user: User }) {
           {grades.length === 0 ? <div className="content-card empty-state"><span>◌</span><b>لا تتوفر بيانات كافية</b><small>ستظهر مقارنة المواد بعد تسجيل التقييمات.</small><button className="outline-btn" onClick={() => go('grades')}>اذهب إلى سجل العلامات</button></div> : <div className="subject-performance">{Object.entries(grades.reduce<Record<string, { mark: number; total: number; count: number }>>((acc, grade) => { const item = acc[grade.subject] || { mark: 0, total: 0, count: 0 }; item.mark += Number(grade.mark) || 0; item.total += Number(grade.total) || 0; item.count += 1; acc[grade.subject] = item; return acc; }, {})).map(([subject, totals]) => { const progress = totals.total > 0 ? Math.min(100, Math.max(0, totals.mark / totals.total * 100)) : 0; return <div className="content-card subject-progress" key={subject}><div><b>{subject}</b><span>{formatScore(totals.mark)} / {formatScore(totals.total)}</span></div><div className="progress-track"><i style={{ width: `${progress}%` }} /></div><small>{totals.count} تقييم</small></div>; })}</div>}
         </section>}
 
-        {page === 'teachers' && <section className="page-content"><div className="page-intro"><span className="section-kicker">PEOPLE & SUBJECTS</span><h1>دليل المعلمين</h1><p>أسماء المعلمين والمواد كما وردت في بيانات المنصة الأصلية.</p></div><div className="teacher-grid">{teachers.map((teacher, i) => <article className="content-card teacher-card" key={teacher.name}><div className={`teacher-avatar avatar-${i % 4}`}>{teacher.initials}</div><div><h3>{teacher.name}</h3><p>{teacher.subject}</p></div><span className="teacher-index">0{i + 1}</span></article>)}</div></section>}
+        {page === 'teachers' && <section className="page-content"><div className="page-intro"><span className="section-kicker">PEOPLE & SUBJECTS</span><h1>دليل المعلمين</h1><p>الأسماء والمواد المعتمدة من إدارة المنصة.</p></div><div className="teacher-grid">{schoolDirectory.teachers.map((teacher, i) => <article className="content-card teacher-card" key={teacher.id}><div className={`teacher-avatar avatar-${i % 4}`}>{teacher.name.trim().split(/\\s+/).filter(Boolean).slice(-2).map(word => word[0]).join('')}</div><div><h3>{teacher.name}</h3><p>{schoolDirectory.subjects.find(subject => subject.id === teacher.subjectId)?.name || 'بدون مادة'}</p></div><span className="teacher-index">{String(i + 1).padStart(2, '0')}</span></article>)}</div>{!schoolDirectory.teachers.length && <div className="content-card admin-empty">لم تتم إضافة معلمين بعد.</div>}</section>}
 
-        <AlarmCenter userId={user.uid} subjects={alarmSubjects} visible={page === 'alarm'} />
+        <AlarmCenter userId={user.uid} subjects={alarmSubjectsForUser} visible={page === 'alarm'} />
 
         {page === 'updates' && <section className="page-content"><UpdateCenter isAdmin={isAdmin} /></section>}
 
@@ -705,6 +728,12 @@ export default function App({ user }: { user: User }) {
         {page === 'library' && <Library />}
         </Suspense>
       </main>
+      {switchingAccount && createPortal(
+        <div className="account-switch-loading" role="status" aria-live="polite" aria-busy="true">
+          <div className="account-switch-loading-card"><span className="account-switch-spinner" /><b>جارٍ تحديث بيانات الحساب</b><small>يتم تجهيز معلومات الحساب الجديد…</small></div>
+        </div>,
+        document.body
+      )}
       <LiveUpdateNotice />
       {mobileMenu && <button className="mobile-scrim" aria-label="إغلاق القائمة" onClick={() => setMobileMenu(false)} />}
     </div>
