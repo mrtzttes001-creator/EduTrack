@@ -169,8 +169,18 @@ export default function AdminTeachers({ adminUid, emailVerified }: { adminUid: s
         throw new Error('DIRECTORY_SERVER_VERIFICATION_FAILED');
       }
       const published = normalizeSchoolDirectory(publishedSnapshot.data());
-      const matchesTeachers = JSON.stringify(published.teachers) === JSON.stringify(cleanTeachers);
-      const matchesSubjects = JSON.stringify(published.subjects) === JSON.stringify(cleanSubjects);
+      const matchesTeachers = published.teachers.length === cleanTeachers.length
+        && published.teachers.every((teacher, index) => {
+          const expected = cleanTeachers[index];
+          return teacher.id === expected.id
+            && teacher.name === expected.name
+            && teacher.subjectId === expected.subjectId;
+        });
+      const matchesSubjects = published.subjects.length === cleanSubjects.length
+        && published.subjects.every((subject, index) => {
+          const expected = cleanSubjects[index];
+          return subject.id === expected.id && subject.name === expected.name;
+        });
       if (!matchesTeachers || !matchesSubjects) {
         throw new Error('DIRECTORY_SERVER_VERIFICATION_FAILED');
       }
