@@ -220,3 +220,31 @@ button{cursor:pointer}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Keep interface chrome out of text selection and clipboard output. */
+.app-shell button,
+.app-shell input,
+.app-shell select,
+.app-shell textarea,
+.app-shell [role="button"],
+.app-shell [data-no-copy],
+.app-shell .no-copy,
+.app-shell .section-kicker,
+.app-shell .teacher-avatar,
+.app-shell .teacher-index,
+.app-shell .task-number,
+.app-shell .stat-icon,
+.app-shell .subject-dot,
+.app-shell .live-dot,
+.app-shell .sidebar,
+.app-shell .topbar,
+.app-shell .page-footer,
+.app-shell .pdfjs-toolbar,
+.app-shell .book-actions,
+.app-shell .at-save-bar,
+.app-shell .status,
+.app-shell .unit-chip {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
