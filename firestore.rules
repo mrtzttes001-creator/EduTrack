@@ -122,10 +122,12 @@ service cloud.firestore {
       allow create, update, delete: if isAccountManager();
     }
 
-    // The school directory is public to verified student accounts and editable only by the manager.
+    // The single shared school directory can be read by verified accounts.
+    // Only the verified account manager may create or update it; nobody may delete it.
     match /schoolDirectory/main {
-      allow read: if isVerifiedUser();
-      allow create, update, delete: if isAccountManager();
+      allow get: if isVerifiedUser();
+      allow create, update: if isAccountManager();
+      allow delete: if false;
     }
 
     // Published final exams are visible to every verified student account.
