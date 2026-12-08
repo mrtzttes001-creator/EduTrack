@@ -135,6 +135,7 @@ export default function App({ user }: { user: User }) {
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
   const [switchingAccount, setSwitchingAccount] = useState(false);
   const [schoolDirectory, setSchoolDirectory] = useState<SchoolDirectory>(DEFAULT_SCHOOL_DIRECTORY);
+  const [schoolDirectoryError, setSchoolDirectoryError] = useState('');
   const gradeTotals = useMemo(() => sumGradeScores(grades), [grades]);
   const totalScoreLabel = gradeTotals.total > 0 ? `${formatScore(gradeTotals.mark)} / ${formatScore(gradeTotals.total)}` : '—';
   const timetableForDisplay = useMemo(() => timetable.map(day => ({
@@ -228,11 +229,19 @@ export default function App({ user }: { user: User }) {
   useEffect(() => {
     const directoryRef = doc(db, 'schoolDirectory', 'main');
     return onSnapshot(directoryRef, snapshot => {
+      setSchoolDirectoryError('');
       if (snapshot.exists()) setSchoolDirectory(normalizeSchoolDirectory(snapshot.data()));
-      else setSchoolDirectory(DEFAULT_SCHOOL_DIRECTORY);
+      else {
+        setSchoolDirectory(DEFAULT_SCHOOL_DIRECTORY);
+        setSchoolDirectoryError('لم يتم نشر دليل المعلمين بعد. اطلب من المدير حفظ التغييرات ونشر قواعد Firestore.');
+      }
     }, error => {
       console.warn('EduTrack school directory listener failed:', error);
       setSchoolDirectory(DEFAULT_SCHOOL_DIRECTORY);
+      const code = (error as { code?: string }).code || '';
+      setSchoolDirectoryError(code === 'permission-denied'
+        ? 'تعذّر تحميل قائمة المعلمين بسبب صلاحيات قاعدة البيانات. يجب نشر قواعد Firestore المحدّثة على مشروع edutrack-13bae.'
+        : 'تعذّر تحديث قائمة المعلمين. تحقق من الاتصال بالإنترنت ثم أعد فتح الصفحة.');
     });
   }, [user.uid]);
 
@@ -715,7 +724,7 @@ export default function App({ user }: { user: User }) {
           {grades.length === 0 ? <div className="content-card empty-state"><span>◌</span><b>لا تتوفر بيانات كافية</b><small>ستظهر مقارنة المواد بعد تسجيل التقييمات.</small><button className="outline-btn" onClick={() => go('grades')}>اذهب إلى سجل العلامات</button></div> : <div className="subject-performance">{Object.entries(grades.reduce<Record<string, { mark: number; total: number; count: number }>>((acc, grade) => { const item = acc[grade.subject] || { mark: 0, total: 0, count: 0 }; item.mark += Number(grade.mark) || 0; item.total += Number(grade.total) || 0; item.count += 1; acc[grade.subject] = item; return acc; }, {})).map(([subject, totals]) => { const progress = totals.total > 0 ? Math.min(100, Math.max(0, totals.mark / totals.total * 100)) : 0; return <div className="content-card subject-progress" key={subject}><div><b>{subject}</b><span>{formatScore(totals.mark)} / {formatScore(totals.total)}</span></div><div className="progress-track"><i style={{ width: `${progress}%` }} /></div><small>{totals.count} تقييم</small></div>; })}</div>}
         </section>}
 
-        {page === 'teachers' && <section className="page-content"><div className="page-intro"><span className="section-kicker">PEOPLE & SUBJECTS</span><h1>دليل المعلمين</h1><p>الأسماء والمواد المعتمدة من إدارة المنصة.</p></div><div className="teacher-grid">{schoolDirectory.teachers.map((teacher, i) => <article className="content-card teacher-card" key={teacher.id}><div className={`teacher-avatar avatar-${i % 4}`}>{teacher.name.trim().split(/\s+/).filter(Boolean).slice(-2).map(word => word[0]).join('')}</div><div><h3>{teacher.name}</h3><p>{schoolDirectory.subjects.find(subject => subject.id === teacher.subjectId)?.name || 'بدون مادة'}</p></div><span className="teacher-index">{String(i + 1).padStart(2, '0')}</span></article>)}</div>{!schoolDirectory.teachers.length && <div className="content-card admin-empty">لم تتم إضافة معلمين بعد.</div>}</section>}
+        {page === 'teachers' && <section className="page-content"><div className="page-intro"><span className="section-kicker">PEOPLE & SUBJECTS</span><h1>دليل المعلمين</h1><p>الأسماء والمواد المعتمدة من إدارة المنصة.</p></div>{schoolDirectoryError && <div className="content-card" role="alert"><b>تعذّر تحديث دليل المعلمين</b><p>{schoolDirectoryError}</p></div>}<div className="teacher-grid">{schoolDirectory.teachers.map((teacher, i) => <article className="content-card teacher-card" key={teacher.id}><div className={`teacher-avatar avatar-${i % 4}`}>{teacher.name.trim().split(/\s+/).filter(Boolean).slice(-2).map(word => word[0]).join('')}</div><div><h3>{teacher.name}</h3><p>{schoolDirectory.subjects.find(subject => subject.id === teacher.subjectId)?.name || 'بدون مادة'}</p></div><span className="teacher-index">{String(i + 1).padStart(2, '0')}</span></article>)}</div>{!schoolDirectory.teachers.length && <div className="content-card admin-empty">لم تتم إضافة معلمين بعد.</div>}</section>}
 
         <AlarmCenter userId={user.uid} subjects={alarmSubjectsForUser} visible={page === 'alarm'} />
 
