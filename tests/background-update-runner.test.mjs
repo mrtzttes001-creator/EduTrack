@@ -130,6 +130,20 @@ test('background checks remain disabled until the user enables them', async () =
 });
 
 
+test('five-minute update interval is accepted by the background runner', async () => {
+  const runner = createRunner({
+    fetchImpl: async () => response(manifest()),
+    preferences: { intervalMinutes: 5 },
+  });
+  runner.values.set(
+    'edutrack.update-background.state.v1',
+    JSON.stringify({ lastCheckAt: Date.now() - (5 * 60 * 1000) - 1000 }),
+  );
+  await runner.syncPreferences();
+  await runner.invoke('checkForUpdates');
+  assert.equal(runner.fetchCalls, 1);
+});
+
 test('Wi-Fi-only preference skips background checks on mobile data', async () => {
   const runner = createRunner({
     fetchImpl: async () => response(manifest()),
