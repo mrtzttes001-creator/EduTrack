@@ -254,13 +254,6 @@ jobs:
               JSArray alarms = call.getArray("alarms");
               if (alarms == null) { call.reject("alarms is required"); return; }
               Context c = getContext();
-              AlarmManager manager = (AlarmManager)c.getSystemService(Context.ALARM_SERVICE);
-              if (Build.VERSION.SDK_INT >= 31 && !manager.canScheduleExactAlarms()) {
-                Intent settings = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + c.getPackageName()));
-                c.startActivity(settings);
-                call.reject("Exact alarm permission is required");
-                return;
-              }
               try {
                 for (int i=0;i<alarms.length();i++) {
                   JSONObject item=alarms.getJSONObject(i);
@@ -368,8 +361,16 @@ jobs:
             static void schedule(Context c,int id,long at,String title,String body,String soundUri) {
               AlarmManager am=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);
               PendingIntent pi=pending(c,id,title,body,soundUri);
-              if(Build.VERSION.SDK_INT>=23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi);
-              else am.setExact(AlarmManager.RTC_WAKEUP,at,pi);
+              if(Build.VERSION.SDK_INT>=31 && !am.canScheduleExactAlarms()) {
+                // Without exact-alarm access, keep the reminder scheduled using
+                // Android's inexact idle-allowed API instead of rejecting it.
+                if(Build.VERSION.SDK_INT>=23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi);
+                else am.set(AlarmManager.RTC_WAKEUP,at,pi);
+              } else if(Build.VERSION.SDK_INT>=23) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi);
+              } else {
+                am.setExact(AlarmManager.RTC_WAKEUP,at,pi);
+              }
             }
             static void cancel(Context c,int id) {
               AlarmManager am=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);
