@@ -94,6 +94,23 @@ function rangeIsInside(range: Range, scope: HTMLElement): boolean {
 }
 
 function installScopedCopyBehavior(): () => void {
+  let adjustingSelection = false;
+
+  const onSelectionChange = () => {
+    if (adjustingSelection) return;
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
+    const range = selection.getRangeAt(0);
+    const scope = resolveCopyScope(selection.anchorNode) || activePageScope();
+    if (!scope || rangeIsInside(range, scope)) return;
+
+    // Also constrain Android's native long-press "Select all" action, which
+    // does not dispatch the keyboard shortcut handled below.
+    adjustingSelection = true;
+    try { selectScope(scope); }
+    finally { adjustingSelection = false; }
+  };
+
   const onKeyDown = (event: KeyboardEvent) => {
     if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'a' || event.altKey) return;
     if (isEditableTarget(event.target)) return;
@@ -144,10 +161,12 @@ function installScopedCopyBehavior(): () => void {
     }
   };
 
+  document.addEventListener('selectionchange', onSelectionChange, true);
   document.addEventListener('keydown', onKeyDown, true);
   document.addEventListener('copy', onCopy, true);
 
   return () => {
+    document.removeEventListener('selectionchange', onSelectionChange, true);
     document.removeEventListener('keydown', onKeyDown, true);
     document.removeEventListener('copy', onCopy, true);
   };
