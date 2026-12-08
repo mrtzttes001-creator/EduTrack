@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, getDocFromServer, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { DEFAULT_SCHOOL_DIRECTORY, normalizeSchoolDirectory } from '../school-directory';
 import type { SchoolDirectory } from '../school-directory';
@@ -10,7 +10,20 @@ function newId(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export default function AdminTeachers({ adminUid }: { adminUid: string }) {
+function withFirestoreTimeout<T>(promise: Promise<T>, timeoutMs = 15000): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error('DIRECTORY_SYNC_TIMEOUT')), timeoutMs);
+    promise.then(value => { window.clearTimeout(timer); resolve(value); }, reason => { window.clearTimeout(timer); reject(reason); });
+  });
+}
+
+function errorCode(reason: unknown): string {
+  return reason && typeof reason === 'object' && 'code' in reason
+    ? String((reason as { code?: unknown }).code || '')
+    : '';
+}
+
+export default function AdminTeachers({ adminUid, emailVerified }: { adminUid: string; emailVerified: boolean }) {
   const [directory, setDirectory] = useState<SchoolDirectory>(DEFAULT_SCHOOL_DIRECTORY);
   const [teacherName, setTeacherName] = useState('');
   const [teacherSubject, setTeacherSubject] = useState('');
@@ -86,7 +99,7 @@ export default function AdminTeachers({ adminUid }: { adminUid: string }) {
     }));
     setTeacherName('');
     setError('');
-    setNotice('أُضيف المعلم إلى القائمة. اضغط حفظ التغييرات لنشره للطلاب.');
+    setNotice('أُضيف المعلم إلى القائمة. اضغط «حفظ ونشر التغييرات» لإرساله إلى Firebase.');
   }
 
   function addSubject(event: FormEvent<HTMLFormElement>) {
@@ -108,6 +121,7 @@ export default function AdminTeachers({ adminUid }: { adminUid: string }) {
   }
 
   async function saveDirectory() {
+    if (saving) return;
     const cleanSubjects = directory.subjects.map(subject => ({ ...subject, name: subject.name.trim() }));
     const cleanTeachers = directory.teachers.map(teacher => ({ ...teacher, name: teacher.name.trim() }));
     if (cleanSubjects.some(subject => subject.name.length < 2)) {
@@ -123,21 +137,61 @@ export default function AdminTeachers({ adminUid }: { adminUid: string }) {
       setError('توجد مادة مرتبطة بمعلم لم تعد موجودة. اختر مادة أخرى.');
       return;
     }
+
+    if (!emailVerified) {
+      setError('لا يمكن النشر بهذا الحساب قبل توثيق البريد الإلكتروني للمدير؛ قواعد Firestore تشترط حساباً موثّقاً.');
+      return;
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setError('لا يوجد اتصال بالإنترنت. بقيت التعديلات في الصفحة ولم تُنشر للطلاب. اتصل بالإنترنت ثم أعد المحاولة.');
+      return;
+    }
+
     setSaving(true);
     setError('');
     setNotice('');
+    const payload = {
+      subjects: cleanSubjects,
+      teachers: cleanTeachers,
+      updatedAt: serverTimestamp(),
+      updatedBy: adminUid,
+    };
+
     try {
-      await setDoc(directoryRef, {
-        subjects: cleanSubjects,
-        teachers: cleanTeachers,
-        updatedAt: serverTimestamp(),
-        updatedBy: adminUid,
-      }, { merge: true });
+      // setDoc can remain pending while Firestore is offline. Bound the wait so
+      // the publish control can never stay stuck in its loading state forever.
+      await withFirestoreTimeout(setDoc(directoryRef, payload, { merge: true }), 15000);
+
+      // Confirm against the server (not the local optimistic cache) before
+      // telling the administrator that students can see the new directory.
+      const publishedSnapshot = await withFirestoreTimeout(getDocFromServer(directoryRef), 12000);
+      if (!publishedSnapshot.exists()) {
+        throw new Error('DIRECTORY_SERVER_VERIFICATION_FAILED');
+      }
+      const published = normalizeSchoolDirectory(publishedSnapshot.data());
+      const matchesTeachers = JSON.stringify(published.teachers) === JSON.stringify(cleanTeachers);
+      const matchesSubjects = JSON.stringify(published.subjects) === JSON.stringify(cleanSubjects);
+      if (!matchesTeachers || !matchesSubjects) {
+        throw new Error('DIRECTORY_SERVER_VERIFICATION_FAILED');
+      }
+
       setDirectory({ subjects: cleanSubjects, teachers: cleanTeachers });
-      setNotice('تم حفظ دليل المعلمين والمواد. ستظهر التغييرات تلقائياً لدى الطلاب.');
+      setNotice('تم نشر دليل المعلمين والمواد على الخادم بنجاح. بدأت مزامنته تلقائياً لدى الطلاب.');
     } catch (reason) {
-      console.error('EduTrack school directory save failed:', reason);
-      setError('تعذّر حفظ التغييرات. تحقق من صلاحيات الإدارة ثم حاول مجدداً.');
+      console.error('EduTrack school directory publish failed:', reason);
+      const code = errorCode(reason);
+      const message = reason instanceof Error ? reason.message : '';
+      if (message === 'DIRECTORY_SYNC_TIMEOUT') {
+        setError('انتهت مهلة النشر دون تأكيد من Firebase. لم يتم تأكيد وصول التغييرات للطلاب؛ افحص الإنترنت ثم أعد المحاولة.');
+      } else if (message === 'DIRECTORY_SERVER_VERIFICATION_FAILED') {
+        setError('وصل طلب الحفظ لكن تعذّر التحقق من النسخة المنشورة على الخادم. لم نعرض العملية كنجاح.');
+      } else if (code === 'permission-denied') {
+        setError('رفضت قواعد Firestore عملية النشر. تحقق من نشر firestore.rules على مشروع edutrack-13bae وأن حساب المدير موثّق.');
+      } else if (['unavailable', 'deadline-exceeded', 'network-request-failed'].includes(code) || !navigator.onLine) {
+        setError('تعذّر الاتصال بخادم Firebase. لم يتم تأكيد النشر؛ أعد المحاولة عند استقرار الإنترنت.');
+      } else {
+        setError('فشل نشر الدليل' + (code ? ' (' + code + ')' : '') + '. لم يتم تأكيد وصول التغييرات للطلاب.');
+      }
     } finally {
       setSaving(false);
     }
@@ -145,7 +199,7 @@ export default function AdminTeachers({ adminUid }: { adminUid: string }) {
 
   function removeTeacher(id: string) {
     setDirectory(current => ({ ...current, teachers: current.teachers.filter(teacher => teacher.id !== id) }));
-    setNotice('تم حذف المعلم من المسودة. احفظ التغييرات لتحديث دليل الطلاب.');
+    setNotice('تم حذف المعلم من المسودة. ا«حفظ ونشر التغييرات» لتحديث دليل الطلاب.');
   }
 
   function removeSubject(id: string) {
@@ -154,13 +208,13 @@ export default function AdminTeachers({ adminUid }: { adminUid: string }) {
       return;
     }
     setDirectory(current => ({ ...current, subjects: current.subjects.filter(subject => subject.id !== id) }));
-    setNotice('تم حذف المادة من المسودة. احفظ التغييرات لتحديث دليل الطلاب.');
+    setNotice('تم حذف المادة من المسودة. ا«حفظ ونشر التغييرات» لتحديث دليل الطلاب.');
   }
 
   return <section className="page-content admin-content-page admin-teachers-page">
     <div className="page-intro"><span className="section-kicker">SCHOOL DIRECTORY · MANAGEMENT</span>
       <h1>إدارة المعلمين والمواد</h1>
-      <p>عدّل أسماء المعلمين والمواد، وأضف سجلات جديدة. تُحدّث بيانات الطلاب تلقائياً بعد الحفظ.</p>
+      <p>عدّل أسماء المعلمين والمواد، وأضف سجلات جديدة. تظهر التغييرات لدى الطلاب بعد تأكيد وصولها إلى الخادم.</p>
     </div>
     <div className="ac-overview ac-overview-two">
       <div><span>المعلمون</span><b>{directory.teachers.length}</b></div>
@@ -208,7 +262,7 @@ export default function AdminTeachers({ adminUid }: { adminUid: string }) {
       {error && <p className="admin-error" role="alert">{error}</p>}
       {notice && <p className="admin-notice" role="status">{notice}</p>}
       <div className="at-save-bar"><span>التعديلات تبقى مسودة على هذه الصفحة حتى تضغط حفظ.</span>
-        <button className="primary-btn" type="button" disabled={saving} onClick={() => void saveDirectory()}>{saving ? 'جارٍ الحفظ...' : 'حفظ ونشر التغييرات'}</button>
+        <button className="primary-btn" type="button" disabled={saving} onClick={() => void saveDirectory()}>{saving ? 'جارٍ النشر والتحقق من وصول البيانات...' : 'حفظ ونشر التغييرات'}</button>
       </div>
     </>}
   </section>;
