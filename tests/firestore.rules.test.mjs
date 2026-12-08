@@ -157,6 +157,23 @@ test('manager-only collections reject student writes and allow verified manager 
   }));
 });
 
+test('verified students can read the school directory but only the manager can edit it', async () => {
+  const student = studentDb();
+  const directory = doc(student, 'schoolDirectory/main');
+  await assertSucceeds(setDoc(doc(managerDb(), 'schoolDirectory/main'), {
+    subjects: [{ id: 'arabic', name: 'اللغة العربية' }],
+    teachers: [{ id: 'teacher-a', name: 'الأستاذ أحمد', subjectId: 'arabic' }],
+  }));
+  await assertSucceeds(getDoc(directory));
+  await assertFails(setDoc(directory, {
+    subjects: [{ id: 'arabic', name: 'مادة معدلة من طالب' }],
+  }, { merge: true }));
+  await assertSucceeds(setDoc(doc(managerDb(), 'schoolDirectory/main'), {
+    subjects: [{ id: 'arabic', name: 'اللغة العربية المطورة' }],
+    teachers: [{ id: 'teacher-a', name: 'الأستاذ أحمد', subjectId: 'arabic' }],
+  }));
+});
+
 test('student profiles cannot be enumerated by student accounts', async () => {
   await assertFails(getDocs(collection(studentDb(), 'studentProfiles')));
   await assertSucceeds(getDocs(collection(managerDb(), 'studentProfiles')));
