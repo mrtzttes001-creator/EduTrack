@@ -40,13 +40,13 @@ export default function AdminTeachers({ adminUid }: { adminUid: string }) {
           updatedBy: adminUid,
         }).catch(reason => {
           console.error('EduTrack school directory initialization failed:', reason);
-          if (active) setError('تعذّر تجهيز دليل المعلمين والمواد. أعد المحاولة.');
+          if (active) setError('تعذّر تجهيز دليل المعلمين والمواد. تأكد من نشر قواعد Firestore المحدّثة ثم أعد المحاولة.');
         }).finally(() => { if (active) setLoading(false); });
       }
     }, reason => {
       console.error('EduTrack school directory listener failed:', reason);
       if (active) {
-        setError('تعذّر تحميل دليل المعلمين والمواد.');
+        setError('تعذّر تحميل دليل المعلمين والمواد. تأكد من نشر قواعد Firestore المحدّثة.');
         setLoading(false);
       }
     });
