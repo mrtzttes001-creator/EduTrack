@@ -122,6 +122,12 @@ service cloud.firestore {
       allow create, update, delete: if isAccountManager();
     }
 
+    // The school directory is public to verified student accounts and editable only by the manager.
+    match /schoolDirectory/main {
+      allow read: if isVerifiedUser();
+      allow create, update, delete: if isAccountManager();
+    }
+
     // Published final exams are visible to every verified student account.
     match /finalExams/{examId} {
       allow read: if isAccountManager()
