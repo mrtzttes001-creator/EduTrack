@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { doc, getDocFromServer, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
-import { db } from '../firebase';
+import { auth, db } from '../firebase';
 import { DEFAULT_SCHOOL_DIRECTORY, normalizeSchoolDirectory } from '../school-directory';
 import type { SchoolDirectory } from '../school-directory';
 import './admin-teachers.css';
@@ -139,7 +139,7 @@ export default function AdminTeachers({ adminUid, emailVerified }: { adminUid: s
     }
 
     if (!emailVerified) {
-      setError('لا يمكن النشر بهذا الحساب قبل توثيق البريد الإلكتروني للمدير؛ قواعد Firestore تشترط حساباً موثّقاً.');
+      setError('جلسة المدير لا تعرض بريداً موثّقاً. افتح الإعدادات الأمنية في الحساب، ثم أعد تسجيل الدخول بعد توثيق البريد.');
       return;
     }
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -158,6 +158,24 @@ export default function AdminTeachers({ adminUid, emailVerified }: { adminUid: s
     };
 
     try {
+      // Refresh the Firebase ID token before writing. The UI's emailVerified
+      // value can be newer than the email_verified claim cached in the ID token.
+      const manager = auth.currentUser;
+      if (!manager || manager.uid !== adminUid) {
+        throw new Error('MANAGER_SESSION_MISMATCH');
+      }
+      await manager.reload();
+      const refreshedManager = auth.currentUser;
+      if (!refreshedManager
+        || refreshedManager.uid !== adminUid
+        || refreshedManager.email?.trim().toLowerCase() !== 'hsamalsmwr0@gmail.com') {
+        throw new Error('MANAGER_ACCOUNT_MISMATCH');
+      }
+      if (!refreshedManager.emailVerified) {
+        throw new Error('MANAGER_EMAIL_NOT_VERIFIED');
+      }
+      await refreshedManager.getIdToken(true);
+
       // setDoc can remain pending while Firestore is offline. Bound the wait so
       // the publish control can never stay stuck in its loading state forever.
       await withFirestoreTimeout(setDoc(directoryRef, payload, { merge: true }), 15000);
@@ -191,12 +209,16 @@ export default function AdminTeachers({ adminUid, emailVerified }: { adminUid: s
       console.error('EduTrack school directory publish failed:', reason);
       const code = errorCode(reason);
       const message = reason instanceof Error ? reason.message : '';
-      if (message === 'DIRECTORY_SYNC_TIMEOUT') {
+      if (message === 'MANAGER_SESSION_MISMATCH' || message === 'MANAGER_ACCOUNT_MISMATCH') {
+        setError('حساب Firebase النشط لا يطابق حساب المدير المعتمد. سجّل الخروج ثم ادخل بحساب الإدارة الصحيح.');
+      } else if (message === 'MANAGER_EMAIL_NOT_VERIFIED') {
+        setError('البريد الإلكتروني لحساب المدير غير موثّق لدى Firebase. أكمل التوثيق ثم سجّل الدخول مجدداً.');
+      } else if (message === 'DIRECTORY_SYNC_TIMEOUT') {
         setError('انتهت مهلة النشر دون تأكيد من Firebase. لم يتم تأكيد وصول التغييرات للطلاب؛ افحص الإنترنت ثم أعد المحاولة.');
       } else if (message === 'DIRECTORY_SERVER_VERIFICATION_FAILED') {
         setError('وصل طلب الحفظ لكن تعذّر التحقق من النسخة المنشورة على الخادم. لم نعرض العملية كنجاح.');
       } else if (code === 'permission-denied') {
-        setError('رفضت قواعد Firestore عملية النشر. تحقق من نشر firestore.rules على مشروع edutrack-13bae وأن حساب المدير موثّق.');
+        setError('Firebase رفض الكتابة حتى بعد تحديث رمز المدير. هذا يعني أن القواعد المنشورة حالياً في مشروع edutrack-13bae لا تمنح حساب hsamalsmwr0@gmail.com صلاحية الكتابة إلى schoolDirectory/main. يجب نشر ملف firestore.rules من المستودع إلى Firestore Rules ثم إعادة المحاولة.');
       } else if (['unavailable', 'deadline-exceeded', 'network-request-failed'].includes(code) || !navigator.onLine) {
         setError('تعذّر الاتصال بخادم Firebase. لم يتم تأكيد النشر؛ أعد المحاولة عند استقرار الإنترنت.');
       } else {
