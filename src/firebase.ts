@@ -96,21 +96,32 @@ function appNameForEmail(email: string): string {
   return 'EduTrack-account-' + encodeURIComponent(email.trim().toLowerCase());
 }
 
-async function activateApp(name: string): Promise<User | null> {
+async function activateApp(name: string, refreshSession = false): Promise<User | null> {
   const nextApp = appForName(name);
   const nextAuth = getAuth(nextApp);
   await setPersistence(nextAuth, browserLocalPersistence).catch(() => undefined);
+
+  // Validate the saved session against Firebase before switching the live app
+  // references. A failed refresh leaves the current account untouched.
+  if (refreshSession && typeof navigator !== 'undefined' && !navigator.onLine) {
+    throw new Error('ACCOUNT_SESSION_REFRESH_UNAVAILABLE');
+  }
+  const nextUser = nextAuth.currentUser;
+  if (refreshSession && nextUser) await nextUser.getIdToken(true);
+
   activeAppName = name;
   auth = nextAuth;
   db = getFirestore(nextApp);
   authReady = Promise.resolve();
   try { localStorage.setItem(ACTIVE_APP_KEY, name); } catch { /* Firebase still persists its session. */ }
   notifyActiveAuthChanged();
-  return nextAuth.currentUser;
+  return nextUser;
 }
 
 export async function activateSavedAccount(account: SavedAccount): Promise<User | null> {
-  return activateApp(account.appName);
+  const user = await activateApp(account.appName, true);
+  if (user) rememberActiveAccount(user);
+  return user;
 }
 
 export async function signInAccount(email: string, password: string): Promise<User> {
