@@ -22,6 +22,7 @@ const UpdateCenter = lazy(() => import('./components/UpdateCenter'));
 import LiveUpdateNotice from './LiveUpdateNotice';
 const Library = lazy(() => import('./components/Library'));
 const StudentSuite = lazy(() => import('./components/StudentSuite'));
+const ParentPortal = lazy(() => import('./components/ParentPortal'));
 const SettingsCenter = lazy(() => import('./components/SettingsCenter'));
 const AlarmCenter = lazy(() => import('./components/AlarmCenter'));
 const AdminGrades = lazy(() => import('./components/AdminGrades'));
@@ -36,7 +37,7 @@ const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;
 }>('UpdateCheckNative');
 
-type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'student-suite' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'admin-teachers' | 'settings';
+type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'student-suite' | 'parent-portal' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'admin-teachers' | 'settings';
 type Grade = { id: string; subject: string; title: string; date: string; mark: number; total: number; note: string; type: string };
 
 const ADMIN_EMAIL = 'hsamalsmwr0@gmail.com';
@@ -66,10 +67,12 @@ const nav: { id: Page; label: string; short: string }[] = [
   { id: 'grades', label: 'العلامات', short: '04' },
   { id: 'performance', label: 'التحصيل', short: '05' },
   { id: 'student-suite', label: 'مركز الطالب', short: '06' },
-  { id: 'teachers', label: 'المعلمون', short: '07' },
-  { id: 'library', label: 'المكتبة', short: '08' },
-  { id: 'alarm', label: 'المنبّه الدراسي', short: '09' },
-  { id: 'final-exams', label: 'الامتحانات النهائية', short: '10' },
+  { id: 'parent-portal', label: 'بوابة ولي الأمر', short: '07' },
+
+  { id: 'teachers', label: 'المعلمون', short: '08' },
+  { id: 'library', label: 'المكتبة', short: '09' },
+  { id: 'alarm', label: 'المنبّه الدراسي', short: '10' },
+  { id: 'final-exams', label: 'الامتحانات النهائية', short: '11' },
 ];
 
 const timetable = [
@@ -730,6 +733,7 @@ export default function App({ user }: { user: User }) {
         </section>}
 
         {page === 'student-suite' && <StudentSuite userId={user.uid} grades={grades} />}
+        {page === 'parent-portal' && <ParentPortal userId={user.uid} />}
 
         {page === 'teachers' && <section className="page-content"><div className="page-intro"><span className="section-kicker">PEOPLE & SUBJECTS</span><h1>دليل المعلمين</h1><p>الأسماء والمواد المعتمدة من إدارة المنصة.</p></div>{schoolDirectoryError && <div className="content-card" role="alert"><b>تعذّر تحديث دليل المعلمين</b><p>{schoolDirectoryError}</p></div>}<div className="teacher-grid">{schoolDirectory.teachers.map((teacher, i) => <article className="content-card teacher-card" key={teacher.id}><div className={`teacher-avatar avatar-${i % 4}`}>{teacher.name.trim().split(/\s+/).filter(Boolean).slice(-2).map(word => word[0]).join('')}</div><div><h3>{teacher.name}</h3><p>{schoolDirectory.subjects.find(subject => subject.id === teacher.subjectId)?.name || 'بدون مادة'}</p></div><span className="teacher-index">{String(i + 1).padStart(2, '0')}</span></article>)}</div>{!schoolDirectory.teachers.length && <div className="content-card admin-empty">لم تتم إضافة معلمين بعد.</div>}</section>}
 
