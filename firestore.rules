@@ -245,6 +245,34 @@ service cloud.firestore {
       allow delete: if ownsStudentRecord(studentId);
     }
 
+    match /studentWorkspace/{studentId}/libraryBooks/{bookId} {
+      allow read, delete: if ownsStudentRecord(studentId);
+      allow create, update: if ownsStudentRecord(studentId)
+        && request.resource.data.keys().hasOnly([
+          'title', 'subject', 'savedAt', 'lastPage', 'storagePath',
+          'size', 'contentType', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'title', 'subject', 'savedAt', 'lastPage', 'storagePath',
+          'size', 'contentType', 'updatedAt'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 180
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() <= 80
+        && request.resource.data.savedAt is number
+        && request.resource.data.lastPage is number
+        && request.resource.data.lastPage >= 1
+        && request.resource.data.lastPage <= 5000
+        && request.resource.data.storagePath == 'studentLibraries/' + studentId + '/' + bookId + '.pdf'
+        && request.resource.data.size is number
+        && request.resource.data.size > 0
+        && request.resource.data.size <= 50 * 1024 * 1024
+        && request.resource.data.contentType == 'application/pdf'
+        && request.resource.data.updatedAt is timestamp;
+    }
+
     // Device alarm configurations are synced per student account; ringtone URIs remain local.
     match /studentWorkspace/{studentId}/settings/{settingId} {
       allow read: if ownsStudentRecord(studentId);
