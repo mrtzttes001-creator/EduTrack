@@ -13,6 +13,8 @@ import {
   getDocs,
   serverTimestamp,
   setDoc,
+  query,
+  where,
 } from 'firebase/firestore';
 
 const projectId = 'demo-edutrack-security-rules';
@@ -413,6 +415,16 @@ test('parent access is limited to explicitly linked student data and can be revo
   await assertSucceeds(getDoc(doc(parentOne, 'studentWorkspace/student-a/plannerEvents/event-1')));
   await assertSucceeds(getDoc(doc(parentOne, 'studentWorkspace/student-a/assignments/assignment-1')));
   await assertSucceeds(getDoc(doc(parentOne, 'parentLinks/student-a_parent-one')));
+  const parentLinks = await getDocs(query(
+    collection(parentOne, 'parentLinks'),
+    where('parentUid', '==', 'parent-one'),
+  ));
+  assert.equal(parentLinks.size, 1);
+  const studentLinks = await getDocs(query(
+    collection(studentDb('student-a'), 'parentLinks'),
+    where('studentUid', '==', 'student-a'),
+  ));
+  assert.equal(studentLinks.size, 2);
   await assertFails(getDoc(doc(parentOne, 'studentRecords/student-b/grades/grade-b')));
   await assertFails(getDoc(doc(parentOne, 'users/student-a/private/studentData')));
   await assertFails(setDoc(doc(parentOne, 'studentWorkspace/student-a/plannerEvents/event-1'), {
