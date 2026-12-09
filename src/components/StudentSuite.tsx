@@ -446,7 +446,7 @@ export default function StudentSuite({ userId, grades }: Props) {
     {section === 'future' && <>
       <div className="ss-section-heading"><div><span className="section-kicker">ASSISTANCE & FAMILY ACCESS</span><h2>المساعد الذكي ومشاركة ولي الأمر</h2><p>هذه الوظائف تتطلب طبقة خادمية وصلاحيات موثوقة قبل تفعيلها على بيانات حقيقية.</p></div></div>
       <div className="content-card ss-ai-card">
-        <div><span className="section-kicker">EDUTRACK AI · SECURE BACKEND</span><h3>المساعد التعليمي</h3><p>اسأل عن مفهوم دراسي أو اطلب تدريباً. لا ترسل كلمات مرور أو معلومات شخصية.</p></div>
+        <div><span className="section-kicker">EDUTRACK AI · SECURE BACKEND</span><h3>المساعد التعليمي</h3><p>اسأل عن مفهوم دراسي أو اطلب تدريباً؛ يستند المساعد إلى الوحدات المنشورة لحسابك عند توفرها. لا ترسل كلمات مرور أو معلومات شخصية.</p></div>
         <form onSubmit={askAssistant}>
           <textarea rows={3} value={assistantPrompt} onChange={event => setAssistantPrompt(event.target.value)} maxLength={2500} placeholder="مثال: اشرح لي الفرق بين الربحية والسيولة مع مثال..." required />
           <button type="submit" className="primary-btn" disabled={assistantBusy}>{assistantBusy ? 'جارٍ إعداد الإجابة...' : 'اسأل المساعد'}</button>
