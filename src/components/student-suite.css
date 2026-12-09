@@ -110,3 +110,16 @@
 .ss-parent-links>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #edf1f2}
 .ss-parent-links>div span{font-size:10px;color:#60747a;overflow-wrap:anywhere}
 .ss-parent-links>div button{border:0;background:transparent;color:#a04444;font:inherit;font-size:10px;font-weight:800;cursor:pointer}
+
+.ss-import-backup{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.ss-import-backup input{display:none}
+.ss-evidence-area{margin-top:11px;padding-top:10px;border-top:1px dashed #e3e9ea}
+.ss-evidence-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ss-evidence-heading>b{font-size:10px;color:#65777e}
+.ss-evidence-upload{display:inline-flex;align-items:center;justify-content:center;padding:6px 9px;border:1px solid #d8e4e5;border-radius:7px;color:#37766f;background:#f8fbfa;font-size:10px;font-weight:800;cursor:pointer}
+.ss-evidence-upload input{display:none}
+.ss-evidence-file{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:8px 0;border-top:1px solid #f0f3f4}
+.ss-evidence-file>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ss-evidence-file b{font-size:10px;color:#53686e;overflow-wrap:anywhere}
+.ss-evidence-file small{font-size:9px;color:#9aa6aa}
+.ss-evidence-file button{border:0;background:transparent;color:#26776c;font-size:10px;font-weight:800;cursor:pointer}
