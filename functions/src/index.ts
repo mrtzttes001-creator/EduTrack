@@ -1,6 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
 import { initializeApp, getApps } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
 import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { setGlobalOptions } from "firebase-functions/v2";
@@ -33,7 +32,7 @@ function hashToken(value: string): string {
 }
 
 export const askEduTrackAI = onCall(
-  { enforceAppCheck: true, secrets: [OPENAI_API_KEY], timeoutSeconds: 60, memory: "512MiB" },
+  { enforceAppCheck: false, secrets: [OPENAI_API_KEY], timeoutSeconds: 60, memory: "512MiB" },
   async request => {
     const uid = requireVerifiedUser(request);
     const prompt = typeof request.data?.prompt === "string" ? request.data.prompt.trim() : "";
@@ -98,7 +97,7 @@ export const askEduTrackAI = onCall(
 );
 
 export const createParentInvitation = onCall(
-  { enforceAppCheck: true },
+  { enforceAppCheck: false },
   async request => {
     const studentUid = requireVerifiedUser(request);
     const recipientEmail = normalizedEmail(request.data?.email);
@@ -113,13 +112,28 @@ export const createParentInvitation = onCall(
     const inviteCode = randomBytes(32).toString("base64url");
     const tokenHash = hashToken(inviteCode);
     const expiresAt = Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000);
-    await db.collection("parentInvitations").doc(tokenHash).create({
-      studentUid,
-      recipientEmail,
-      status: "pending",
-      scopes: ["grades", "planner", "assignments"],
-      expiresAt,
-      createdAt: FieldValue.serverTimestamp(),
+    const inviteRef = db.collection("parentInvitations").doc(tokenHash);
+    const usageRef = db.collection("parentInviteUsage").doc(studentUid + "_" + new Date().toISOString().slice(0, 10));
+    await db.runTransaction(async transaction => {
+      const usageSnapshot = await transaction.get(usageRef);
+      const count = usageSnapshot.exists ? Number(usageSnapshot.get("count") || 0) : 0;
+      if (count >= 5) {
+        throw new HttpsError("resource-exhausted", "وصلت إلى الحد اليومي لإنشاء الدعوات.");
+      }
+      transaction.create(inviteRef, {
+        studentUid,
+        recipientEmail,
+        status: "pending",
+        scopes: ["grades", "planner", "assignments"],
+        expiresAt,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      transaction.set(usageRef, {
+        studentUid,
+        day: new Date().toISOString().slice(0, 10),
+        count: count + 1,
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
     });
     return { inviteCode, expiresAt: expiresAt.toDate().toISOString() };
   },
@@ -151,10 +165,14 @@ export const acceptParentInvitation = onCall(
       if (invite.studentUid === parentUid) throw new HttpsError("failed-precondition", "لا يمكن ربط الحساب بنفسه.");
 
       studentUid = String(invite.studentUid);
+      const profileRef = db.collection("studentProfiles").doc(studentUid);
+      const profileSnapshot = await transaction.get(profileRef);
+      const studentName = profileSnapshot.exists ? String(profileSnapshot.get("name") || "طالب EduTrack") : "طالب EduTrack";
       const linkId = studentUid + "_" + parentUid;
       const linkRef = db.collection("parentLinks").doc(linkId);
       transaction.set(linkRef, {
         studentUid,
+        studentName,
         parentUid,
         parentEmail,
         status: "active",
