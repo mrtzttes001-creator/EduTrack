@@ -43,6 +43,28 @@ test('verified students can upload and read only their own valid evidence files'
   ));
 });
 
+test('students can sync only their own PDF library files', async () => {
+  const studentA = testEnv.authenticatedContext('student-a', {
+    email: 'student.a@example.test',
+    email_verified: true,
+  }).storage();
+  const studentB = testEnv.authenticatedContext('student-b', {
+    email: 'student.b@example.test',
+    email_verified: true,
+  }).storage();
+
+  const pdf = new Blob(['%PDF-1.7\nEduTrack book'], { type: 'application/pdf' });
+  const ownRef = ref(studentA, 'studentLibraries/student-a/book-1.pdf');
+  await assertSucceeds(uploadBytes(ownRef, pdf));
+  await assertSucceeds(getBytes(ownRef));
+  await assertFails(getBytes(ref(studentB, 'studentLibraries/student-a/book-1.pdf')));
+  await assertFails(uploadBytes(ref(studentA, 'studentLibraries/student-b/book.pdf'), pdf));
+  await assertFails(uploadBytes(
+    ref(studentA, 'studentLibraries/student-a/wrong-type.pdf'),
+    new Blob(['not a PDF'], { type: 'text/plain' }),
+  ));
+});
+
 test('unverified and unauthenticated accounts cannot access evidence storage', async () => {
   const unverified = testEnv.authenticatedContext('unverified-user', {
     email: 'unverified@example.test',
