@@ -14,6 +14,7 @@ type LocalBook = {
   savedAt: number;
   lastPage?: number;
   storagePath?: string;
+  ownerUid?: string;
 };
 
 const subjects = [
@@ -52,6 +53,7 @@ function openBookDatabase(): Promise<IDBDatabase> {
 }
 
 async function uploadBookToCloud(userId: string, book: LocalBook): Promise<LocalBook> {
+  if (book.ownerUid !== userId) throw new Error('BOOK_OWNER_MISMATCH');
   const storagePath = 'studentLibraries/' + userId + '/' + book.id + '.pdf';
   const storageRef = ref(getStorage(db.app), storagePath);
   try {
@@ -73,14 +75,15 @@ async function uploadBookToCloud(userId: string, book: LocalBook): Promise<Local
   }
 }
 
-async function getLocalBooks(): Promise<LocalBook[]> {
+async function getLocalBooks(userId?: string): Promise<LocalBook[]> {
   const db = await openBookDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, 'readonly');
     const request = transaction.objectStore(STORE_NAME).getAll();
     request.onsuccess = () => {
       const books = (request.result as LocalBook[]).filter(
-        book => book && typeof book.id === 'string' && book.blob instanceof Blob,
+        book => book && typeof book.id === 'string' && book.blob instanceof Blob
+          && (!userId || !book.ownerUid || book.ownerUid === userId),
       );
       resolve(books.sort((a, b) =>
         a.subject.localeCompare(b.subject, 'ar') || a.title.localeCompare(b.title, 'ar'),
@@ -361,7 +364,7 @@ export default function Library({ userId }: { userId: string }) {
       if (cloudSyncBusyRef.current) { pendingSync = true; return; }
       cloudSyncBusyRef.current = true;
       try {
-        let localBooks = await getLocalBooks();
+        let localBooks = await getLocalBooks(userId);
         setBooks(localBooks);
 
         let syncFailures = 0;
@@ -371,11 +374,12 @@ export default function Library({ userId }: { userId: string }) {
           const data = remote.data;
           const storagePath = typeof data.storagePath === 'string' ? data.storagePath : '';
           if (!storagePath || !storagePath.startsWith('studentLibraries/' + userId + '/')) continue;
-          const existing = localBooks.find(book => book.id === remote.id);
+          const existing = localBooks.find(book => book.id === remote.id && book.ownerUid === userId);
           if (!existing) {
             const bytes = await getBytes(ref(getStorage(db.app), storagePath), MAX_PDF_FILE_BYTES);
             const restored: LocalBook = {
               id: remote.id,
+              ownerUid: userId,
               title: typeof data.title === 'string' ? data.title : 'كتاب EduTrack.pdf',
               subject: typeof data.subject === 'string' ? data.subject : 'اللغة العربية',
               blob: new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }),
@@ -400,6 +404,7 @@ export default function Library({ userId }: { userId: string }) {
         }
 
         for (const book of localBooks) {
+          if (book.ownerUid !== userId) continue; // Pre-cloud local books remain device-only until explicitly re-added.
           if (cloudIds.has(book.id)) continue;
           if (book.storagePath) {
             // A previously cloud-linked book missing from the authoritative cloud listing was deleted on another device.
@@ -418,7 +423,7 @@ export default function Library({ userId }: { userId: string }) {
         }
 
         if (active) {
-          setBooks(await getLocalBooks());
+          setBooks(await getLocalBooks(userId));
           setCloudSyncStatus(syncFailures ? 'بعض الكتب لم تتزامن؛ بقيت النسخ المحلية متاحة دون إنترنت.' : 'تمت مزامنة المكتبة مع حسابك.');
         }
       } catch (error) {
@@ -441,7 +446,7 @@ export default function Library({ userId }: { userId: string }) {
       if (active) setCloudSyncStatus('تعذّر الاتصال بالمكتبة السحابية؛ يمكنك استخدام النسخ المحلية.');
     });
 
-    getLocalBooks().then(saved => {
+    getLocalBooks(userId).then(saved => {
       if (active) setBooks(saved);
     }).catch(error => {
       console.error('EduTrack local library load failed:', error);
@@ -460,7 +465,7 @@ export default function Library({ userId }: { userId: string }) {
   }, [opened?.url]);
 
   async function refreshBooks() {
-    setBooks(await getLocalBooks());
+    setBooks(await getLocalBooks(userId));
   }
 
   async function addBooksFromDevice(subject: string, selectedFiles: File[]) {
@@ -497,6 +502,7 @@ export default function Library({ userId }: { userId: string }) {
         try {
           const newBook: LocalBook = {
             id: makeBookId(),
+            ownerUid: userId,
             title: file.name,
             subject,
             blob: file,
@@ -555,6 +561,7 @@ export default function Library({ userId }: { userId: string }) {
   async function removeBook(book: LocalBook) {
     if (!window.confirm('حذف "' + book.title + '" من جميع أجهزتك؟')) return;
     try {
+      if (book.ownerUid && book.ownerUid !== userId) throw new Error('BOOK_OWNER_MISMATCH');
       if (book.storagePath) {
         await deleteObject(ref(getStorage(db.app), book.storagePath));
         await deleteDoc(doc(db, 'studentWorkspace', userId, 'libraryBooks', book.id));
