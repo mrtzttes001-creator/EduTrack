@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { addDoc, arrayUnion, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
+import { addDoc, arrayUnion, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { deleteObject, getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { db } from '../firebase';
@@ -239,6 +239,112 @@ export default function StudentSuite({ userId, grades }: Props) {
       console.error('[EduTrack] AI assistant request failed:', reason);
       setError('لم يعمل المساعد حالياً. تأكد من نشر askEduTrackAI وإعداد OPENAI_API_KEY وOPENAI_MODEL.');
     } finally { setAssistantBusy(false); }
+  }
+
+  async function importBackup(file: File) {
+    if (file.size < 1 || file.size > 5 * 1024 * 1024) {
+      setError('يجب أن يكون ملف النسخة الاحتياطية أقل من 5 MB.');
+      return;
+    }
+    setSaving(true); setError(''); setNotice('');
+    try {
+      const parsed = JSON.parse(await file.text()) as {
+        format?: string; version?: number; plannerEvents?: unknown[]; assignments?: unknown[];
+      };
+      if (parsed.format !== 'EduTrack-student-workspace' || parsed.version !== 1
+        || !Array.isArray(parsed.plannerEvents) || !Array.isArray(parsed.assignments)) {
+        throw new Error('INVALID_BACKUP_FORMAT');
+      }
+      if (parsed.plannerEvents.length > 200 || parsed.assignments.length > 200
+        || parsed.plannerEvents.length + parsed.assignments.length > 400) {
+        throw new Error('BACKUP_ITEM_LIMIT');
+      }
+
+      const batch = writeBatch(db);
+      const knownEvents = new Set(events.map(item => item.id));
+      const knownAssignments = new Set(assignments.map(item => item.id));
+      let addedEvents = 0;
+      let addedAssignments = 0;
+      let skipped = 0;
+
+      for (const raw of parsed.plannerEvents) {
+        if (!raw || typeof raw !== 'object') { skipped += 1; continue; }
+        const item = raw as Record<string, unknown>;
+        const title = typeof item.title === 'string' ? item.title.trim().slice(0, 120) : '';
+        const kind = item.kind;
+        const subject = typeof item.subject === 'string' ? item.subject.trim().slice(0, 80) : '';
+        const date = typeof item.date === 'string' ? item.date : '';
+        const time = typeof item.time === 'string' ? item.time : '';
+        const notes = typeof item.notes === 'string' ? item.notes.slice(0, 1000) : '';
+        const id = typeof item.id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(item.id) ? item.id : '';
+        if (!title || !['study', 'assignment', 'exam', 'lesson', 'other'].includes(String(kind))
+          || !/^\d{4}-\d{2}-\d{2}$/.test(date)
+          || (time !== '' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))) {
+          skipped += 1; continue;
+        }
+        if (id && knownEvents.has(id)) { skipped += 1; continue; }
+        const eventRef = id
+          ? doc(db, 'studentWorkspace', userId, 'plannerEvents', id)
+          : doc(collection(db, 'studentWorkspace', userId, 'plannerEvents'));
+        batch.set(eventRef, {
+          title, kind, subject, date, time, notes,
+          completed: item.completed === true,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        if (id) knownEvents.add(id);
+        addedEvents += 1;
+      }
+
+      for (const raw of parsed.assignments) {
+        if (!raw || typeof raw !== 'object') { skipped += 1; continue; }
+        const item = raw as Record<string, unknown>;
+        const title = typeof item.title === 'string' ? item.title.trim().slice(0, 160) : '';
+        const subject = typeof item.subject === 'string' ? item.subject.trim().slice(0, 80) : '';
+        const unit = typeof item.unit === 'string' ? item.unit.trim().slice(0, 40) : '';
+        const dueDate = typeof item.dueDate === 'string' ? item.dueDate : '';
+        const notes = typeof item.notes === 'string' ? item.notes.slice(0, 1500) : '';
+        const criteria = Array.isArray(item.criteria)
+          ? item.criteria.filter((value): value is string => typeof value === 'string')
+            .map(value => value.trim().slice(0, 500)).filter(Boolean).slice(0, 30)
+          : [];
+        const requestedDone = Array.isArray(item.completedCriteria)
+          ? item.completedCriteria.filter((value): value is string => typeof value === 'string')
+          : [];
+        const completedCriteria = requestedDone.filter(value => criteria.includes(value));
+        const id = typeof item.id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(item.id) ? item.id : '';
+        if (!title || !subject || !criteria.length
+          || (dueDate !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate))) {
+          skipped += 1; continue;
+        }
+        if (id && knownAssignments.has(id)) { skipped += 1; continue; }
+        const status = completedCriteria.length === 0
+          ? 'not-started'
+          : completedCriteria.length >= criteria.length ? 'completed' : 'in-progress';
+        const assignmentRef = id
+          ? doc(db, 'studentWorkspace', userId, 'assignments', id)
+          : doc(collection(db, 'studentWorkspace', userId, 'assignments'));
+        batch.set(assignmentRef, {
+          title, subject, unit, dueDate, notes, criteria, completedCriteria,
+          evidence: [],
+          status,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        if (id) knownAssignments.add(id);
+        addedAssignments += 1;
+      }
+
+      if (addedEvents + addedAssignments > 0) await batch.commit();
+      setNotice('تم الاستيراد: ' + addedEvents + ' موعد و' + addedAssignments
+        + ' مهمة. العناصر المتكررة أو غير الصالحة التي تم تجاوزها: ' + skipped
+        + '. لم تُستورد مرفقات الأدلة أو ملفات PDF.');
+    } catch (reason) {
+      console.error('[EduTrack] Student backup import failed:', reason);
+      setError(reason instanceof Error && reason.message === 'BACKUP_ITEM_LIMIT'
+        ? 'تحتوي النسخة على عناصر أكثر من الحد المسموح (400 عنصر).'
+        : 'ملف النسخة الاحتياطية غير صالح أو تعذّر استيراده. استخدم ملف JSON صادر من EduTrack.');
+    } finally { setSaving(false); }
   }
 
   function exportBackup() {
