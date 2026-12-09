@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { addDoc, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
+import { addDoc, arrayUnion, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
+import { deleteObject, getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { db } from '../firebase';
 import './student-suite.css';
@@ -8,7 +9,8 @@ import './student-suite.css';
 type GradeRecord = { id: string; subject: string; title: string; date: string; mark: number; total: number };
 type PlannerKind = 'study' | 'assignment' | 'exam' | 'lesson' | 'other';
 type PlannerEvent = { id: string; title: string; kind: PlannerKind; subject: string; date: string; time: string; notes: string; completed: boolean };
-type Assignment = { id: string; title: string; subject: string; unit: string; dueDate: string; notes: string; criteria: string[]; completedCriteria: string[]; status: 'not-started' | 'in-progress' | 'completed' };
+type EvidenceFile = { id: string; name: string; contentType: string; size: number; storagePath: string; createdAt: string };
+type Assignment = { id: string; title: string; subject: string; unit: string; dueDate: string; notes: string; criteria: string[]; completedCriteria: string[]; evidence?: EvidenceFile[]; status: 'not-started' | 'in-progress' | 'completed' };
 type Props = { userId: string; grades: GradeRecord[] };
 
 const kinds: Record<PlannerKind, string> = { study: 'مذاكرة', assignment: 'تسليم واجب', exam: 'امتحان', lesson: 'حصة', other: 'موعد آخر' };
@@ -49,6 +51,7 @@ export default function StudentSuite({ userId, grades }: Props) {
   const [assistantPrompt, setAssistantPrompt] = useState('');
   const [assistantAnswer, setAssistantAnswer] = useState('');
   const [assistantBusy, setAssistantBusy] = useState(false);
+  const [uploadingAssignmentId, setUploadingAssignmentId] = useState('');
 
   useEffect(() => {
     setLoading(true);
@@ -125,7 +128,7 @@ export default function StudentSuite({ userId, grades }: Props) {
       await addDoc(collection(db, 'studentWorkspace', userId, 'assignments'), {
         title: assignmentTitle.trim(), subject: assignmentSubject.trim(), unit: assignmentUnit.trim(),
         dueDate: assignmentDueDate, notes: assignmentNotes.trim(), criteria, completedCriteria: [],
-        status: 'not-started', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+        status: 'not-started', evidence: [], createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
       });
       setAssignmentTitle(''); setAssignmentUnit(''); setAssignmentDueDate(''); setAssignmentNotes('');
       setNotice('تم حفظ المهمة ومعايير التقييم في حسابك.');
@@ -139,10 +142,55 @@ export default function StudentSuite({ userId, grades }: Props) {
     try { await updateDoc(doc(db, 'studentWorkspace', userId, 'assignments', item.id), { completedCriteria, status, updatedAt: serverTimestamp() }); }
     catch (reason) { console.error(reason); setError('تعذّر تحديث معيار التقييم.'); }
   }
+  async function addEvidence(item: Assignment, file: File) {
+    const allowed = ['application/pdf', 'image/jpeg', 'image/png'];
+    if (!allowed.includes(file.type) || file.size < 1 || file.size > 10 * 1024 * 1024) {
+      setError('ارفع ملف PDF أو صورة JPG/PNG لا يتجاوز حجمها 10 MB.');
+      return;
+    }
+    const existing = Array.isArray(item.evidence) ? item.evidence : [];
+    if (existing.length >= 10) { setError('الحد الأقصى للأدلة لكل مهمة هو 10 ملفات.'); return; }
+    const evidenceId = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID() : 'evidence-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    const storagePath = 'studentEvidence/' + userId + '/' + item.id + '/' + evidenceId;
+    const storageRef = ref(getStorage(db.app), storagePath);
+    setUploadingAssignmentId(item.id); setError(''); setNotice('');
+    try {
+      await uploadBytes(storageRef, file, { contentType: file.type });
+      try {
+        await updateDoc(doc(db, 'studentWorkspace', userId, 'assignments', item.id), {
+          evidence: arrayUnion({ id: evidenceId, name: file.name.slice(0, 180), contentType: file.type,
+            size: file.size, storagePath, createdAt: new Date().toISOString() }),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (reason) { await deleteObject(storageRef).catch(() => undefined); throw reason; }
+      setNotice('تم رفع الدليل وربطه بالمهمة.');
+    } catch (reason) {
+      console.error('[EduTrack] Assignment evidence upload failed:', reason);
+      setError('تعذّر رفع الملف. تحقق من قواعد Firebase Storage واتصالك.');
+    } finally { setUploadingAssignmentId(''); }
+  }
+
+  async function openEvidence(file: EvidenceFile) {
+    try {
+      const url = await getDownloadURL(ref(getStorage(db.app), file.storagePath));
+      const anchor = document.createElement('a'); anchor.href = url;
+      anchor.target = '_blank'; anchor.rel = 'noopener noreferrer'; anchor.click();
+    } catch (reason) {
+      console.error('[EduTrack] Evidence download failed:', reason);
+      setError('تعذّر فتح الدليل. ربما حُذف الملف أو لم تعد صلاحية الوصول متاحة.');
+    }
+  }
+
   async function removeAssignment(item: Assignment) {
-    if (!window.confirm('حذف المهمة «' + item.title + '»؟')) return;
-    try { await deleteDoc(doc(db, 'studentWorkspace', userId, 'assignments', item.id)); }
-    catch (reason) { console.error(reason); setError('تعذّر حذف المهمة.'); }
+    if (!window.confirm('حذف المهمة «' + item.title + '» وجميع أدلتها؟')) return;
+    try {
+      const storage = getStorage(db.app);
+      for (const file of item.evidence || []) {
+        await deleteObject(ref(storage, file.storagePath)).catch(reason => console.warn('[EduTrack] Evidence cleanup skipped:', reason));
+      }
+      await deleteDoc(doc(db, 'studentWorkspace', userId, 'assignments', item.id));
+    } catch (reason) { console.error(reason); setError('تعذّر حذف المهمة.'); }
   }
   async function createParentInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -257,6 +305,18 @@ export default function StudentSuite({ userId, grades }: Props) {
               <div className="ss-progress-caption"><span>{statuses[item.status] || 'لم يبدأ'}</span><b>{progress}%</b></div><div className="ss-progress"><i style={{ width: progress + '%' }} /></div>
               <div className="ss-criteria-list">{criteria.map((criterion, index) => <label className={'ss-criterion ' + (done.includes(criterion) ? 'done' : '')} key={item.id + '-' + index}><input type="checkbox" checked={done.includes(criterion)} onChange={() => void toggleCriterion(item, criterion)} /><span>{criterion}</span><small>{done.includes(criterion) ? 'مكتمل' : 'لم يكتمل'}</small></label>)}</div>
               {item.notes && <p className="ss-assignment-notes">{item.notes}</p>}
+              <div className="ss-evidence-area">
+                <div className="ss-evidence-heading"><b>الأدلة والملفات ({(item.evidence || []).length}/10)</b>
+                  <label className="ss-evidence-upload">{uploadingAssignmentId === item.id ? 'جارٍ الرفع...' : '＋ إرفاق دليل'}
+                    <input type="file" accept="application/pdf,image/jpeg,image/png" disabled={uploadingAssignmentId === item.id || (item.evidence || []).length >= 10}
+                      onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void addEvidence(item, file); }} />
+                  </label>
+                </div>
+                {(item.evidence || []).map(file => <div className="ss-evidence-file" key={file.id}>
+                  <span><b>{file.name}</b><small>{(file.size / 1024 / 1024).toFixed(2)} MB</small></span>
+                  <button type="button" onClick={() => void openEvidence(file)}>فتح</button>
+                </div>)}
+              </div>
             </article>;
           })}</div>}
         </div>
