@@ -92,7 +92,7 @@ export default function ParentPortal({ userId }: { userId: string }) {
       <h3>قبول دعوة من الطالب</h3><p>أدخل رمز الدعوة الذي أرسله الطالب إلى بريدك الإلكتروني. يجب أن يكون بريد حسابك الحالي مطابقاً للبريد الذي استُهدفت به الدعوة.</p>
       <label>رمز الدعوة<input value={inviteCode} onChange={event => setInviteCode(event.target.value)} required maxLength={128} placeholder="الصق رمز الدعوة هنا" /></label>
       <button type="submit" className="primary-btn" disabled={accepting}>{accepting ? 'جارٍ التحقق...' : 'قبول الدعوة'}</button>
-    </form>}
+    </form>
     {loading ? <div className="content-card pp-empty">جارٍ تحميل روابط المشاركة...</div> : links.length > 0 && <>
       <div className="pp-child-grid">{links.map(link => <button type="button" key={link.id} className={'content-card pp-child-card ' + (selectedUid === link.studentUid ? 'selected' : '')} onClick={() => setSelectedUid(link.studentUid)}>
         <span className="pp-child-avatar">ET</span><span><b>{link.studentName || 'طالب EduTrack'}</b><small>حساب الطالب · {link.studentUid.slice(0, 8)}…</small></span><i>{selectedUid === link.studentUid ? 'محدد' : 'عرض'}</i>
