@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { collection, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { deleteObject, getBytes, getStorage, ref, uploadBytes } from 'firebase/storage';
 import { db } from '../firebase';
 import * as pdfjsLib from 'pdfjs-dist';
@@ -49,6 +49,28 @@ function openBookDatabase(): Promise<IDBDatabase> {
     request.onerror = () => reject(request.error || new Error('LOCAL_DATABASE_OPEN_FAILED'));
     request.onblocked = () => reject(new Error('LOCAL_DATABASE_BLOCKED'));
   });
+}
+
+async function uploadBookToCloud(userId: string, book: LocalBook): Promise<LocalBook> {
+  const storagePath = 'studentLibraries/' + userId + '/' + book.id + '.pdf';
+  const storageRef = ref(getStorage(db.app), storagePath);
+  try {
+    await uploadBytes(storageRef, book.blob, { contentType: 'application/pdf' });
+    await setDoc(doc(db, 'studentWorkspace', userId, 'libraryBooks', book.id), {
+      title: book.title.slice(0, 180),
+      subject: book.subject.slice(0, 80),
+      savedAt: book.savedAt,
+      lastPage: Math.max(1, Number(book.lastPage) || 1),
+      storagePath,
+      size: book.blob.size,
+      contentType: 'application/pdf',
+      updatedAt: serverTimestamp(),
+    });
+    return { ...book, storagePath };
+  } catch (error) {
+    await deleteObject(storageRef).catch(() => undefined);
+    throw error;
+  }
 }
 
 async function getLocalBooks(): Promise<LocalBook[]> {
@@ -115,26 +137,30 @@ async function deleteLocalBook(id: string): Promise<void> {
   });
 }
 
-async function saveBookLastPage(id: string, lastPage: number): Promise<void> {
-  const db = await openBookDatabase();
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE_NAME, 'readwrite');
+async function saveBookLastPage(id: string, lastPage: number, userId?: string): Promise<void> {
+  const database = await openBookDatabase();
+  let storagePath = '';
+  await new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, 'readwrite');
     const store = transaction.objectStore(STORE_NAME);
     const request = store.get(id);
     request.onsuccess = () => {
       const book = request.result as LocalBook | undefined;
-      if (book) store.put({ ...book, lastPage });
+      if (book) {
+        storagePath = book.storagePath || '';
+        store.put({ ...book, lastPage });
+      }
     };
-    transaction.oncomplete = () => { db.close(); resolve(); };
-    transaction.onerror = () => {
-      const error = transaction.error || new Error('LOCAL_BOOK_PAGE_SAVE_FAILED');
-      db.close(); reject(error);
-    };
-    transaction.onabort = () => {
-      const error = transaction.error || new Error('LOCAL_BOOK_PAGE_SAVE_ABORTED');
-      db.close(); reject(error);
-    };
+    transaction.oncomplete = () => { database.close(); resolve(); };
+    transaction.onerror = () => { const error = transaction.error || new Error('LOCAL_BOOK_PAGE_SAVE_FAILED'); database.close(); reject(error); };
+    transaction.onabort = () => { const error = transaction.error || new Error('LOCAL_BOOK_PAGE_SAVE_ABORTED'); database.close(); reject(error); };
   });
+  if (userId && storagePath) {
+    await updateDoc(doc(db, 'studentWorkspace', userId, 'libraryBooks', id), {
+      lastPage,
+      updatedAt: serverTimestamp(),
+    }).catch(error => console.warn('[EduTrack] Cloud bookmark update failed:', error));
+  }
 }
 
 function isQuotaError(error: unknown): boolean {
