@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import { db } from '../firebase';
 import './student-suite.css';
 
@@ -42,6 +43,12 @@ export default function StudentSuite({ userId, grades }: Props) {
   const [criteriaDraft, setCriteriaDraft] = useState('P1 — معيار النجاح الأول\nP2 — معيار النجاح الثاني\nM1 — معيار التفوق\nD1 — معيار الامتياز');
   const [targetPercent, setTargetPercent] = useState('85');
   const [nextTotal, setNextTotal] = useState('100');
+  const [parentLinks, setParentLinks] = useState<Array<{ id: string; parentUid: string; parentEmail: string; status: string }>>([]);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
+  const [assistantPrompt, setAssistantPrompt] = useState('');
+  const [assistantAnswer, setAssistantAnswer] = useState('');
+  const [assistantBusy, setAssistantBusy] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -59,6 +66,14 @@ export default function StudentSuite({ userId, grades }: Props) {
       rows.sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
       setAssignments(rows); setError('');
     }, reason => { console.error('[EduTrack] Assignment subscription failed:', reason); setError('تعذّر تحميل واجبات BTEC. تحقق من الاتصال وقواعد Firestore المنشورة.'); });
+    return () => unsub();
+  }, [userId]);
+
+  useEffect(() => {
+    const linksQuery = query(collection(db, 'parentLinks'), where('studentUid', '==', userId));
+    const unsub = onSnapshot(linksQuery, snapshot => {
+      setParentLinks(snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as { id: string; parentUid: string; parentEmail: string; status: string }));
+    }, reason => console.error('[EduTrack] Parent link subscription failed:', reason));
     return () => unsub();
   }, [userId]);
 
@@ -129,6 +144,53 @@ export default function StudentSuite({ userId, grades }: Props) {
     try { await deleteDoc(doc(db, 'studentWorkspace', userId, 'assignments', item.id)); }
     catch (reason) { console.error(reason); setError('تعذّر حذف المهمة.'); }
   }
+  async function createParentInvite(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true); setError(''); setNotice(''); setInviteCode('');
+    try {
+      const callable = httpsCallable<{ email: string }, { inviteCode: string; expiresAt: string }>(
+        getFunctions(db.app, 'us-central1'), 'createParentInvitation',
+      );
+      const result = await callable({ email: inviteEmail.trim() });
+      setInviteCode(result.data.inviteCode);
+      setInviteEmail('');
+      setNotice('أنشأنا رمز دعوة صالحاً لمدة 24 ساعة. أرسله فقط إلى البريد الذي حددته.');
+    } catch (reason) {
+      console.error('[EduTrack] Parent invite failed:', reason);
+      setError('تعذّر إنشاء الدعوة. تأكد من نشر Cloud Functions وأن بريدك موثّق.');
+    } finally { setSaving(false); }
+  }
+
+  async function revokeParent(parentUid: string) {
+    if (!window.confirm('إلغاء مشاركة بياناتك مع ولي الأمر هذا؟')) return;
+    try {
+      const callable = httpsCallable<{ parentUid: string }, { success: boolean }>(
+        getFunctions(db.app, 'us-central1'), 'revokeParentLink',
+      );
+      await callable({ parentUid });
+      setNotice('تم إلغاء مشاركة الحساب. لن يستطيع ولي الأمر قراءة البيانات بعد تحديث الصلاحيات.');
+    } catch (reason) {
+      console.error('[EduTrack] Parent link revoke failed:', reason);
+      setError('تعذّر إلغاء المشاركة. تحقق من اتصالك ونشر Cloud Functions.');
+    }
+  }
+
+  async function askAssistant(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!assistantPrompt.trim()) return;
+    setAssistantBusy(true); setError(''); setAssistantAnswer('');
+    try {
+      const callable = httpsCallable<{ prompt: string }, { answer: string }>(
+        getFunctions(db.app, 'us-central1'), 'askEduTrackAI',
+      );
+      const result = await callable({ prompt: assistantPrompt.trim() });
+      setAssistantAnswer(result.data.answer);
+    } catch (reason) {
+      console.error('[EduTrack] AI assistant request failed:', reason);
+      setError('لم يعمل المساعد حالياً. تأكد من نشر askEduTrackAI وإعداد OPENAI_API_KEY وOPENAI_MODEL.');
+    } finally { setAssistantBusy(false); }
+  }
+
   function exportBackup() {
     const backup = {
       format: 'EduTrack-student-workspace', version: 1, exportedAt: new Date().toISOString(),
@@ -215,6 +277,24 @@ export default function StudentSuite({ userId, grades }: Props) {
 
     {section === 'future' && <>
       <div className="ss-section-heading"><div><span className="section-kicker">ASSISTANCE & FAMILY ACCESS</span><h2>المساعد الذكي ومشاركة ولي الأمر</h2><p>هذه الوظائف تتطلب طبقة خادمية وصلاحيات موثوقة قبل تفعيلها على بيانات حقيقية.</p></div></div>
+      <div className="content-card ss-ai-card">
+        <div><span className="section-kicker">EDUTRACK AI · SECURE BACKEND</span><h3>المساعد التعليمي</h3><p>اسأل عن مفهوم دراسي أو اطلب تدريباً. لا ترسل كلمات مرور أو معلومات شخصية.</p></div>
+        <form onSubmit={askAssistant}>
+          <textarea rows={3} value={assistantPrompt} onChange={event => setAssistantPrompt(event.target.value)} maxLength={2500} placeholder="مثال: اشرح لي الفرق بين الربحية والسيولة مع مثال..." required />
+          <button type="submit" className="primary-btn" disabled={assistantBusy}>{assistantBusy ? 'جارٍ إعداد الإجابة...' : 'اسأل المساعد'}</button>
+        </form>
+        {assistantAnswer && <div className="ss-ai-answer"><b>إجابة EduTrack</b><p>{assistantAnswer}</p></div>}
+        <small>الحد اليومي الحالي 15 طلباً لكل حساب. يتطلب هذا القسم نشر Cloud Functions وإعداد سر الخدمة.</small>
+      </div>
+      <div className="content-card ss-parent-manage">
+        <div><span className="section-kicker">PARENT CONSENT</span><h3>مشاركة محدودة مع ولي الأمر</h3><p>تُنشأ الدعوة لبريد محدد، وتنتهي بعد 24 ساعة. يستطيع الطالب إلغاء المشاركة في أي وقت.</p></div>
+        <form onSubmit={createParentInvite}>
+          <label>البريد الإلكتروني لولي الأمر<input type="email" value={inviteEmail} onChange={event => setInviteEmail(event.target.value)} maxLength={254} required placeholder="parent@example.com" /></label>
+          <button type="submit" className="primary-btn" disabled={saving}>{saving ? 'جارٍ إنشاء الدعوة...' : 'إنشاء دعوة آمنة'}</button>
+        </form>
+        {inviteCode && <div className="ss-invite-code"><b>رمز الدعوة لمرة واحدة</b><code>{inviteCode}</code><button type="button" className="outline-btn" onClick={() => { void navigator.clipboard?.writeText(inviteCode).then(() => setNotice('تم نسخ رمز الدعوة.')); }}>نسخ الرمز</button><small>لا تنشره علناً. أرسله إلى البريد الذي أدخلته فقط.</small></div>}
+        <div className="ss-parent-links"><b>روابط المشاركة</b>{!parentLinks.length ? <p>لا توجد روابط مشاركة حالية.</p> : parentLinks.map(link => <div key={link.id}><span>{link.parentEmail || link.parentUid}{link.status !== 'active' ? ' · ملغاة' : ' · نشطة'}</span>{link.status === 'active' && <button type="button" onClick={() => void revokeParent(link.parentUid)}>إلغاء</button>}</div>)}</div>
+      </div>
       <div className="ss-future-grid">
         <article className="content-card ss-future-card"><div className="ss-future-icon">AI</div><span className="ss-status-planned">يتطلب إعداد الخادم</span><h3>مساعد EduTrack الذكي</h3><p>شرح الدروس، توليد أسئلة تدريبية، بطاقات مراجعة، وخطة مراجعة مستندة إلى محتوى الوحدات المنشور.</p><ul><li>تمرير طلبات الذكاء الاصطناعي عبر API خادمي.</li><li>عدم وضع أي مفتاح API في المتصفح أو APK.</li><li>تطبيق حدود استخدام وحماية للبيانات قبل الإطلاق.</li></ul></article>
         <article className="content-card ss-future-card"><div className="ss-future-icon">👨‍👩‍👧</div><span className="ss-status-planned">يتطلب نظام ربط موثوق</span><h3>مساحة ولي الأمر</h3><p>عرض مختصر للعلامات والمهام ومواعيد الامتحانات، بناءً على موافقة الطالب وربط حساب ولي الأمر بهوية موثقة.</p><ul><li>موافقة صريحة قابلة للإلغاء من الطالب.</li><li>صلاحية قراءة محدودة فقط.</li><li>لا يُسمح بالربط اعتماداً على إدخال UID فقط.</li></ul></article>
