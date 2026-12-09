@@ -237,7 +237,9 @@ EduTrack تطبيق ويب (Web Application) يمكن الوصول إليه من
 - بوابة ولي أمر للقراءة فقط، برابط دعوة محدود الصلاحيات يمكن للطالب إلغاؤه.
 - مساعد EduTrack AI عبر Cloud Functions مع مفتاح الخدمة محفوظ خادمياً.
 
-**إعداد تخزين الملفات:** أضف GitHub Repository Variable باسم `FIREBASE_STORAGE_BUCKET` مع اسم الحاوية الفعلي كما يظهر في Firebase Console → Storage. راجع الوثيقة لمعرفة الإعداد المحلي.\n\n**يتطلب النشر:** نشر \`firestore.rules\` و\`storage.rules\` وCloud Functions على مشروع Firebase الصحيح. يتطلب المساعد إضافة \`OPENAI_API_KEY\` و\`OPENAI_MODEL\`. ما زال App Check غير مفعل في الوظائف؛ يجب إعداد موفري App Check ثم تفعيل enforcement قبل الإطلاق العام. دعوة ولي الأمر تُشارك يدوياً ولا يرسل التطبيق بريداً آلياً، كما أن ربط البريد لا يثبت قانونياً صفة القرابة. راجع [وثيقة التنفيذ والحماية](docs/SECURE_FEATURE_ROADMAP.md).
+**إعداد تخزين الملفات:** أضف GitHub Repository Variable باسم `FIREBASE_STORAGE_BUCKET` مع اسم الحاوية الفعلي كما يظهر في Firebase Console → Storage. راجع الوثيقة لمعرفة الإعداد المحلي.
+
+**يتطلب النشر:** نشر `firestore.rules` و`storage.rules` وCloud Functions على مشروع Firebase الصحيح. يتطلب المساعد إضافة `OPENAI_API_KEY` و`OPENAI_MODEL`. ما زال App Check غير مفعل في الوظائف؛ يجب إعداد موفري App Check ثم تفعيل enforcement قبل الإطلاق العام. دعوة ولي الأمر تُشارك يدوياً ولا يرسل التطبيق بريداً آلياً، كما أن ربط البريد لا يثبت قانونياً صفة القرابة. راجع [وثيقة التنفيذ والحماية](docs/SECURE_FEATURE_ROADMAP.md).
 
 ## خارطة التطوير | Roadmap
 
