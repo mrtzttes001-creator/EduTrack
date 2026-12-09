@@ -26,3 +26,7 @@ ui-debug.log
 # OS/editor files
 .DS_Store
 Thumbs.db
+
+# Compiled Firebase Functions output
+functions/lib/
+functions/node_modules/
