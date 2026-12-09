@@ -743,7 +743,7 @@ export default function App({ user }: { user: User }) {
 
         {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} />}
 
-        {page === 'library' && <Library />}
+        {page === 'library' && <Library userId={user.uid} />}
         </Suspense>
       </main>
       {switchingAccount && createPortal(
