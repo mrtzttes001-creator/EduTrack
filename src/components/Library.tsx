@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { collection, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteObject, getBytes, getStorage, ref, uploadBytes } from 'firebase/storage';
+import { db } from '../firebase';
 import * as pdfjsLib from 'pdfjs-dist';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
@@ -10,6 +13,7 @@ type LocalBook = {
   blob: Blob;
   savedAt: number;
   lastPage?: number;
+  storagePath?: string;
 };
 
 const subjects = [
@@ -310,30 +314,116 @@ function PdfReader({
   );
 }
 
-export default function Library() {
+export default function Library({ userId }: { userId: string }) {
   const [books, setBooks] = useState<LocalBook[]>([]);
   const [saving, setSaving] = useState(false);
   const [saveProgress, setSaveProgress] = useState(0);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
+  const [cloudSyncStatus, setCloudSyncStatus] = useState('جارٍ فحص المكتبة السحابية...');
+  const cloudSyncBusyRef = useRef(false);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
   const [opened, setOpened] = useState<{ id: string; title: string; url: string; lastPage: number } | null>(null);
 
   useEffect(() => {
     requestPersistentLocalStorage();
     let active = true;
+    let latestDocs: Array<{ id: string; data: Record<string, unknown> }> = [];
+    let pendingSync = false;
+
+    async function synchronizeCloudBooks(docs: Array<{ id: string; data: Record<string, unknown> }>) {
+      if (cloudSyncBusyRef.current) { pendingSync = true; return; }
+      cloudSyncBusyRef.current = true;
+      try {
+        let localBooks = await getLocalBooks();
+        setBooks(localBooks);
+
+        const cloudIds = new Set(docs.map(item => item.id));
+        for (const remote of docs) {
+          const data = remote.data;
+          const storagePath = typeof data.storagePath === 'string' ? data.storagePath : '';
+          if (!storagePath || !storagePath.startsWith('studentLibraries/' + userId + '/')) continue;
+          const existing = localBooks.find(book => book.id === remote.id);
+          if (!existing) {
+            const bytes = await getBytes(ref(getStorage(db.app), storagePath), MAX_PDF_FILE_BYTES);
+            const restored: LocalBook = {
+              id: remote.id,
+              title: typeof data.title === 'string' ? data.title : 'كتاب EduTrack.pdf',
+              subject: typeof data.subject === 'string' ? data.subject : 'اللغة العربية',
+              blob: new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }),
+              savedAt: Number(data.savedAt) || Date.now(),
+              lastPage: Math.max(1, Number(data.lastPage) || 1),
+              storagePath,
+            };
+            await saveLocalBook(restored);
+            localBooks = [...localBooks, restored];
+          } else {
+            const cloudPage = Math.max(1, Number(data.lastPage) || 1);
+            if (existing.storagePath !== storagePath || existing.lastPage !== cloudPage) {
+              const updated = { ...existing, storagePath, lastPage: cloudPage };
+              await saveLocalBook(updated);
+              localBooks = localBooks.map(book => book.id === updated.id ? updated : book);
+            }
+          }
+        }
+
+        for (const book of localBooks) {
+          if (cloudIds.has(book.id)) continue;
+          try {
+            const storagePath = 'studentLibraries/' + userId + '/' + book.id + '.pdf';
+            await uploadBytes(ref(getStorage(db.app), storagePath), book.blob, { contentType: 'application/pdf' });
+            await setDoc(doc(db, 'studentWorkspace', userId, 'libraryBooks', book.id), {
+              title: book.title.slice(0, 180),
+              subject: book.subject.slice(0, 80),
+              savedAt: book.savedAt,
+              lastPage: Math.max(1, Number(book.lastPage) || 1),
+              storagePath,
+              size: book.blob.size,
+              contentType: 'application/pdf',
+              updatedAt: serverTimestamp(),
+            });
+            const updated = { ...book, storagePath };
+            await saveLocalBook(updated);
+            localBooks = localBooks.map(item => item.id === book.id ? updated : item);
+          } catch (error) {
+            console.error('[EduTrack] Local book cloud upload failed:', error);
+            setCloudSyncStatus('بعض الكتب محفوظة على هذا الجهاز فقط؛ تحقق من إعداد Firebase Storage.');
+          }
+        }
+
+        if (active) {
+          setBooks(await getLocalBooks());
+          setCloudSyncStatus('تمت مزامنة المكتبة مع حسابك حيث تتوفر مساحة Firebase Storage.');
+        }
+      } catch (error) {
+        console.error('[EduTrack] Cloud library sync failed:', error);
+        if (active) setCloudSyncStatus('تعذّرت المزامنة السحابية؛ تبقى الكتب المحلية متاحة دون إنترنت.');
+      } finally {
+        cloudSyncBusyRef.current = false;
+        if (pendingSync && active) {
+          pendingSync = false;
+          void synchronizeCloudBooks(latestDocs);
+        }
+      }
+    }
+
+    const unsubscribe = onSnapshot(collection(db, 'studentWorkspace', userId, 'libraryBooks'), snapshot => {
+      latestDocs = snapshot.docs.map(item => ({ id: item.id, data: item.data() }));
+      void synchronizeCloudBooks(latestDocs);
+    }, error => {
+      console.error('[EduTrack] Cloud library listener failed:', error);
+      if (active) setCloudSyncStatus('تعذّر الاتصال بالمكتبة السحابية؛ يمكنك استخدام النسخ المحلية.');
+    });
+
     getLocalBooks().then(saved => {
       if (active) setBooks(saved);
     }).catch(error => {
       console.error('EduTrack local library load failed:', error);
       if (active) setMessage('تعذّر فتح مساحة الكتب المحلية. أغلق التطبيق وافتحه مجدداً، ثم حاول مرة أخرى.');
-    }).finally(() => {
-      if (active) setLoading(false);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+    }).finally(() => { if (active) setLoading(false); });
+
+    return () => { active = false; unsubscribe(); };
+  }, [userId]);
 
   // Revoke temporary PDF URLs whenever the reader closes or the component unmounts.
   useEffect(() => {
