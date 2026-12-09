@@ -555,9 +555,13 @@ export default function Library({ userId }: { userId: string }) {
   async function removeBook(book: LocalBook) {
     if (!window.confirm('حذف "' + book.title + '" من هذا الجهاز؟')) return;
     try {
+      if (book.storagePath) {
+        await deleteObject(ref(getStorage(db.app), book.storagePath));
+        await deleteDoc(doc(db, 'studentWorkspace', userId, 'libraryBooks', book.id));
+      }
       await deleteLocalBook(book.id);
       await refreshBooks();
-      setMessage('تم حذف نسخة الكتاب من هذا الجهاز فقط.');
+      setMessage('تم حذف الكتاب من المكتبة المحلية والسحابية.');
       if (opened?.id === book.id) setOpened(null);
     } catch (error) {
       console.error('EduTrack local textbook deletion failed:', error);
@@ -583,7 +587,8 @@ export default function Library({ userId }: { userId: string }) {
       </div>
 
       <div className="library-private-note">
-        📱 تُحفظ الكتب على هذا الجهاز فقط، ولا تُرفع إلى الحساب أو Firebase ولا تُزامَن مع أجهزة أخرى.
+        تُحفظ نسخة محلية للقراءة دون إنترنت، وتُزامَن ملفات PDF مع مساحة Firebase الخاصة بحسابك عند توفر الاتصال.
+        <small>{cloudSyncStatus}</small>
       </div>
 
       {selectedSubject && (
@@ -679,7 +684,7 @@ export default function Library({ userId }: { userId: string }) {
               onPageChange={nextPage => {
                 setOpened(current => current?.id === opened.id ? { ...current, lastPage: nextPage } : current);
                 setBooks(current => current.map(book => book.id === opened.id ? { ...book, lastPage: nextPage } : book));
-                void saveBookLastPage(opened.id, nextPage).catch(error => console.error('EduTrack last-page bookmark save failed:', error));
+                void saveBookLastPage(opened.id, nextPage, userId).catch(error => console.error('EduTrack last-page bookmark save failed:', error));
               }} />
           </div>
         </div>
