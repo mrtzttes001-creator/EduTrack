@@ -9,7 +9,7 @@ let testEnv;
 before(async () => {
   const rules = await readFile(new URL('../storage.rules', import.meta.url), 'utf8');
   testEnv = await initializeTestEnvironment({
-    projectId: 'demo-edutrack-storage-rules',
+    projectId: 'demo-edutrack-security-rules',
     storage: { rules },
   });
 });
