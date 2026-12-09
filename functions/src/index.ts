@@ -140,7 +140,7 @@ export const createParentInvitation = onCall(
 );
 
 export const acceptParentInvitation = onCall(
-  { enforceAppCheck: true },
+  { enforceAppCheck: false },
   async request => {
     const parentUid = requireVerifiedUser(request);
     const inviteCode = typeof request.data?.inviteCode === "string" ? request.data.inviteCode.trim() : "";
@@ -192,7 +192,7 @@ export const acceptParentInvitation = onCall(
 );
 
 export const revokeParentLink = onCall(
-  { enforceAppCheck: true },
+  { enforceAppCheck: false },
   async request => {
     const studentUid = requireVerifiedUser(request);
     const parentUid = typeof request.data?.parentUid === "string" ? request.data.parentUid.trim() : "";
