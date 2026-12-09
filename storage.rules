@@ -7,6 +7,14 @@ service firebase.storage {
         && request.auth.uid == studentId;
     }
 
+    match /studentLibraries/{studentId}/{bookId} {
+      allow read, delete: if isVerifiedOwner(studentId);
+      allow create, update: if isVerifiedOwner(studentId)
+        && request.resource.size > 0
+        && request.resource.size <= 50 * 1024 * 1024
+        && request.resource.contentType == 'application/pdf';
+    }
+
     match /studentEvidence/{studentId}/{assignmentId}/{evidenceId} {
       allow read, delete: if isVerifiedOwner(studentId);
       allow create, update: if isVerifiedOwner(studentId)
