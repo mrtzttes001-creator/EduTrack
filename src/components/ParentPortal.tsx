@@ -88,7 +88,7 @@ export default function ParentPortal({ userId }: { userId: string }) {
     <div className="page-intro"><span className="section-kicker">FAMILY ACADEMIC VIEW</span><h1>بوابة ولي الأمر</h1><p>عرض للبيانات التي وافق الطالب على مشاركتها. هذه البوابة للقراءة فقط.</p></div>
     {error && <div className="pp-feedback error" role="alert">{error}</div>}
     {notice && <div className="pp-feedback success" role="status">{notice}</div>}
-    {!links.length && !loading && <form className="content-card pp-accept" onSubmit={acceptInvite}>
+    <form className="content-card pp-accept" onSubmit={acceptInvite}>
       <h3>قبول دعوة من الطالب</h3><p>أدخل رمز الدعوة الذي أرسله الطالب إلى بريدك الإلكتروني. يجب أن يكون بريد حسابك الحالي مطابقاً للبريد الذي استُهدفت به الدعوة.</p>
       <label>رمز الدعوة<input value={inviteCode} onChange={event => setInviteCode(event.target.value)} required maxLength={128} placeholder="الصق رمز الدعوة هنا" /></label>
       <button type="submit" className="primary-btn" disabled={accepting}>{accepting ? 'جارٍ التحقق...' : 'قبول الدعوة'}</button>
