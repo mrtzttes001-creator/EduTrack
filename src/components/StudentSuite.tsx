@@ -464,10 +464,9 @@ export default function StudentSuite({ userId, grades }: Props) {
         <div className="ss-parent-links"><b>روابط المشاركة</b>{!parentLinks.length ? <p>لا توجد روابط مشاركة حالية.</p> : parentLinks.map(link => <div key={link.id}><span>{link.parentEmail || link.parentUid}{link.status !== 'active' ? ' · ملغاة' : ' · نشطة'}</span>{link.status === 'active' && <button type="button" onClick={() => void revokeParent(link.parentUid)}>إلغاء</button>}</div>)}</div>
       </div>
       <div className="ss-future-grid">
-        <article className="content-card ss-future-card"><div className="ss-future-icon">AI</div><span className="ss-status-planned">يتطلب إعداد الخادم</span><h3>مساعد EduTrack الذكي</h3><p>شرح الدروس، توليد أسئلة تدريبية، بطاقات مراجعة، وخطة مراجعة مستندة إلى محتوى الوحدات المنشور.</p><ul><li>تمرير طلبات الذكاء الاصطناعي عبر API خادمي.</li><li>عدم وضع أي مفتاح API في المتصفح أو APK.</li><li>تطبيق حدود استخدام وحماية للبيانات قبل الإطلاق.</li></ul></article>
-        <article className="content-card ss-future-card"><div className="ss-future-icon">👨‍👩‍👧</div><span className="ss-status-planned">يتطلب نظام ربط موثوق</span><h3>مساحة ولي الأمر</h3><p>عرض مختصر للعلامات والمهام ومواعيد الامتحانات، بناءً على موافقة الطالب وربط حساب ولي الأمر بهوية موثقة.</p><ul><li>موافقة صريحة قابلة للإلغاء من الطالب.</li><li>صلاحية قراءة محدودة فقط.</li><li>لا يُسمح بالربط اعتماداً على إدخال UID فقط.</li></ul></article>
+        <article className="content-card ss-future-card"><div className="ss-future-icon">AI</div><span className="ss-status-planned">يتطلب إعداد الخادم</span><h3>مساعد EduTrack الذكي</h3><p>شرح الدروس، توليد أسئلة تدريبية، بطاقات مراجعة، وخطة مراجعة مستندة إلى محتوى الوحدات المنشور.</p><ul><li>طلبات الذكاء الاصطناعي تمر عبر Cloud Functions.</li><li>مفتاح الخدمة محفوظ خادمياً وليس في المتصفح أو APK.</li><li>يلزم إعداد أسرار الخدمة وحدود الاستخدام وApp Check قبل الإطلاق العام.</li></ul></article>
       </div>
-      <div className="content-card ss-security-note"><b>لماذا لم يتم تفعيلهما مباشرة؟</b><p>تفعيل المساعد أو حساب ولي الأمر دون خادم موثوق ونظام صلاحيات قد يكشف بيانات الطلاب أو مفاتيح الخدمات. أُضيفت متطلبات التنفيذ الآمن إلى وثيقة المشروع قبل إتاحة هاتين الوظيفتين.</p></div>
+      <div className="content-card ss-security-note"><b>حالة الخدمات المتصلة</b><p>مشاركة ولي الأمر مفعّلة من خلال دعوات مرتبطة ببريد موثّق وصلاحيات قراءة قابلة للإلغاء. أما المساعد الذكي فيتطلب إعداد Cloud Functions وأسرار مزود الخدمة قبل تشغيله.</p></div>
     </>}
   </section>;
 }
