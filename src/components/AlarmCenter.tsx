@@ -1,4 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { db } from '../firebase';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 interface StudyAlarmNativePlugin {
@@ -73,6 +75,9 @@ function formatDays(days: number[]) {
 function AlarmCenter({ userId, subjects, visible }: { userId: string; subjects: string[]; visible: boolean }) {
   const storageKey = STORAGE_PREFIX + userId;
   const [alarms, setAlarms] = useState<StudyAlarm[]>(() => readAlarms(storageKey));
+  const [cloudReady, setCloudReady] = useState(false);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState('جارٍ تحميل إعدادات المنبهات...');
+  const cloudSnapshotRef = useRef('');
   const [title, setTitle] = useState('موعد المذاكرة');
   const [subject, setSubject] = useState(subjects[0] || 'مذاكرة عامة');
   const [editingAlarmId, setEditingAlarmId] = useState<number | null>(null);
@@ -90,6 +95,76 @@ function AlarmCenter({ userId, subjects, visible }: { userId: string; subjects: 
   const [fullScreenAllowed, setFullScreenAllowed] = useState(true);
   const alarmsRef = useRef(alarms);
   useEffect(() => { alarmsRef.current = alarms; }, [alarms]);
+
+  useEffect(() => {
+    setCloudReady(false);
+    cloudSnapshotRef.current = '';
+    const alarmRef = doc(db, 'studentWorkspace', userId, 'settings', 'alarms');
+    const unsubscribe = onSnapshot(alarmRef, snapshot => {
+      if (!snapshot.exists()) {
+        cloudSnapshotRef.current = '__missing__';
+        setCloudSyncStatus('سيتم حفظ إعداداتك على السحابة عند أول مزامنة.');
+        setCloudReady(true);
+        return;
+      }
+      const raw = snapshot.data().alarms;
+      const remote = Array.isArray(raw) ? raw.filter((item): item is Record<string, unknown> =>
+        !!item && typeof item === 'object' && Number.isFinite(Number((item as Record<string, unknown>).id))
+        && typeof (item as Record<string, unknown>).title === 'string'
+        && typeof (item as Record<string, unknown>).subject === 'string'
+        && typeof (item as Record<string, unknown>).time === 'string'
+        && Array.isArray((item as Record<string, unknown>).days)
+      ).map(item => ({
+        id: Number(item.id),
+        title: String(item.title).slice(0, 48),
+        subject: String(item.subject).slice(0, 80),
+        time: String(item.time),
+        days: (item.days as unknown[]).map(Number).filter(day => Number.isInteger(day) && day >= 0 && day <= 6),
+        enabled: item.enabled === true,
+      })).filter(item => item.days.length > 0) : [];
+      cloudSnapshotRef.current = JSON.stringify(remote);
+      setAlarms(current => {
+        const localById = new Map(current.map(item => [item.id, item]));
+        return remote.map(item => {
+          const local = localById.get(item.id);
+          return {
+            ...item,
+            notificationIds: item.days.map(day => item.id + day + 1),
+            ringtoneUri: local?.ringtoneUri || 'default',
+          };
+        }).sort((a, b) => a.time.localeCompare(b.time));
+      });
+      setCloudSyncStatus('إعدادات المنبهات متزامنة مع حسابك.');
+      setCloudReady(true);
+    }, error => {
+      console.error('[EduTrack] Alarm cloud sync failed:', error);
+      setCloudSyncStatus('تعذّرت مزامنة المنبهات؛ ستبقى النسخة المحلية متاحة.');
+      setCloudReady(true);
+    });
+    return () => unsubscribe();
+  }, [userId]);
+
+  useEffect(() => {
+    if (!cloudReady) return;
+    const cloudAlarms = alarms.map(({ id, title, subject, time, days, enabled }) => ({
+      id, title, subject, time, days, enabled,
+    }));
+    const serialized = JSON.stringify(cloudAlarms);
+    if (serialized === cloudSnapshotRef.current) return;
+    const timer = window.setTimeout(() => {
+      setDoc(doc(db, 'studentWorkspace', userId, 'settings', 'alarms'), {
+        alarms: cloudAlarms,
+        updatedAt: serverTimestamp(),
+      }, { merge: true }).then(() => {
+        cloudSnapshotRef.current = serialized;
+        setCloudSyncStatus('إعدادات المنبهات محفوظة سحابياً.');
+      }).catch(error => {
+        console.error('[EduTrack] Alarm cloud write failed:', error);
+        setCloudSyncStatus('تعذّر حفظ المنبهات سحابياً؛ لم تُحذف نسختك المحلية.');
+      });
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [alarms, cloudReady, userId]);
 
   const enabledCount = useMemo(() => alarms.filter(alarm => alarm.enabled).length, [alarms]);
 
@@ -269,6 +344,12 @@ function AlarmCenter({ userId, subjects, visible }: { userId: string; subjects: 
     return null;
   }
 
+  useEffect(() => {
+    if (!cloudReady || !Capacitor.isNativePlatform()) return;
+    void Promise.all(alarms.map(alarm => scheduleNative(alarm, alarmNotificationIds(alarm))))
+      .catch(error => console.warn('[EduTrack] Could not refresh synced native alarms:', error));
+  }, [alarms, cloudReady]);
+
   async function addAlarm() {
     if (!time || days.length === 0 || !title.trim()) {
       setMessage('أدخل اسم المنبّه والوقت وحدد يوماً واحداً على الأقل.');
@@ -394,6 +475,7 @@ function AlarmCenter({ userId, subjects, visible }: { userId: string; subjects: 
         <span className="section-kicker">STUDY PLANNER · SMART ALARM</span>
         <h1>منبّهك الدراسي</h1>
         <p>نظّم مواعيد المذاكرة، واختر المادة وأيام التكرار، واترك EduTrack يذكّرك بوقتك.</p>
+        <p className="alarm-cloud-status" role="status">{cloudSyncStatus}</p>
       </div>
 
       <div className="alarm-hero content-card">

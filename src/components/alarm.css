@@ -127,3 +127,22 @@
  .alarm-details b{font-size:13px}
  .alarm-actions{gap:7px}
 }
+
+
+.alarm-cloud-status{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  margin-top:8px!important;
+  color:#8fb3ac!important;
+  font-size:10px!important;
+  line-height:1.7;
+}
+.alarm-cloud-status::before{
+  content:"";
+  width:7px;
+  height:7px;
+  flex:0 0 7px;
+  border-radius:50%;
+  background:#55b89a;
+}

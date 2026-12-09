@@ -1,0 +1,30 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isVerifiedOwner(studentId) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.uid == studentId;
+    }
+
+    match /studentLibraries/{studentId}/{bookId} {
+      allow read, delete: if isVerifiedOwner(studentId);
+      allow create, update: if isVerifiedOwner(studentId)
+        && request.resource.size > 0
+        && request.resource.size <= 50 * 1024 * 1024
+        && request.resource.contentType == 'application/pdf';
+    }
+
+    match /studentEvidence/{studentId}/{assignmentId}/{evidenceId} {
+      allow read, delete: if isVerifiedOwner(studentId);
+      allow create, update: if isVerifiedOwner(studentId)
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType in [
+          'application/pdf',
+          'image/jpeg',
+          'image/png'
+        ];
+    }
+  }
+}

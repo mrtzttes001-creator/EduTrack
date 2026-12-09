@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteObject, getBytes, getStorage, ref, uploadBytes } from 'firebase/storage';
+import { db } from '../firebase';
 import * as pdfjsLib from 'pdfjs-dist';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
@@ -10,6 +13,8 @@ type LocalBook = {
   blob: Blob;
   savedAt: number;
   lastPage?: number;
+  storagePath?: string;
+  ownerUid?: string;
 };
 
 const subjects = [
@@ -47,14 +52,38 @@ function openBookDatabase(): Promise<IDBDatabase> {
   });
 }
 
-async function getLocalBooks(): Promise<LocalBook[]> {
+async function uploadBookToCloud(userId: string, book: LocalBook): Promise<LocalBook> {
+  if (book.ownerUid !== userId) throw new Error('BOOK_OWNER_MISMATCH');
+  const storagePath = 'studentLibraries/' + userId + '/' + book.id + '.pdf';
+  const storageRef = ref(getStorage(db.app), storagePath);
+  try {
+    await uploadBytes(storageRef, book.blob, { contentType: 'application/pdf' });
+    await setDoc(doc(db, 'studentWorkspace', userId, 'libraryBooks', book.id), {
+      title: book.title.slice(0, 180),
+      subject: book.subject.slice(0, 80),
+      savedAt: book.savedAt,
+      lastPage: Math.max(1, Number(book.lastPage) || 1),
+      storagePath,
+      size: book.blob.size,
+      contentType: 'application/pdf',
+      updatedAt: serverTimestamp(),
+    });
+    return { ...book, storagePath };
+  } catch (error) {
+    await deleteObject(storageRef).catch(() => undefined);
+    throw error;
+  }
+}
+
+async function getLocalBooks(userId?: string): Promise<LocalBook[]> {
   const db = await openBookDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, 'readonly');
     const request = transaction.objectStore(STORE_NAME).getAll();
     request.onsuccess = () => {
       const books = (request.result as LocalBook[]).filter(
-        book => book && typeof book.id === 'string' && book.blob instanceof Blob,
+        book => book && typeof book.id === 'string' && book.blob instanceof Blob
+          && (!userId || !book.ownerUid || book.ownerUid === userId),
       );
       resolve(books.sort((a, b) =>
         a.subject.localeCompare(b.subject, 'ar') || a.title.localeCompare(b.title, 'ar'),
@@ -111,26 +140,30 @@ async function deleteLocalBook(id: string): Promise<void> {
   });
 }
 
-async function saveBookLastPage(id: string, lastPage: number): Promise<void> {
-  const db = await openBookDatabase();
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE_NAME, 'readwrite');
+async function saveBookLastPage(id: string, lastPage: number, userId?: string): Promise<void> {
+  const database = await openBookDatabase();
+  let storagePath = '';
+  await new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, 'readwrite');
     const store = transaction.objectStore(STORE_NAME);
     const request = store.get(id);
     request.onsuccess = () => {
       const book = request.result as LocalBook | undefined;
-      if (book) store.put({ ...book, lastPage });
+      if (book) {
+        storagePath = book.storagePath || '';
+        store.put({ ...book, lastPage });
+      }
     };
-    transaction.oncomplete = () => { db.close(); resolve(); };
-    transaction.onerror = () => {
-      const error = transaction.error || new Error('LOCAL_BOOK_PAGE_SAVE_FAILED');
-      db.close(); reject(error);
-    };
-    transaction.onabort = () => {
-      const error = transaction.error || new Error('LOCAL_BOOK_PAGE_SAVE_ABORTED');
-      db.close(); reject(error);
-    };
+    transaction.oncomplete = () => { database.close(); resolve(); };
+    transaction.onerror = () => { const error = transaction.error || new Error('LOCAL_BOOK_PAGE_SAVE_FAILED'); database.close(); reject(error); };
+    transaction.onabort = () => { const error = transaction.error || new Error('LOCAL_BOOK_PAGE_SAVE_ABORTED'); database.close(); reject(error); };
   });
+  if (userId && storagePath) {
+    await updateDoc(doc(db, 'studentWorkspace', userId, 'libraryBooks', id), {
+      lastPage,
+      updatedAt: serverTimestamp(),
+    }).catch(error => console.warn('[EduTrack] Cloud bookmark update failed:', error));
+  }
 }
 
 function isQuotaError(error: unknown): boolean {
@@ -310,30 +343,120 @@ function PdfReader({
   );
 }
 
-export default function Library() {
+export default function Library({ userId }: { userId: string }) {
   const [books, setBooks] = useState<LocalBook[]>([]);
   const [saving, setSaving] = useState(false);
   const [saveProgress, setSaveProgress] = useState(0);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
+  const [cloudSyncStatus, setCloudSyncStatus] = useState('جارٍ فحص المكتبة السحابية...');
+  const cloudSyncBusyRef = useRef(false);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
   const [opened, setOpened] = useState<{ id: string; title: string; url: string; lastPage: number } | null>(null);
 
   useEffect(() => {
     requestPersistentLocalStorage();
     let active = true;
-    getLocalBooks().then(saved => {
+    let latestDocs: Array<{ id: string; data: Record<string, unknown> }> = [];
+    let pendingSync = false;
+
+    async function synchronizeCloudBooks(docs: Array<{ id: string; data: Record<string, unknown> }>) {
+      if (cloudSyncBusyRef.current) { pendingSync = true; return; }
+      cloudSyncBusyRef.current = true;
+      try {
+        let localBooks = await getLocalBooks(userId);
+        setBooks(localBooks);
+
+        let syncFailures = 0;
+        const cloudIds = new Set(docs.map(item => item.id));
+        for (const remote of docs) {
+          try {
+          const data = remote.data;
+          const storagePath = typeof data.storagePath === 'string' ? data.storagePath : '';
+          if (!storagePath || !storagePath.startsWith('studentLibraries/' + userId + '/')) continue;
+          const existing = localBooks.find(book => book.id === remote.id && book.ownerUid === userId);
+          if (!existing) {
+            const bytes = await getBytes(ref(getStorage(db.app), storagePath), MAX_PDF_FILE_BYTES);
+            const restored: LocalBook = {
+              id: remote.id,
+              ownerUid: userId,
+              title: typeof data.title === 'string' ? data.title : 'كتاب EduTrack.pdf',
+              subject: typeof data.subject === 'string' ? data.subject : 'اللغة العربية',
+              blob: new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }),
+              savedAt: Number(data.savedAt) || Date.now(),
+              lastPage: Math.max(1, Number(data.lastPage) || 1),
+              storagePath,
+            };
+            await saveLocalBook(restored);
+            localBooks = [...localBooks, restored];
+          } else {
+            const cloudPage = Math.max(1, Number(data.lastPage) || 1);
+            if (existing.storagePath !== storagePath || existing.lastPage !== cloudPage) {
+              const updated = { ...existing, storagePath, lastPage: cloudPage };
+              await saveLocalBook(updated);
+              localBooks = localBooks.map(book => book.id === updated.id ? updated : book);
+            }
+          }
+          } catch (error) {
+            syncFailures += 1;
+            console.error('[EduTrack] Could not restore cloud PDF:', remote.id, error);
+          }
+        }
+
+        for (const book of localBooks) {
+          if (book.ownerUid !== userId) continue; // Pre-cloud local books remain device-only until explicitly re-added.
+          if (cloudIds.has(book.id)) continue;
+          if (book.storagePath) {
+            // A previously cloud-linked book missing from the authoritative cloud listing was deleted on another device.
+            await deleteLocalBook(book.id);
+            localBooks = localBooks.filter(item => item.id !== book.id);
+            continue;
+          }
+          try {
+            const updated = await uploadBookToCloud(userId, book);
+            await saveLocalBook(updated);
+            localBooks = localBooks.map(item => item.id === book.id ? updated : item);
+          } catch (error) {
+            console.error('[EduTrack] Local book cloud upload failed:', error);
+            syncFailures += 1;
+          }
+        }
+
+        if (active) {
+          setBooks(await getLocalBooks(userId));
+          setCloudSyncStatus(syncFailures ? 'بعض الكتب لم تتزامن؛ بقيت النسخ المحلية متاحة دون إنترنت.' : 'تمت مزامنة المكتبة مع حسابك.');
+        }
+      } catch (error) {
+        console.error('[EduTrack] Cloud library sync failed:', error);
+        if (active) setCloudSyncStatus('تعذّرت المزامنة السحابية؛ تبقى الكتب المحلية متاحة دون إنترنت.');
+      } finally {
+        cloudSyncBusyRef.current = false;
+        if (pendingSync && active) {
+          pendingSync = false;
+          void synchronizeCloudBooks(latestDocs);
+        }
+      }
+    }
+
+    const unsubscribe = onSnapshot(collection(db, 'studentWorkspace', userId, 'libraryBooks'), snapshot => {
+      latestDocs = snapshot.docs.map(item => ({ id: item.id, data: item.data() }));
+      void synchronizeCloudBooks(latestDocs);
+    }, error => {
+      console.error('[EduTrack] Cloud library listener failed:', error);
+      if (active) setCloudSyncStatus('تعذّر الاتصال بالمكتبة السحابية؛ يمكنك استخدام النسخ المحلية.');
+    });
+    const retryWhenOnline = () => { void synchronizeCloudBooks(latestDocs); };
+    window.addEventListener('online', retryWhenOnline);
+
+    getLocalBooks(userId).then(saved => {
       if (active) setBooks(saved);
     }).catch(error => {
       console.error('EduTrack local library load failed:', error);
       if (active) setMessage('تعذّر فتح مساحة الكتب المحلية. أغلق التطبيق وافتحه مجدداً، ثم حاول مرة أخرى.');
-    }).finally(() => {
-      if (active) setLoading(false);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+    }).finally(() => { if (active) setLoading(false); });
+
+    return () => { active = false; unsubscribe(); window.removeEventListener('online', retryWhenOnline); };
+  }, [userId]);
 
   // Revoke temporary PDF URLs whenever the reader closes or the component unmounts.
   useEffect(() => {
@@ -344,7 +467,7 @@ export default function Library() {
   }, [opened?.url]);
 
   async function refreshBooks() {
-    setBooks(await getLocalBooks());
+    setBooks(await getLocalBooks(userId));
   }
 
   async function addBooksFromDevice(subject: string, selectedFiles: File[]) {
@@ -379,13 +502,22 @@ export default function Library() {
         }
 
         try {
-          await saveLocalBook({
+          const newBook: LocalBook = {
             id: makeBookId(),
+            ownerUid: userId,
             title: file.name,
             subject,
             blob: file,
             savedAt: Date.now(),
-          });
+          };
+          await saveLocalBook(newBook);
+          try {
+            const cloudBook = await uploadBookToCloud(userId, newBook);
+            await saveLocalBook(cloudBook);
+          } catch (cloudError) {
+            console.warn('[EduTrack] PDF saved locally but cloud upload failed:', cloudError);
+            setCloudSyncStatus('تم حفظ بعض الكتب على الجهاز فقط؛ لم تكتمل المزامنة السحابية.');
+          }
           savedCount += 1;
         } catch (error) {
           storageError = error;
@@ -429,11 +561,16 @@ export default function Library() {
   }
 
   async function removeBook(book: LocalBook) {
-    if (!window.confirm('حذف "' + book.title + '" من هذا الجهاز؟')) return;
+    if (!window.confirm('حذف "' + book.title + '" من جميع أجهزتك؟')) return;
     try {
+      if (book.ownerUid && book.ownerUid !== userId) throw new Error('BOOK_OWNER_MISMATCH');
+      if (book.storagePath) {
+        await deleteObject(ref(getStorage(db.app), book.storagePath));
+        await deleteDoc(doc(db, 'studentWorkspace', userId, 'libraryBooks', book.id));
+      }
       await deleteLocalBook(book.id);
       await refreshBooks();
-      setMessage('تم حذف نسخة الكتاب من هذا الجهاز فقط.');
+      setMessage('تم حذف الكتاب من المكتبة المحلية والسحابية.');
       if (opened?.id === book.id) setOpened(null);
     } catch (error) {
       console.error('EduTrack local textbook deletion failed:', error);
@@ -455,11 +592,12 @@ export default function Library() {
       <div className="page-intro">
         <span className="section-kicker">EDUTRACK DIGITAL LIBRARY</span>
         <h1>المكتبة المدرسية</h1>
-        <p>أضف كتب الصف الحادي عشر للفصل الدراسي الأول من جهازك، ورتّب كل كتاب داخل مادته. تبقى الملفات محفوظة محلياً داخل تطبيق EduTrack.</p>
+        <p>أضف كتبك الدراسية ورتّبها حسب المادة. تُحفظ نسخة محلية للعمل دون إنترنت وتُزامَن نسخة احتياطية خاصة بحسابك.</p>
       </div>
 
       <div className="library-private-note">
-        📱 تُحفظ الكتب على هذا الجهاز فقط، ولا تُرفع إلى الحساب أو Firebase ولا تُزامَن مع أجهزة أخرى.
+        تُحفظ نسخة محلية للقراءة دون إنترنت، وتُزامَن ملفات PDF مع مساحة Firebase الخاصة بحسابك عند توفر الاتصال.
+        <small>{cloudSyncStatus}</small>
       </div>
 
       {selectedSubject && (
@@ -555,7 +693,7 @@ export default function Library() {
               onPageChange={nextPage => {
                 setOpened(current => current?.id === opened.id ? { ...current, lastPage: nextPage } : current);
                 setBooks(current => current.map(book => book.id === opened.id ? { ...book, lastPage: nextPage } : book));
-                void saveBookLastPage(opened.id, nextPage).catch(error => console.error('EduTrack last-page bookmark save failed:', error));
+                void saveBookLastPage(opened.id, nextPage, userId).catch(error => console.error('EduTrack last-page bookmark save failed:', error));
               }} />
           </div>
         </div>

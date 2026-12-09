@@ -92,4 +92,4 @@ jobs:
         run: npm install --no-fund --no-audit
 
       - name: Test Firestore rules in the local emulator
-        run: npx --yes firebase-tools@15.38.1 emulators:exec --only firestore --project demo-edutrack-security-rules "node --test tests/firestore.rules.test.mjs"
+        run: npx --yes firebase-tools@15.38.1 emulators:exec --only firestore,storage --project demo-edutrack-security-rules "node --test tests/firestore.rules.test.mjs tests/storage.rules.test.mjs"

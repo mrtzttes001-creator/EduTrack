@@ -13,6 +13,8 @@ import {
   getDocs,
   serverTimestamp,
   setDoc,
+  query,
+  where,
 } from 'firebase/firestore';
 
 const projectId = 'demo-edutrack-security-rules';
@@ -220,6 +222,232 @@ test('students cannot claim another user name or overwrite username ownership', 
     uid: 'student-a',
     username: 'student.a',
   }));
+});
+
+test('student workspace records are private to their owner and validated', async () => {
+  const studentA = studentDb('student-a');
+  const studentB = studentDb('student-b');
+  const eventRef = doc(studentA, 'studentWorkspace/student-a/plannerEvents/event-1');
+  const event = {
+    title: 'مراجعة الوحدة الأولى',
+    kind: 'study',
+    subject: 'استكشاف الأعمال',
+    date: '2026-12-15',
+    time: '16:30',
+    notes: 'مراجعة الملاحظات',
+    completed: false,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  await assertSucceeds(setDoc(eventRef, event));
+  await assertSucceeds(getDoc(eventRef));
+  await assertFails(getDoc(doc(studentB, 'studentWorkspace/student-a/plannerEvents/event-1')));
+  await assertFails(setDoc(doc(studentB, 'studentWorkspace/student-a/plannerEvents/forged'), event));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/plannerEvents/invalid'), {
+    ...event,
+    kind: 'admin',
+  }));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/plannerEvents/extra'), {
+    ...event,
+    role: 'admin',
+  }));
+
+  const assignmentRef = doc(studentA, 'studentWorkspace/student-a/assignments/assignment-1');
+  await assertSucceeds(setDoc(assignmentRef, {
+    title: 'تقرير تحليل بيئة الأعمال',
+    subject: 'استكشاف الأعمال',
+    unit: 'الوحدة الأولى',
+    dueDate: '2026-12-20',
+    notes: 'تقرير مدعوم بالأدلة',
+    criteria: ['P1', 'P2', 'M1', 'D1'],
+    completedCriteria: ['P1'],
+    status: 'in-progress',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(getDoc(assignmentRef));
+  await assertFails(getDoc(doc(studentB, 'studentWorkspace/student-a/assignments/assignment-1')));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/assignments/invalid'), {
+    title: 'Invalid assignment',
+    subject: 'Business',
+    unit: '',
+    dueDate: '',
+    notes: '',
+    criteria: [],
+    completedCriteria: [],
+    status: 'not-started',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }));
+});
+
+test('cloud library metadata is private and accepts only bounded PDF references', async () => {
+  const studentA = studentDb('student-a');
+  const studentB = studentDb('student-b');
+  const bookRef = doc(studentA, 'studentWorkspace/student-a/libraryBooks/book-1');
+  await assertSucceeds(setDoc(bookRef, {
+    title: 'كتاب اللغة العربية.pdf',
+    subject: 'اللغة العربية',
+    savedAt: Date.now(),
+    lastPage: 12,
+    storagePath: 'studentLibraries/student-a/book-1.pdf',
+    size: 1024,
+    contentType: 'application/pdf',
+    updatedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(getDoc(bookRef));
+  await assertFails(getDoc(doc(studentB, 'studentWorkspace/student-a/libraryBooks/book-1')));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/libraryBooks/forged'), {
+    title: 'book.pdf',
+    subject: 'Business',
+    savedAt: Date.now(),
+    lastPage: 1,
+    storagePath: 'studentLibraries/student-b/book.pdf',
+    size: 100,
+    contentType: 'application/pdf',
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/libraryBooks/too-large'), {
+    title: 'large.pdf',
+    subject: 'Business',
+    savedAt: Date.now(),
+    lastPage: 1,
+    storagePath: 'studentLibraries/student-a/too-large.pdf',
+    size: 51 * 1024 * 1024,
+    contentType: 'application/pdf',
+    updatedAt: serverTimestamp(),
+  }));
+});
+
+test('alarm preferences are private to the owner and bounded', async () => {
+  const studentA = studentDb('student-a');
+  const studentB = studentDb('student-b');
+  const alarmsRef = doc(studentA, 'studentWorkspace/student-a/settings/alarms');
+  await assertSucceeds(setDoc(alarmsRef, {
+    alarms: [{
+      id: 12345,
+      title: 'مذاكرة',
+      subject: 'استكشاف الأعمال',
+      time: '16:30:00',
+      days: [0, 1, 2, 3, 4],
+      enabled: true,
+    }],
+    updatedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(getDoc(alarmsRef));
+  await assertFails(getDoc(doc(studentB, 'studentWorkspace/student-a/settings/alarms')));
+  await assertFails(setDoc(doc(studentB, 'studentWorkspace/student-a/settings/alarms'), {
+    alarms: [],
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/settings/alarms'), {
+    alarms: Array.from({ length: 31 }, (_, index) => ({
+      id: index + 1,
+      title: 'alarm',
+      subject: 'Business',
+      time: '16:00:00',
+      days: [0],
+      enabled: true,
+    })),
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/settings/private'), {
+    alarms: [],
+    updatedAt: serverTimestamp(),
+  }));
+});
+
+test('parent access is limited to explicitly linked student data and can be revoked', async () => {
+  const parentOne = testEnv.authenticatedContext('parent-one', {
+    email: 'parent.one@example.test',
+    email_verified: true,
+  }).firestore();
+  const parentLimited = testEnv.authenticatedContext('parent-limited', {
+    email: 'parent.limited@example.test',
+    email_verified: true,
+  }).firestore();
+
+  await testEnv.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await Promise.all([
+      setDoc(doc(db, 'parentLinks/student-a_parent-one'), {
+        studentUid: 'student-a',
+        parentUid: 'parent-one',
+        parentEmail: 'parent.one@example.test',
+        status: 'active',
+        scopes: ['grades', 'planner', 'assignments'],
+      }),
+      setDoc(doc(db, 'parentLinks/student-a_parent-limited'), {
+        studentUid: 'student-a',
+        parentUid: 'parent-limited',
+        parentEmail: 'parent.limited@example.test',
+        status: 'active',
+        scopes: ['grades'],
+      }),
+      setDoc(doc(db, 'studentWorkspace/student-a/plannerEvents/event-1'), {
+        title: 'Study session',
+        kind: 'study',
+        subject: 'Business',
+        date: '2026-12-15',
+        time: '16:00',
+        notes: '',
+        completed: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }),
+      setDoc(doc(db, 'studentWorkspace/student-a/assignments/assignment-1'), {
+        title: 'BTEC report',
+        subject: 'Business',
+        unit: 'Unit 1',
+        dueDate: '2026-12-20',
+        notes: '',
+        criteria: ['P1', 'M1'],
+        completedCriteria: ['P1'],
+        status: 'in-progress',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }),
+    ]);
+  });
+
+  await assertSucceeds(getDoc(doc(parentOne, 'studentRecords/student-a/grades/grade-a')));
+  await assertSucceeds(getDoc(doc(parentOne, 'studentWorkspace/student-a/plannerEvents/event-1')));
+  await assertSucceeds(getDoc(doc(parentOne, 'studentWorkspace/student-a/assignments/assignment-1')));
+  await assertSucceeds(getDoc(doc(parentOne, 'parentLinks/student-a_parent-one')));
+  const parentLinks = await getDocs(query(
+    collection(parentOne, 'parentLinks'),
+    where('parentUid', '==', 'parent-one'),
+  ));
+  assert.equal(parentLinks.size, 1);
+  const studentLinks = await getDocs(query(
+    collection(studentDb('student-a'), 'parentLinks'),
+    where('studentUid', '==', 'student-a'),
+  ));
+  assert.equal(studentLinks.size, 2);
+  await assertFails(getDoc(doc(parentOne, 'studentRecords/student-b/grades/grade-b')));
+  await assertFails(getDoc(doc(parentOne, 'users/student-a/private/studentData')));
+  await assertFails(setDoc(doc(parentOne, 'studentWorkspace/student-a/plannerEvents/event-1'), {
+    title: 'Parent edit',
+    kind: 'study',
+    subject: 'Business',
+    date: '2026-12-15',
+    time: '',
+    notes: '',
+    completed: true,
+    createdAt: new Date(),
+    updatedAt: serverTimestamp(),
+  }));
+
+  await assertSucceeds(getDoc(doc(parentLimited, 'studentRecords/student-a/grades/grade-a')));
+  await assertFails(getDoc(doc(parentLimited, 'studentWorkspace/student-a/plannerEvents/event-1')));
+  await assertFails(getDoc(doc(parentLimited, 'studentWorkspace/student-a/assignments/assignment-1')));
+
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await context.firestore().doc('parentLinks/student-a_parent-one').update({ status: 'revoked' });
+  });
+  await assertFails(getDoc(doc(parentOne, 'studentRecords/student-a/grades/grade-a')));
+  await assertFails(getDoc(doc(parentOne, 'studentWorkspace/student-a/plannerEvents/event-1')));
 });
 
 test('unpublished final exams and unknown collections remain private', async () => {

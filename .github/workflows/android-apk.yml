@@ -85,6 +85,7 @@ jobs:
       - name: Build web app for Android
         env:
           VITE_BUILD_VERSION: ${{ github.sha }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.FIREBASE_STORAGE_BUCKET }}
         run: npm run build:mobile
 
       - name: Generate Android project

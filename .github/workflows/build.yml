@@ -9,6 +9,7 @@ on:
       - refactor/react-typescript-vite
       - main
       - feature/firebase-student-accounts
+      - feature/edutrack-student-suite
   pull_request:
     branches:
       - main
@@ -32,5 +33,9 @@ jobs:
         run: npm audit fix --no-fund
       - name: Test background update notification behavior
         run: npm run test:background
+      - name: Build Firebase Cloud Functions
+        run: npm --prefix functions install --no-fund --no-audit && npm --prefix functions run build
       - name: Build application
+        env:
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.FIREBASE_STORAGE_BUCKET }}
         run: npm run build
