@@ -280,6 +280,44 @@ test('student workspace records are private to their owner and validated', async
   }));
 });
 
+test('alarm preferences are private to the owner and bounded', async () => {
+  const studentA = studentDb('student-a');
+  const studentB = studentDb('student-b');
+  const alarmsRef = doc(studentA, 'studentWorkspace/student-a/settings/alarms');
+  await assertSucceeds(setDoc(alarmsRef, {
+    alarms: [{
+      id: 12345,
+      title: 'مذاكرة',
+      subject: 'استكشاف الأعمال',
+      time: '16:30:00',
+      days: [0, 1, 2, 3, 4],
+      enabled: true,
+    }],
+    updatedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(getDoc(alarmsRef));
+  await assertFails(getDoc(doc(studentB, 'studentWorkspace/student-a/settings/alarms')));
+  await assertFails(setDoc(doc(studentB, 'studentWorkspace/student-a/settings/alarms'), {
+    alarms: [],
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/settings/alarms'), {
+    alarms: Array.from({ length: 31 }, (_, index) => ({
+      id: index + 1,
+      title: 'alarm',
+      subject: 'Business',
+      time: '16:00:00',
+      days: [0],
+      enabled: true,
+    })),
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/settings/private'), {
+    alarms: [],
+    updatedAt: serverTimestamp(),
+  }));
+});
+
 test('parent access is limited to explicitly linked student data and can be revoked', async () => {
   const parentOne = testEnv.authenticatedContext('parent-one', {
     email: 'parent.one@example.test',
