@@ -244,6 +244,19 @@ service cloud.firestore {
       allow delete: if ownsStudentRecord(studentId);
     }
 
+    // Device alarm configurations are synced per student account; ringtone URIs remain local.
+    match /studentWorkspace/{studentId}/settings/{settingId} {
+      allow read: if ownsStudentRecord(studentId);
+      allow create, update: if ownsStudentRecord(studentId)
+        && settingId == 'alarms'
+        && request.resource.data.keys().hasOnly(['alarms', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['alarms', 'updatedAt'])
+        && request.resource.data.alarms is list
+        && request.resource.data.alarms.size() <= 30
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if ownsStudentRecord(studentId) && settingId == 'alarms';
+    }
+
     // Parent links are created and revoked only by trusted callable functions.
     match /parentLinks/{linkId} {
       allow get: if isVerifiedUser()
