@@ -45,18 +45,40 @@ export default function ParentPortal({ userId }: { userId: string }) {
   }, [userId]);
 
   useEffect(() => {
-    if (!selectedUid) { setGrades([]); setEvents([]); setAssignments([]); return; }
-    const unsubGrades = onSnapshot(collection(db, 'studentRecords', selectedUid, 'grades'), snapshot => {
-      setGrades(snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as ChildGrade));
-    }, reason => { console.error(reason); setError('لا يمكن قراءة العلامات لهذا الحساب.'); });
-    const unsubEvents = onSnapshot(collection(db, 'studentWorkspace', selectedUid, 'plannerEvents'), snapshot => {
-      setEvents(snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as ChildEvent));
-    }, reason => { console.error(reason); setError('لا يمكن قراءة التقويم لهذا الحساب.'); });
-    const unsubAssignments = onSnapshot(collection(db, 'studentWorkspace', selectedUid, 'assignments'), snapshot => {
-      setAssignments(snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as ChildAssignment));
-    }, reason => { console.error(reason); setError('لا يمكن قراءة الواجبات لهذا الحساب.'); });
-    return () => { unsubGrades(); unsubEvents(); unsubAssignments(); };
-  }, [selectedUid]);
+    setGrades([]);
+    setEvents([]);
+    setAssignments([]);
+    if (!selectedUid) return;
+
+    // The active link is the source of truth for what this parent may see.
+    // Never subscribe to a collection that is outside the granted scopes.
+    const selectedLink = links.find(item => item.studentUid === selectedUid && item.status === 'active');
+    const scopes = new Set(Array.isArray(selectedLink?.scopes) ? selectedLink.scopes : []);
+    const unsubscribers: Array<() => void> = [];
+
+    if (scopes.has('grades')) {
+      unsubscribers.push(onSnapshot(
+        collection(db, 'studentRecords', selectedUid, 'grades'),
+        snapshot => setGrades(snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as ChildGrade)),
+        reason => { console.error('[EduTrack] Parent grades subscription failed:', reason); setError('تعذّر تحميل العلامات المصرح بمشاركتها.'); },
+      ));
+    }
+    if (scopes.has('planner')) {
+      unsubscribers.push(onSnapshot(
+        collection(db, 'studentWorkspace', selectedUid, 'plannerEvents'),
+        snapshot => setEvents(snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as ChildEvent)),
+        reason => { console.error('[EduTrack] Parent planner subscription failed:', reason); setError('تعذّر تحميل المواعيد المصرح بمشاركتها.'); },
+      ));
+    }
+    if (scopes.has('assignments')) {
+      unsubscribers.push(onSnapshot(
+        collection(db, 'studentWorkspace', selectedUid, 'assignments'),
+        snapshot => setAssignments(snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as ChildAssignment)),
+        reason => { console.error('[EduTrack] Parent assignments subscription failed:', reason); setError('تعذّر تحميل الواجبات المصرح بمشاركتها.'); },
+      ));
+    }
+    return () => unsubscribers.forEach(unsubscribe => unsubscribe());
+  }, [selectedUid, links]);
 
   async function acceptInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -93,20 +115,21 @@ export default function ParentPortal({ userId }: { userId: string }) {
       <label>رمز الدعوة<input value={inviteCode} onChange={event => setInviteCode(event.target.value)} required maxLength={128} placeholder="الصق رمز الدعوة هنا" /></label>
       <button type="submit" className="primary-btn" disabled={accepting}>{accepting ? 'جارٍ التحقق...' : 'قبول الدعوة'}</button>
     </form>
-    {loading ? <div className="content-card pp-empty">جارٍ تحميل روابط المشاركة...</div> : links.length > 0 && <>
+    {loading ? <div className="content-card pp-empty">جارٍ تحميل روابط المشاركة...</div> : links.length === 0 ? <div className="content-card pp-empty">لا يوجد طالب مرتبط بهذا الحساب حالياً. لقبول مشاركة جديدة، أدخل رمز الدعوة الذي أرسله الطالب أعلاه.</div> : <>
       <div className="pp-child-grid">{links.map(link => <button type="button" key={link.id} className={'content-card pp-child-card ' + (selectedUid === link.studentUid ? 'selected' : '')} onClick={() => setSelectedUid(link.studentUid)}>
         <span className="pp-child-avatar">ET</span><span><b>{link.studentName || 'طالب EduTrack'}</b><small>حساب الطالب · {link.studentUid.slice(0, 8)}…</small></span><i>{selectedUid === link.studentUid ? 'محدد' : 'عرض'}</i>
       </button>)}</div>
       {selected && <div className="pp-dashboard">
         <div className="pp-metrics">
-          <article className="content-card"><span>المعدل المسجل</span><b>{weighted.total ? (weighted.mark / weighted.total * 100).toFixed(1) + '%' : '—'}</b><small>{weighted.count} تقييم</small></article>
-          <article className="content-card"><span>المواعيد الدراسية</span><b>{events.length}</b><small>عناصر التقويم المشتركة</small></article>
-          <article className="content-card"><span>الواجبات</span><b>{assignments.length}</b><small>مهام BTEC المشتركة</small></article>
+          {selected?.scopes?.includes('grades') && <article className="content-card"><span>المعدل المسجل</span><b>{weighted.total ? (weighted.mark / weighted.total * 100).toFixed(1) + '%' : '—'}</b><small>{weighted.count} تقييم</small></article>}
+          {selected?.scopes?.includes('planner') && <article className="content-card"><span>المواعيد الدراسية</span><b>{events.length}</b><small>عناصر التقويم المشتركة</small></article>}
+          {selected?.scopes?.includes('assignments') && <article className="content-card"><span>الواجبات</span><b>{assignments.length}</b><small>مهام BTEC المشتركة</small></article>}
         </div>
         <div className="pp-data-grid">
-          <div className="content-card pp-data-card"><h3>العلامات</h3>{!grades.length ? <p className="pp-empty-inline">لا توجد علامات مسجلة.</p> : <div className="pp-list">{grades.map(item => <div key={item.id}><span><b>{item.subject || 'مادة'}</b><small>{item.title || ''} · {dateLabel(item.date)}</small></span><strong>{Number(item.mark)} / {Number(item.total)}</strong></div>)}</div>}</div>
-          <div className="content-card pp-data-card"><h3>التقويم الدراسي</h3>{!events.length ? <p className="pp-empty-inline">لا توجد مواعيد مشتركة.</p> : <div className="pp-list">{events.map(item => <div key={item.id}><span><b>{item.title || 'موعد'}</b><small>{dateLabel(item.date)} {item.time || ''}</small></span><strong>{item.completed ? 'مكتمل' : 'قادم'}</strong></div>)}</div>}</div>
-          <div className="content-card pp-data-card"><h3>واجبات BTEC</h3>{!assignments.length ? <p className="pp-empty-inline">لا توجد واجبات مشتركة.</p> : <div className="pp-list">{assignments.map(item => <div key={item.id}><span><b>{item.title || 'مهمة'}</b><small>{item.subject || ''} · {dateLabel(item.dueDate)}</small></span><strong>{item.status === 'completed' ? 'مكتمل' : 'قيد المتابعة'}</strong></div>)}</div>}</div>
+          {selected?.scopes?.includes('grades') && <div className="content-card pp-data-card"><h3>العلامات</h3>{!grades.length ? <p className="pp-empty-inline">لا توجد علامات مسجلة.</p> : <div className="pp-list">{grades.map(item => <div key={item.id}><span><b>{item.subject || 'مادة'}</b><small>{item.title || ''} · {dateLabel(item.date)}</small></span><strong>{Number(item.mark)} / {Number(item.total)}</strong></div>)}</div>}</div>}
+          {selected?.scopes?.includes('planner') && <div className="content-card pp-data-card"><h3>التقويم الدراسي</h3>{!events.length ? <p className="pp-empty-inline">لا توجد مواعيد مشتركة.</p> : <div className="pp-list">{events.map(item => <div key={item.id}><span><b>{item.title || 'موعد'}</b><small>{dateLabel(item.date)} {item.time || ''}</small></span><strong>{item.completed ? 'مكتمل' : 'قادم'}</strong></div>)}</div>}</div>}
+          {selected?.scopes?.includes('assignments') && <div className="content-card pp-data-card"><h3>واجبات BTEC</h3>{!assignments.length ? <p className="pp-empty-inline">لا توجد واجبات مشتركة.</p> : <div className="pp-list">{assignments.map(item => <div key={item.id}><span><b>{item.title || 'مهمة'}</b><small>{item.subject || ''} · {dateLabel(item.dueDate)}</small></span><strong>{item.status === 'completed' ? 'مكتمل' : 'قيد المتابعة'}</strong></div>)}</div>}</div>}
+          {!selected?.scopes?.length && <p className="pp-empty-inline">لا توجد صلاحيات مشاركة فعالة لهذا الربط. اطلب من الطالب إرسال دعوة جديدة.</p>}
         </div>
         <p className="pp-readonly-note">الاطلاع فقط: لا تتيح هذه البوابة تعديل علامات الطالب أو مهامه أو بيانات حسابه. يستطيع الطالب إلغاء المشاركة من حسابه.</p>
       </div>}
