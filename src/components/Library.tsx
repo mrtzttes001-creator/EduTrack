@@ -395,6 +395,12 @@ export default function Library({ userId }: { userId: string }) {
 
         for (const book of localBooks) {
           if (cloudIds.has(book.id)) continue;
+          if (book.storagePath) {
+            // A previously cloud-linked book missing from the authoritative cloud listing was deleted on another device.
+            await deleteLocalBook(book.id);
+            localBooks = localBooks.filter(item => item.id !== book.id);
+            continue;
+          }
           try {
             const storagePath = 'studentLibraries/' + userId + '/' + book.id + '.pdf';
             await uploadBytes(ref(getStorage(db.app), storagePath), book.blob, { contentType: 'application/pdf' });
@@ -553,7 +559,7 @@ export default function Library({ userId }: { userId: string }) {
   }
 
   async function removeBook(book: LocalBook) {
-    if (!window.confirm('حذف "' + book.title + '" من هذا الجهاز؟')) return;
+    if (!window.confirm('حذف "' + book.title + '" من جميع أجهزتك؟')) return;
     try {
       if (book.storagePath) {
         await deleteObject(ref(getStorage(db.app), book.storagePath));
@@ -583,7 +589,7 @@ export default function Library({ userId }: { userId: string }) {
       <div className="page-intro">
         <span className="section-kicker">EDUTRACK DIGITAL LIBRARY</span>
         <h1>المكتبة المدرسية</h1>
-        <p>أضف كتب الصف الحادي عشر للفصل الدراسي الأول من جهازك، ورتّب كل كتاب داخل مادته. تبقى الملفات محفوظة محلياً داخل تطبيق EduTrack.</p>
+        <p>أضف كتبك الدراسية ورتّبها حسب المادة. تُحفظ نسخة محلية للعمل دون إنترنت وتُزامَن نسخة احتياطية خاصة بحسابك.</p>
       </div>
 
       <div className="library-private-note">
