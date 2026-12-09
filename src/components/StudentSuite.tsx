@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import './student-suite.css';
@@ -78,7 +79,7 @@ export default function StudentSuite({ userId, grades }: Props) {
     return goal / 100 * (summary.total + next) - summary.mark;
   }, [summary, targetPercent, nextTotal]);
 
-  async function addEvent(e: React.FormEvent<HTMLFormElement>) {
+  async function addEvent(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); if (!eventTitle.trim() || !eventDate) return;
     setSaving(true); setError(''); setNotice('');
     try {
