@@ -123,3 +123,15 @@
 .ss-evidence-file b{font-size:10px;color:#53686e;overflow-wrap:anywhere}
 .ss-evidence-file small{font-size:9px;color:#9aa6aa}
 .ss-evidence-file button{border:0;background:transparent;color:#26776c;font-size:10px;font-weight:800;cursor:pointer}
+
+.ss-print-report{white-space:nowrap}
+@media print{
+  body *{visibility:hidden!important}
+  .student-suite,.student-suite *{visibility:visible!important}
+  .student-suite{position:absolute!important;inset:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:12px!important;background:#fff!important;color:#111!important}
+  .student-suite .ss-tabs,.student-suite .ss-intro-actions,.student-suite .ss-feedback,.student-suite .ss-print-report{display:none!important}
+  .student-suite .content-card{box-shadow:none!important;break-inside:avoid;border:1px solid #d7dfe1!important}
+  .student-suite .ss-progress i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .student-suite .ss-section-heading{margin-bottom:12px}
+}
+@media(max-width:600px){.ss-section-heading:has(.ss-print-report){align-items:flex-start;flex-direction:column}}
