@@ -445,6 +445,8 @@ export default function Library({ userId }: { userId: string }) {
       console.error('[EduTrack] Cloud library listener failed:', error);
       if (active) setCloudSyncStatus('تعذّر الاتصال بالمكتبة السحابية؛ يمكنك استخدام النسخ المحلية.');
     });
+    const retryWhenOnline = () => { void synchronizeCloudBooks(latestDocs); };
+    window.addEventListener('online', retryWhenOnline);
 
     getLocalBooks(userId).then(saved => {
       if (active) setBooks(saved);
@@ -453,7 +455,7 @@ export default function Library({ userId }: { userId: string }) {
       if (active) setMessage('تعذّر فتح مساحة الكتب المحلية. أغلق التطبيق وافتحه مجدداً، ثم حاول مرة أخرى.');
     }).finally(() => { if (active) setLoading(false); });
 
-    return () => { active = false; unsubscribe(); };
+    return () => { active = false; unsubscribe(); window.removeEventListener('online', retryWhenOnline); };
   }, [userId]);
 
   // Revoke temporary PDF URLs whenever the reader closes or the component unmounts.
