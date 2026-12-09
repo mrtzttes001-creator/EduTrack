@@ -200,11 +200,11 @@ service cloud.firestore {
     function validStudentAssignment(data) {
       return data.keys().hasOnly([
           'title', 'subject', 'unit', 'dueDate', 'notes', 'criteria',
-          'completedCriteria', 'status', 'createdAt', 'updatedAt'
+          'completedCriteria', 'status', 'evidence', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasAll([
           'title', 'subject', 'unit', 'dueDate', 'notes', 'criteria',
-          'completedCriteria', 'status', 'evidence', 'createdAt', 'updatedAt'
+          'completedCriteria', 'status', 'createdAt', 'updatedAt'
         ])
         && (!('evidence' in data) || (data.evidence is list && data.evidence.size() <= 10))
         && data.title is string
