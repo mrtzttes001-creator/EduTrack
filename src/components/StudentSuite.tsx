@@ -185,9 +185,11 @@ export default function StudentSuite({ userId, grades }: Props) {
   async function removeAssignment(item: Assignment) {
     if (!window.confirm('حذف المهمة «' + item.title + '» وجميع أدلتها؟')) return;
     try {
-      const storage = getStorage(db.app);
-      for (const file of item.evidence || []) {
-        await deleteObject(ref(storage, file.storagePath)).catch(reason => console.warn('[EduTrack] Evidence cleanup skipped:', reason));
+      if ((item.evidence || []).length) {
+        const storage = getStorage(db.app);
+        for (const file of item.evidence || []) {
+          await deleteObject(ref(storage, file.storagePath)).catch(reason => console.warn('[EduTrack] Evidence cleanup skipped:', reason));
+        }
       }
       await deleteDoc(doc(db, 'studentWorkspace', userId, 'assignments', item.id));
     } catch (reason) { console.error(reason); setError('تعذّر حذف المهمة.'); }
