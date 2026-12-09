@@ -280,6 +280,44 @@ test('student workspace records are private to their owner and validated', async
   }));
 });
 
+test('cloud library metadata is private and accepts only bounded PDF references', async () => {
+  const studentA = studentDb('student-a');
+  const studentB = studentDb('student-b');
+  const bookRef = doc(studentA, 'studentWorkspace/student-a/libraryBooks/book-1');
+  await assertSucceeds(setDoc(bookRef, {
+    title: 'كتاب اللغة العربية.pdf',
+    subject: 'اللغة العربية',
+    savedAt: Date.now(),
+    lastPage: 12,
+    storagePath: 'studentLibraries/student-a/book-1.pdf',
+    size: 1024,
+    contentType: 'application/pdf',
+    updatedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(getDoc(bookRef));
+  await assertFails(getDoc(doc(studentB, 'studentWorkspace/student-a/libraryBooks/book-1')));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/libraryBooks/forged'), {
+    title: 'book.pdf',
+    subject: 'Business',
+    savedAt: Date.now(),
+    lastPage: 1,
+    storagePath: 'studentLibraries/student-b/book.pdf',
+    size: 100,
+    contentType: 'application/pdf',
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/libraryBooks/too-large'), {
+    title: 'large.pdf',
+    subject: 'Business',
+    savedAt: Date.now(),
+    lastPage: 1,
+    storagePath: 'studentLibraries/student-a/too-large.pdf',
+    size: 51 * 1024 * 1024,
+    contentType: 'application/pdf',
+    updatedAt: serverTimestamp(),
+  }));
+});
+
 test('alarm preferences are private to the owner and bounded', async () => {
   const studentA = studentDb('student-a');
   const studentB = studentDb('student-b');
