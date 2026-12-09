@@ -36,4 +36,6 @@ jobs:
       - name: Build Firebase Cloud Functions
         run: npm --prefix functions install --no-fund --no-audit && npm --prefix functions run build
       - name: Build application
+        env:
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.FIREBASE_STORAGE_BUCKET }}
         run: npm run build
