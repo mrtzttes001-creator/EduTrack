@@ -359,7 +359,7 @@ export default function StudentSuite({ userId, grades }: Props) {
   }
 
   return <section className="page-content student-suite">
-    <div className="page-intro student-suite-intro"><span className="section-kicker">YOUR ACADEMIC WORKSPACE</span><h1>مركز الطالب</h1><p>مساحة موحدة لتنظيم الدراسة، متابعة واجبات BTEC، وتحليل تقدمك الأكاديمي.</p><div className="ss-intro-actions"><span className="ss-cloud-state"><i /> تُحفظ بيانات هذا القسم سحابياً</span><button type="button" className="outline-btn" onClick={exportBackup}>تنزيل نسخة احتياطية JSON</button></div></div>
+    <div className="page-intro student-suite-intro"><span className="section-kicker">YOUR ACADEMIC WORKSPACE</span><h1>مركز الطالب</h1><p>مساحة موحدة لتنظيم الدراسة، متابعة واجبات BTEC، وتحليل تقدمك الأكاديمي.</p><div className="ss-intro-actions"><span className="ss-cloud-state"><i /> تُحفظ بيانات هذا القسم سحابياً</span><button type="button" className="outline-btn" onClick={exportBackup}>تنزيل نسخة احتياطية JSON</button><label className="outline-btn ss-import-backup">استيراد نسخة JSON<input type="file" accept="application/json,.json" disabled={saving} onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void importBackup(file); }} /></label></div></div>
     <div className="ss-overview-grid">
       <article className="content-card ss-stat-card"><span>مواعيد قادمة</span><strong>{upcoming.length}</strong><small>في الخطة الدراسية</small></article>
       <article className="content-card ss-stat-card"><span>واجبات مكتملة</span><strong>{assignments.filter(a => a.status === 'completed').length} / {assignments.length}</strong><small>من مهام BTEC</small></article>
