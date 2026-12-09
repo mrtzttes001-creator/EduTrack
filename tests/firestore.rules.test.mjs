@@ -222,6 +222,64 @@ test('students cannot claim another user name or overwrite username ownership', 
   }));
 });
 
+test('student workspace records are private to their owner and validated', async () => {
+  const studentA = studentDb('student-a');
+  const studentB = studentDb('student-b');
+  const eventRef = doc(studentA, 'studentWorkspace/student-a/plannerEvents/event-1');
+  const event = {
+    title: 'مراجعة الوحدة الأولى',
+    kind: 'study',
+    subject: 'استكشاف الأعمال',
+    date: '2026-12-15',
+    time: '16:30',
+    notes: 'مراجعة الملاحظات',
+    completed: false,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  await assertSucceeds(setDoc(eventRef, event));
+  await assertSucceeds(getDoc(eventRef));
+  await assertFails(getDoc(doc(studentB, 'studentWorkspace/student-a/plannerEvents/event-1')));
+  await assertFails(setDoc(doc(studentB, 'studentWorkspace/student-a/plannerEvents/forged'), event));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/plannerEvents/invalid'), {
+    ...event,
+    kind: 'admin',
+  }));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/plannerEvents/extra'), {
+    ...event,
+    role: 'admin',
+  }));
+
+  const assignmentRef = doc(studentA, 'studentWorkspace/student-a/assignments/assignment-1');
+  await assertSucceeds(setDoc(assignmentRef, {
+    title: 'تقرير تحليل بيئة الأعمال',
+    subject: 'استكشاف الأعمال',
+    unit: 'الوحدة الأولى',
+    dueDate: '2026-12-20',
+    notes: 'تقرير مدعوم بالأدلة',
+    criteria: ['P1', 'P2', 'M1', 'D1'],
+    completedCriteria: ['P1'],
+    status: 'in-progress',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(getDoc(assignmentRef));
+  await assertFails(getDoc(doc(studentB, 'studentWorkspace/student-a/assignments/assignment-1')));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/assignments/invalid'), {
+    title: 'Invalid assignment',
+    subject: 'Business',
+    unit: '',
+    dueDate: '',
+    notes: '',
+    criteria: [],
+    completedCriteria: [],
+    status: 'not-started',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }));
+});
+
 test('unpublished final exams and unknown collections remain private', async () => {
   const student = studentDb();
   await assertFails(getDoc(doc(student, 'finalExams/unpublished-exam')));
