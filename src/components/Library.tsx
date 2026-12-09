@@ -364,8 +364,10 @@ export default function Library({ userId }: { userId: string }) {
         let localBooks = await getLocalBooks();
         setBooks(localBooks);
 
+        let syncFailures = 0;
         const cloudIds = new Set(docs.map(item => item.id));
         for (const remote of docs) {
+          try {
           const data = remote.data;
           const storagePath = typeof data.storagePath === 'string' ? data.storagePath : '';
           if (!storagePath || !storagePath.startsWith('studentLibraries/' + userId + '/')) continue;
@@ -391,6 +393,10 @@ export default function Library({ userId }: { userId: string }) {
               localBooks = localBooks.map(book => book.id === updated.id ? updated : book);
             }
           }
+          } catch (error) {
+            syncFailures += 1;
+            console.error('[EduTrack] Could not restore cloud PDF:', remote.id, error);
+          }
         }
 
         for (const book of localBooks) {
@@ -402,30 +408,18 @@ export default function Library({ userId }: { userId: string }) {
             continue;
           }
           try {
-            const storagePath = 'studentLibraries/' + userId + '/' + book.id + '.pdf';
-            await uploadBytes(ref(getStorage(db.app), storagePath), book.blob, { contentType: 'application/pdf' });
-            await setDoc(doc(db, 'studentWorkspace', userId, 'libraryBooks', book.id), {
-              title: book.title.slice(0, 180),
-              subject: book.subject.slice(0, 80),
-              savedAt: book.savedAt,
-              lastPage: Math.max(1, Number(book.lastPage) || 1),
-              storagePath,
-              size: book.blob.size,
-              contentType: 'application/pdf',
-              updatedAt: serverTimestamp(),
-            });
-            const updated = { ...book, storagePath };
+            const updated = await uploadBookToCloud(userId, book);
             await saveLocalBook(updated);
             localBooks = localBooks.map(item => item.id === book.id ? updated : item);
           } catch (error) {
             console.error('[EduTrack] Local book cloud upload failed:', error);
-            setCloudSyncStatus('بعض الكتب محفوظة على هذا الجهاز فقط؛ تحقق من إعداد Firebase Storage.');
+            syncFailures += 1;
           }
         }
 
         if (active) {
           setBooks(await getLocalBooks());
-          setCloudSyncStatus('تمت مزامنة المكتبة مع حسابك حيث تتوفر مساحة Firebase Storage.');
+          setCloudSyncStatus(syncFailures ? 'بعض الكتب لم تتزامن؛ بقيت النسخ المحلية متاحة دون إنترنت.' : 'تمت مزامنة المكتبة مع حسابك.');
         }
       } catch (error) {
         console.error('[EduTrack] Cloud library sync failed:', error);
