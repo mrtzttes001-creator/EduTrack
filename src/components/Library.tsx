@@ -495,13 +495,21 @@ export default function Library({ userId }: { userId: string }) {
         }
 
         try {
-          await saveLocalBook({
+          const newBook: LocalBook = {
             id: makeBookId(),
             title: file.name,
             subject,
             blob: file,
             savedAt: Date.now(),
-          });
+          };
+          await saveLocalBook(newBook);
+          try {
+            const cloudBook = await uploadBookToCloud(userId, newBook);
+            await saveLocalBook(cloudBook);
+          } catch (cloudError) {
+            console.warn('[EduTrack] PDF saved locally but cloud upload failed:', cloudError);
+            setCloudSyncStatus('تم حفظ بعض الكتب على الجهاز فقط؛ لم تكتمل المزامنة السحابية.');
+          }
           savedCount += 1;
         } catch (error) {
           storageError = error;
