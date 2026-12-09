@@ -66,10 +66,10 @@ const nav: { id: Page; label: string; short: string }[] = [
   { id: 'grades', label: 'العلامات', short: '04' },
   { id: 'performance', label: 'التحصيل', short: '05' },
   { id: 'student-suite', label: 'مركز الطالب', short: '06' },
-  { id: 'teachers', label: 'المعلمون', short: '06' },
-  { id: 'library', label: 'المكتبة', short: '07' },
-  { id: 'alarm', label: 'المنبّه الدراسي', short: '08' },
-  { id: 'final-exams', label: 'الامتحانات النهائية', short: '09' },
+  { id: 'teachers', label: 'المعلمون', short: '07' },
+  { id: 'library', label: 'المكتبة', short: '08' },
+  { id: 'alarm', label: 'المنبّه الدراسي', short: '09' },
+  { id: 'final-exams', label: 'الامتحانات النهائية', short: '10' },
 ];
 
 const timetable = [
