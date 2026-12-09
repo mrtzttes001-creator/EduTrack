@@ -15,6 +15,15 @@ service cloud.firestore {
       return isVerifiedUser()
         && request.auth.uid == studentId;
     }
+    function hasParentScope(studentId, scope) {
+      let linkPath = /databases/$(database)/documents/parentLinks/$(studentId + '_' + request.auth.uid);
+      return isVerifiedUser()
+        && exists(linkPath)
+        && get(linkPath).data.status == 'active'
+        && get(linkPath).data.scopes is list
+        && get(linkPath).data.scopes.hasAny([scope]);
+    }
+
 
     function validUsername(username) {
       return username is string
@@ -106,7 +115,7 @@ service cloud.firestore {
 
     match /studentRecords/{studentId}/grades/{gradeId} {
       allow read: if isVerifiedUser()
-        && (isAccountManager() || request.auth.uid == studentId);
+        && (isAccountManager() || request.auth.uid == studentId || hasParentScope(studentId, 'grades'));
       allow create, update, delete: if isAccountManager();
     }
 
@@ -235,17 +244,28 @@ service cloud.firestore {
 
     // Student-owned academic workspace. Every document is isolated by Firebase Auth UID.
     match /studentWorkspace/{studentId}/plannerEvents/{eventId} {
-      allow read: if ownsStudentRecord(studentId);
+      allow read: if ownsStudentRecord(studentId) || hasParentScope(studentId, 'planner');
       allow create, update: if ownsStudentRecord(studentId)
         && validPlannerEvent(request.resource.data);
       allow delete: if ownsStudentRecord(studentId);
     }
 
     match /studentWorkspace/{studentId}/assignments/{assignmentId} {
-      allow read: if ownsStudentRecord(studentId);
+      allow read: if ownsStudentRecord(studentId) || hasParentScope(studentId, 'assignments');
       allow create, update: if ownsStudentRecord(studentId)
         && validStudentAssignment(request.resource.data);
       allow delete: if ownsStudentRecord(studentId);
+    }
+
+    // Parent links are created and revoked only by trusted callable functions.
+    match /parentLinks/{linkId} {
+      allow get: if isVerifiedUser()
+        && (resource.data.studentUid == request.auth.uid
+          || resource.data.parentUid == request.auth.uid);
+      allow list: if isVerifiedUser()
+        && (resource.data.studentUid == request.auth.uid
+          || resource.data.parentUid == request.auth.uid);
+      allow create, update, delete: if false;
     }
 
     // Explicit default-deny: every collection must opt in above.
