@@ -49,11 +49,10 @@ type GradeDraft = {
 const subjects = [
   'اللغة العربية',
   'اللغة الإنجليزية',
+  'الإنجليزي الوظيفي',
   'تاريخ الأردن',
   'التربية الإسلامية',
   'الحاسوب',
-  'استكشاف الأعمال',
-  'تمويل الأعمال',
 ];
 
 function formatScore(value: number): string {
@@ -298,11 +297,11 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
     if (!selectedStudent) return;
     const mark = Number(draft.mark);
     const total = Number(draft.total);
-    if (!draft.subject || !draft.title.trim() || !draft.date
+    if (!draft.subject || !draft.date
       || !['واجب', 'امتحان', 'علامات مشاركة'].includes(draft.type)
       || draft.mark.trim() === '' || !Number.isFinite(mark)
       || !Number.isFinite(total) || total <= 0 || mark < 0 || mark > total) {
-      setNotice('أكمل المادة واسم التقييم والتاريخ والعلامة والدرجة الكلية بشكل صحيح.');
+      setNotice('أكمل المادة والتاريخ والعلامة والدرجة الكلية بشكل صحيح.');
       return;
     }
 
@@ -459,8 +458,8 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
                         <option value="واجب">واجب</option><option value="امتحان">امتحان</option><option value="علامات مشاركة">علامات مشاركة</option>
                       </select>
                     </label>
-                    <label className="admin-form-wide">اسم التقييم
-                      <input required maxLength={120} value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} placeholder="مثال: امتحان الوحدة الأولى" />
+                    <label className="admin-form-wide">اسم التقييم (اختياري)
+                      <input maxLength={120} value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} placeholder="مثال: امتحان الوحدة الأولى" />
                     </label>
                     <label>تاريخ التقييم
                       <input required type="date" value={draft.date} onChange={event => setDraft({ ...draft, date: event.target.value })} />
