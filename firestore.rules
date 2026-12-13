@@ -11,12 +11,6 @@ service cloud.firestore {
         && request.auth.token.email == 'hsamalsmwr0@gmail.com';
     }
 
-    function hasActiveFeedbackAdminSession() {
-      let sessionPath = /databases/$(database)/documents/feedbackAdminSessions/$(request.auth.uid);
-      return isAccountManager()
-        && exists(sessionPath);
-    }
-
     function ownsStudentRecord(studentId) {
       return isVerifiedUser()
         && request.auth.uid == studentId;
@@ -304,17 +298,17 @@ service cloud.firestore {
     }
 
     // Feedback reports are created only by the trusted callable function.
-    // Student names are visible only to the manager after password verification until manually locked.
+    // Only the verified manager account can read and update them; no extra password session is required.
     match /feedbackReports/{reportId} {
-      allow get, list: if hasActiveFeedbackAdminSession();
-      allow update: if hasActiveFeedbackAdminSession()
+      allow get, list: if isAccountManager();
+      allow update: if isAccountManager()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
         && request.resource.data.status in ['new', 'in-progress', 'resolved']
         && request.resource.data.updatedAt is timestamp;
       allow create, delete: if false;
     }
 
-    // Session and password-attempt records are server-managed only.
+    // Legacy feedback session records remain server-managed and are no longer used for access control.
     match /feedbackAdminSessions/{uid} {
       allow read, write: if false;
     }
