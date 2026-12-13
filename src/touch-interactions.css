@@ -124,10 +124,7 @@
 }
 
 /* A consistent finger-sized target across the whole application. */
-.app-shell button{
-  min-height:44px;
-  padding-inline:12px;
-}
+.app-shell button{min-height:44px}
 .app-shell input:not([type="checkbox"]):not([type="radio"]),
 .app-shell select{
   min-height:44px;
