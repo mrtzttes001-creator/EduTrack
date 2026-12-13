@@ -38,7 +38,7 @@ const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;
 }>('UpdateCheckNative');
 
-type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'admin-teachers' | 'settings';
+type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'feedback' | 'admin' | 'admin-units' | 'admin-exams' | 'admin-teachers' | 'admin-feedback' | 'settings';
 type Grade = { id: string; subject: string; title: string; date: string; mark: number; total: number; note: string; type: string };
 
 const ADMIN_EMAIL = 'hsamalsmwr0@gmail.com';
@@ -71,6 +71,7 @@ const nav: { id: Page; label: string; short: string }[] = [
   { id: 'library', label: 'المكتبة', short: '07' },
   { id: 'alarm', label: 'المنبّه الدراسي', short: '08' },
   { id: 'final-exams', label: 'الامتحانات النهائية', short: '09' },
+  { id: 'feedback', label: 'الملاحظات والتقييم', short: '10' },
 ];
 
 const timetable = [
@@ -102,6 +103,7 @@ function Icon({ name }: { name: string }) {
     bookOpen: 'M3 5.5A2.5 2.5 0 0 1 5.5 3H12v17H5.5A2.5 2.5 0 0 0 3 22zM21 5.5A2.5 2.5 0 0 0 18.5 3H12v17h6.5a2.5 2.5 0 0 1 2.5 2z',
     refresh: 'M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3',
     alarm: 'M12 8v4l2.5 2.5M5.6 3.8 3 6.5M18.4 3.8 21 6.5M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0',
+    messageSquare: 'M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5.5 4v-4.8A2.5 2.5 0 0 1 4 13.5zM8 8h8M8 11.5h5',
   };
   return <svg viewBox="0 0 24 24" aria-hidden="true" className="nav-icon"><path d={paths[name] || paths.home} /></svg>;
 }
@@ -426,13 +428,15 @@ export default function App({ user }: { user: User }) {
     { id: 'admin-units' as Page, label: 'إدارة وحدات الأعمال', short: '02' },
     { id: 'admin-exams' as Page, label: 'الامتحانات النهائية', short: '03' },
     { id: 'admin-teachers' as Page, label: 'المعلمون والمواد', short: '04' },
+    { id: 'admin-feedback' as Page, label: 'ملاحظات الطلاب', short: '05' },
   ] : nav;
-  const title = (isAdmin ? visibleNav.find(item => item.id === page)?.label : nav.find(item => item.id === page)?.label) || (page === 'settings' ? 'الإعدادات' : page === 'updates' ? 'التحديثات' : 'الرئيسية');
+  const title = (isAdmin ? visibleNav.find(item => item.id === page)?.label : nav.find(item => item.id === page)?.label) || (page === 'admin-feedback' ? 'ملاحظات الطلاب' : page === 'settings' ? 'الإعدادات' : page === 'updates' ? 'التحديثات' : 'الرئيسية');
   const mobileNav = isAdmin ? [
     { id: 'admin' as Page, label: 'الطلاب', icon: 'users' },
     { id: 'admin-units' as Page, label: 'الوحدات', icon: 'bookOpen' },
     { id: 'admin-exams' as Page, label: 'الامتحانات', icon: 'calendar' },
     { id: 'admin-teachers' as Page, label: 'المعلمون', icon: 'users' },
+    { id: 'admin-feedback' as Page, label: 'الملاحظات', icon: 'messageSquare' },
     { id: 'settings' as Page, label: 'المزيد', icon: 'award' },
   ] : [
     { id: 'dashboard' as Page, label: 'الرئيسية', icon: 'home' },
@@ -440,6 +444,7 @@ export default function App({ user }: { user: User }) {
     { id: 'btec' as Page, label: 'المهام', icon: 'bookOpen' },
     { id: 'grades' as Page, label: 'العلامات', icon: 'chart' },
     { id: 'library' as Page, label: 'المصادر', icon: 'book' },
+    { id: 'feedback' as Page, label: 'التقييم', icon: 'messageSquare' },
   ];
   return (
     <div className="app-shell" dir="rtl">
@@ -518,7 +523,9 @@ export default function App({ user }: { user: User }) {
         </header>
 
         {isAdmin && page === 'admin' && <AdminGrades adminUid={user.uid} />}
-        {isAdmin && page === 'admin' && <section className="page-content"><AdminFeedbackCenter /></section>}
+        {!isAdmin && page === 'feedback' && <section className="page-content"><div className="page-intro"><span className="section-kicker">رأيك يصنع الفرق</span><h1>الملاحظات والتقييم</h1><p>قيّم تجربتك مع EduTrack وأرسل أي عطل أو اقتراح إلى إدارة المنصة.</p></div><StudentFeedbackPanel /></section>}
+        {isAdmin && page === 'admin-feedback' && <section className="page-content"><div className="page-intro"><span className="section-kicker">صوت الطلاب</span><h1>مركز الملاحظات والأعطال</h1><p>راجع تقييمات الطلاب والبلاغات وتابع معالجتها.</p></div><AdminFeedbackCenter /></section>}
+        
         {isAdmin && page === 'admin-units' && <AdminBusinessUnits adminUid={user.uid} />}
         {isAdmin && page === 'admin-exams' && <AdminFinalExams adminUid={user.uid} />}
         {isAdmin && page === 'admin-teachers' && <AdminTeachers adminUid={user.uid} emailVerified={user.emailVerified} />}
@@ -544,7 +551,7 @@ export default function App({ user }: { user: User }) {
             gradeCount={grades.length}
             onNavigate={go}
           />
-          <StudentFeedbackPanel />
+          
         </section>}
 
         {page === 'timetable' && <section className="page-content">
