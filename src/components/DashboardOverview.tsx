@@ -1,3 +1,5 @@
+import './dashboard-overview.css';
+
 type Destination = 'timetable' | 'grades' | 'library' | 'teachers';
 
 type Props = {
