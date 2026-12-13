@@ -311,3 +311,31 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .delete-btn{background:rgba(135,55,61,.18)!important;border-color:rgba(206,112,119,.3)!important;color:#e9aeb1!important}
 .at-save-bar{background:rgba(15,25,43,.97)!important;border-color:rgba(229,196,125,.28)!important}
 .at-save-bar span{color:#b3bdca!important}
+
+/* Shared day, alarm and library modules. */
+.day-info-panel{
+  background:linear-gradient(120deg,#17243a,#111c30)!important;
+  border-color:rgba(229,196,125,.22)!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.2)!important;
+}
+.day-info-label,.day-info-block small{color:#c3a66b!important}
+.day-info-block strong,.day-info-block b{color:#f1e9d9!important}
+.day-info-divider{background:rgba(229,196,125,.17)!important}
+.alarm-hero,.alarm-form-card,.alarm-list-card{background:linear-gradient(145deg,#17243a,#101a2d)!important;border-color:rgba(229,196,125,.22)!important}
+.alarm-cloud-status,.alarm-live-label,.alarm-count,.alarm-time{color:#e8ca88!important}
+.alarm-clock-face,.alarm-form-icon,.alarm-ringing-icon{background:rgba(229,196,125,.12)!important;border-color:rgba(229,196,125,.3)!important;color:#f1d795!important}
+.alarm-field label,.alarm-permission-note,.alarm-details{color:#b3bdca!important}
+.alarm-field input,.alarm-field select,.alarm-field textarea{background:#0c1729!important;color:#f1eee8!important;border-color:rgba(180,197,221,.22)!important}
+.alarm-list>article,.alarm-ringing-card{background:#111d31!important;border-color:rgba(229,196,125,.18)!important;color:#eee8dc!important}
+.book-card,.library-subject-card,.library-book-row{background:linear-gradient(145deg,#17243a,#101a2d)!important;border-color:rgba(229,196,125,.22)!important;color:#f0eee7!important}
+.book-cover,.library-pdf-icon{background:linear-gradient(145deg,#e9ce8c,#9f7436)!important;color:#1b2230!important;border-color:rgba(255,236,185,.35)!important}
+.book-info h3,.library-book-meta h3{color:#f0e8d6!important}
+.book-info p,.book-info small,.library-book-meta p,.library-book-meta small{color:#aab5c5!important}
+.library-private-note,.settings-notice{background:rgba(229,196,125,.08)!important;border-color:rgba(229,196,125,.2)!important;color:#e5d4ad!important}
+.settings-lead,.settings-info-list,.settings-disclaimer,.settings-terms{color:#b1bac8!important}
+.settings-tile{background:linear-gradient(145deg,#17243a,#101a2d)!important;border-color:rgba(229,196,125,.22)!important;color:#f0eee7!important}
+.settings-tile>span{background:rgba(229,196,125,.13)!important;color:#e9ca83!important}
+.settings-tile b,.settings-detail h3{color:#f1e5c8!important}
+.settings-tile small{color:#aab5c5!important}
+.settings-detail{background:linear-gradient(145deg,#17243a,#101a2d)!important;border-color:rgba(229,196,125,.22)!important}
+.settings-back{color:#e6c77e!important}
