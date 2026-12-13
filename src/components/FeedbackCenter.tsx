@@ -133,7 +133,7 @@ export function AdminFeedbackCenter() {
     if (busy) return;
     setBusy(true); setError('');
     try {
-      const result = await unlockAdminCenter({ password });
+      await unlockAdminCenter({ password });
       setUnlocked(true); setPassword('');
     } catch (reason) {
       setError(errorMessage(reason, 'تعذّر فتح مركز الملاحظات.'));
