@@ -103,6 +103,7 @@ function Icon({ name }: { name: string }) {
     bookOpen: 'M3 5.5A2.5 2.5 0 0 1 5.5 3H12v17H5.5A2.5 2.5 0 0 0 3 22zM21 5.5A2.5 2.5 0 0 0 18.5 3H12v17h6.5a2.5 2.5 0 0 1 2.5 2z',
     refresh: 'M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3',
     alarm: 'M12 8v4l2.5 2.5M5.6 3.8 3 6.5M18.4 3.8 21 6.5M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0',
+    message: 'M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4zM8 9h8M8 13h5',
   };
   return <svg viewBox="0 0 24 24" aria-hidden="true" className="nav-icon"><path d={paths[name] || paths.home} /></svg>;
 }
@@ -440,7 +441,7 @@ export default function App({ user }: { user: User }) {
     { id: 'timetable' as Page, label: 'الجدول', icon: 'calendar' },
     { id: 'btec' as Page, label: 'المهام', icon: 'bookOpen' },
     { id: 'grades' as Page, label: 'العلامات', icon: 'chart' },
-    { id: 'feedback' as Page, label: 'ملاحظاتي', icon: 'message-square' },
+    { id: 'feedback' as Page, label: 'ملاحظاتي', icon: 'message' },
   ];
   return (
     <div className="app-shell" dir="rtl">
