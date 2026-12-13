@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -7,7 +7,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { syncUpdateBackgroundPreferences } from './update-background';
 import { installScopedCopyBehavior } from './copy-behavior';
 import type { User } from 'firebase/auth';
-import { collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, onSnapshot, serverTimestamp, writeBatch } from 'firebase/firestore';
 import {
   activateSavedAccount,
   db,
@@ -18,6 +18,7 @@ import type { SavedAccount } from './firebase';
 import { DEFAULT_SCHOOL_DIRECTORY, resolveSubjectName, normalizeSchoolDirectory } from './school-directory';
 import type { SchoolDirectory } from './school-directory';
 const DayInfoPanel = lazy(() => import('./components/DayInfoPanel'));
+import DashboardOverview from './components/DashboardOverview';
 import TomorrowSchedule from './components/TomorrowSchedule';
 const UpdateCenter = lazy(() => import('./components/UpdateCenter'));
 import LiveUpdateNotice from './LiveUpdateNotice';
@@ -89,20 +90,6 @@ const tasks = [
 
 
 
-function taskStorageKey(uid: string): string {
-  return `edu_tasks:${uid}`;
-}
-
-function readTasks(uid: string): Record<number, string> {
-  try {
-    const value = JSON.parse(localStorage.getItem(taskStorageKey(uid)) || '{}');
-    return value && typeof value === 'object' && !Array.isArray(value)
-      ? value as Record<number, string>
-      : {};
-  } catch {
-    return {};
-  }
-}
 function Icon({ name }: { name: string }) {
   const paths: Record<string, string> = {
     home: 'M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6',
@@ -124,11 +111,7 @@ export default function App({ user }: { user: User }) {
   const [grades, setGrades] = useState<Grade[]>([]);
   const [gradesError, setGradesError] = useState('');
   const [studentName, setStudentName] = useState(user.displayName || '');
-  const [taskState, setTaskState] = useState<Record<number, string>>({});
-  const [cloudReady, setCloudReady] = useState(false);
-  const [syncStatus, setSyncStatus] = useState('جارٍ تحميل بياناتك…');
-  const initializedRef = useRef(false);
-  const taskStateRef = useRef<Record<number, string>>({});
+  const [syncStatus, setSyncStatus] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(() => {
     try { return Boolean(localStorage.getItem('edutrack:update-available')); } catch { return false; }
@@ -278,83 +261,6 @@ export default function App({ user }: { user: User }) {
       void backButtonListener.then(listener => listener.remove());
     };
   }, [mobileMenu, page, isAdmin]);
-
-  // Keep private task progress in each student's own document. Grades are now
-  // read from the manager-controlled records collection and are never written here.
-  useEffect(() => {
-    const dataRef = doc(db, 'users', user.uid, 'private', 'studentData');
-    let active = true;
-    initializedRef.current = false;
-    setCloudReady(false);
-    setSyncStatus('جارٍ تحميل بياناتك…');
-
-    const unsubscribe = onSnapshot(dataRef, async snapshot => {
-      if (!active) return;
-      try {
-        if (!initializedRef.current) {
-          initializedRef.current = true;
-          const initialTasks = snapshot.exists()
-            && snapshot.data().taskState
-            && typeof snapshot.data().taskState === 'object'
-            ? snapshot.data().taskState as Record<number, string>
-            : readTasks(user.uid);
-          taskStateRef.current = initialTasks;
-          setTaskState(initialTasks);
-
-          if (!snapshot.exists()) {
-            await setDoc(dataRef, { taskState: initialTasks, updatedAt: serverTimestamp() }, { merge: true });
-          }
-          localStorage.setItem('edu_cloud_migration_v1', 'done');
-          if (active) {
-            setCloudReady(true);
-            setSyncStatus('متصل · بياناتك محفوظة سحابياً');
-          }
-          return;
-        }
-
-        if (!snapshot.metadata.hasPendingWrites && snapshot.exists()) {
-          const remoteTasks = snapshot.data().taskState && typeof snapshot.data().taskState === 'object'
-            ? snapshot.data().taskState as Record<number, string>
-            : {};
-          if (JSON.stringify(remoteTasks) !== JSON.stringify(taskStateRef.current)) {
-            taskStateRef.current = remoteTasks;
-            setTaskState(remoteTasks);
-          }
-        }
-      } catch (error) {
-        console.error('EduTrack cloud initialization failed:', error);
-        if (active) setSyncStatus('تعذّر تحميل بياناتك · تحقق من قواعد Firestore');
-      }
-    }, error => {
-      console.error('EduTrack Firestore listener failed:', error);
-      if (active) setSyncStatus('تعذّر الاتصال بقاعدة البيانات');
-    });
-
-    return () => { active = false; unsubscribe(); };
-  }, [user.uid]);
-
-  useEffect(() => {
-    if (!cloudReady) return;
-    taskStateRef.current = taskState;
-    try {
-      localStorage.setItem(taskStorageKey(user.uid), JSON.stringify(taskState));
-    } catch (storageError) {
-      console.warn('EduTrack local task cache unavailable:', storageError);
-    }
-
-    // Debounce cloud writes while the student is rapidly changing task states.
-    const timer = window.setTimeout(() => {
-      const dataRef = doc(db, 'users', user.uid, 'private', 'studentData');
-      setDoc(dataRef, { taskState, updatedAt: serverTimestamp() }, { merge: true })
-        .then(() => setSyncStatus('متصل · بياناتك محفوظة سحابياً'))
-        .catch(error => {
-          console.error('EduTrack task save failed:', error);
-          setSyncStatus('تعذّر حفظ التغييرات · تحقق من الاتصال');
-        });
-    }, 500);
-
-    return () => window.clearTimeout(timer);
-  }, [taskState, cloudReady, user.uid]);
 
   // A profile is created once for every student account. The account manager
   // can then assign or correct the student's display name.
@@ -514,13 +420,6 @@ export default function App({ user }: { user: User }) {
     // Avoid long main-thread scroll animations when changing sections on mobile.
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
-  function toggleTaskCompleted(index: number) {
-    setTaskState(current => ({
-      ...current,
-      [index]: current[index] === 'مكتمل' ? 'قيد العمل' : 'مكتمل',
-    }));
-  }
-
   const visibleNav = isAdmin ? [
     { id: 'admin' as Page, label: 'الطلاب والعلامات', short: '01' },
     { id: 'admin-units' as Page, label: 'إدارة وحدات الأعمال', short: '02' },
@@ -655,23 +554,12 @@ export default function App({ user }: { user: User }) {
           <TomorrowSchedule timetable={timetableForDisplay} userId={user.uid} />
 
           <div className="section-heading"><div><span className="section-kicker">نظرة عامة</span><h2>ملخصك الدراسي</h2></div><span className="muted-date">{new Intl.DateTimeFormat('ar-JO', { dateStyle: 'full' }).format(new Date())}</span></div>
-          <div className="stats-grid">
-            <button className="stat-card" onClick={() => go('timetable')}><span className="stat-icon teal">▦</span><span className="stat-label">أيام الجدول</span><strong>5 <small>أيام</small></strong><span className="stat-foot">عرض الجدول الأسبوعي ↗</span></button>
-            <button className="stat-card" onClick={() => go('btec')}><span className="stat-icon gold">✦</span><span className="stat-label">تمارين الوحدة الأولى</span><strong>3 <small>تمارين</small></strong><span className="stat-foot">متابعة متطلبات BTEC ↗</span></button>
-            <button className="stat-card" onClick={() => go('grades')}><span className="stat-icon blue">▤</span><span className="stat-label">التقييمات المسجلة</span><strong>{grades.length} <small>تقييمات</small></strong><span className="stat-foot">إدارة سجل العلامات ↗</span></button>
-            <button className="stat-card" onClick={() => go('performance')}><span className="stat-icon violet">↗</span><span className="stat-label">مجموع العلامات</span><strong>{totalScoreLabel}</strong><span className="stat-foot">تحليل التحصيل الأكاديمي ↗</span></button>
-          </div>
-
-          <div className="dashboard-lower">
-            <div className="content-card task-preview"><div className="card-heading"><div><span className="section-kicker">BTEC · الوحدة الأولى</span><h3>استكشاف الأعمال</h3></div><button className="text-action" onClick={() => go('btec')}>عرض الكل ↗</button></div><p className="card-desc">تابع حالة التمارين ومتطلبات التقييم.</p>
-              {tasks.map((task, i) => <div className="task-row" key={task.title}><div className="task-number">0{i + 1}</div><div className="task-info"><b>{task.title}</b><small>{task.criteria}</small></div><span className={`status ${taskState[i] === 'مكتمل' ? 'done' : taskState[i] === 'قيد العمل' ? 'working' : ''}`}>{taskState[i] || 'لم يبدأ'}</span></div>)}
-            </div>
-            <div className="content-card quick-card"><span className="section-kicker">وصول سريع</span><h3>ماذا تريد أن تنجز؟</h3><p className="card-desc">انتقل مباشرة إلى القسم الذي تحتاجه.</p>
-              <button className="quick-link" onClick={() => go('grades')}><span className="quick-symbol">＋</span><span><b>إضافة علامة جديدة</b><small>سجّل نتائج تقييماتك</small></span><i>←</i></button>
-              <button className="quick-link" onClick={() => go('library')}><span className="quick-symbol">▤</span><span><b>الكتب المدرسية</b><small>الوصول إلى ملفات الكتب</small></span><i>←</i></button>
-              <button className="quick-link" onClick={() => go('teachers')}><span className="quick-symbol">♧</span><span><b>دليل المعلمين</b><small>المواد وأسماء المعلمين</small></span><i>←</i></button>
-            </div>          </div>
-          <footer className="page-footer"><span>EduTrack</span><span>منصة متابعة الصف الحادي عشر · BTEC</span></footer>
+          <DashboardOverview
+            activeDays={timetableForDisplay.filter(day => day.lessons.length > 0).length}
+            subjectNames={[...new Set(timetableForDisplay.flatMap(day => day.lessons))].sort((a, b) => a.localeCompare(b, 'ar'))}
+            gradeCount={grades.length}
+            onNavigate={go}
+          />
         </section>}
 
         {page === 'timetable' && <section className="page-content">
@@ -694,16 +582,18 @@ export default function App({ user }: { user: User }) {
             </div>
           </div>
           <div className="section-heading"><div><span className="section-kicker">ASSESSMENT TASKS</span><h2>التمارين التقييمية — استكشاف الأعمال</h2></div><span className="muted-date">3 تمارين</span></div>
-          <div className="task-list">{tasks.map((task, i) => <article className="content-card full-task" key={task.title}><div className="task-number large">0{i + 1}</div><div className="full-task-body"><div className="task-title-line"><h3>{task.title}</h3><span className={`status ${taskState[i] === 'مكتمل' ? 'done' : taskState[i] === 'قيد العمل' ? 'working' : ''}`}>{taskState[i] || 'لم يبدأ'}</span></div><p>{task.detail}</p><small>المعايير: {task.criteria}</small><label className="task-completion-toggle">
-                <input
-                  type="checkbox"
-                  checked={taskState[i] === 'مكتمل'}
-                  onChange={() => toggleTaskCompleted(i)}
-                  aria-label={`تحديد التمرين ${i + 1} كمكتمل`}
-                />
-                <span className="task-completion-check" aria-hidden="true">{taskState[i] === 'مكتمل' ? '✓' : ''}</span>
-                <span>{taskState[i] === 'مكتمل' ? 'تم الإنجاز' : 'تحديد كمكتمل'}</span>
-              </label></div></article>)}</div>
+          <div className="task-list">
+            {tasks.map((task, i) => (
+              <article className="content-card full-task" key={task.title}>
+                <div className="task-number large">0{i + 1}</div>
+                <div className="full-task-body">
+                  <h3 className="btec-exercise-title">{task.title}</h3>
+                  <p>{task.detail}</p>
+                  <small>المعايير: {task.criteria}</small>
+                </div>
+              </article>
+            ))}
+          </div>
           <div className="content-card criteria-card">
             <div className="card-heading"><div><span className="section-kicker">المادة الثانية · BUSINESS FINANCE</span><h3>تمويل الأعمال</h3></div><span className="unit-chip">BTEC</span></div>
             <p className="card-desc">الوحدة الثالثة · تمويل الأعمال. تشمل نتاجات التعلم A وB وC ومعايير النجاح والتفوق والامتياز والتمارين التقييمية 3.1 و3.2.</p>
