@@ -2,6 +2,10 @@ name: Deploy feedback function to Firebase
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-feedback-function.yml'
 
 permissions:
   contents: read
