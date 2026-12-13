@@ -59,9 +59,6 @@
   .mobile-scrim{z-index:25!important;pointer-events:auto!important}
   .sidebar{z-index:30!important;pointer-events:auto!important}
 }
-@media(prefers-reduced-motion:reduce){
-}
-
 /* A consistent finger-sized target across the whole application. */
 .app-shell button{min-height:44px}
 .app-shell input:not([type="checkbox"]):not([type="radio"]),
