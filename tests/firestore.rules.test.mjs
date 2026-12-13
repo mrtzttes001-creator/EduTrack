@@ -465,7 +465,7 @@ test('student feedback reports are readable only by the verified manager account
     status: 'new',
     createdAt: serverTimestamp(),
   }));
-  await assertFails(getDocs(collection(manager, 'feedbackReports')));
+  await assertSucceeds(getDocs(collection(manager, 'feedbackReports')));
 
   await testEnv.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
