@@ -19,6 +19,7 @@ on:
       - 'public/runners/**'
       - 'scripts/**'
       - 'src/main.tsx'
+      - 'src/AuthGate.tsx'
       - 'src/components/AlarmCenter.tsx'
       - 'src/components/alarm.css'
       - 'src/App.tsx'
