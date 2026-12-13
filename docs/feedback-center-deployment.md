@@ -1,0 +1,26 @@
+# EduTrack feedback center deployment
+
+The feedback feature uses two trusted Firebase callable functions and Firestore security rules.
+
+## Required secret
+
+Before deploying the functions, create the Firebase Secret Manager value:
+
+```bash
+firebase use edutrack-13bae
+firebase functions:secrets:set EDUTRACK_FEEDBACK_ADMIN_PASSWORD
+```
+
+When prompted, enter the manager password privately. It is deliberately not stored in the repository, browser bundle, Firestore, or GitHub source.
+
+## Deploy
+
+```bash
+npm --prefix functions install
+npm --prefix functions run build
+firebase deploy --only functions:submitStudentFeedback,functions:unlockFeedbackAdminCenter,firestore:rules
+```
+
+The manager callable checks the signed-in manager email and the secret on the server, rate-limits failed password attempts, and creates a 15-minute Firestore session. Firestore rules require that session before a manager can list student feedback. Students can submit only through the callable function; their names are resolved from their own student profile on the server.
+
+The manager panel is shown in the existing student/grades administration workspace and is not added to the sidebar. Student feedback is shown on the student dashboard.
