@@ -11,6 +11,14 @@ service cloud.firestore {
         && request.auth.token.email == 'hsamalsmwr0@gmail.com';
     }
 
+    function hasActiveFeedbackAdminSession() {
+      let sessionPath = /databases/$(database)/documents/feedbackAdminSessions/$(request.auth.uid);
+      return isAccountManager()
+        && exists(sessionPath)
+        && get(sessionPath).data.expiresAt is timestamp
+        && get(sessionPath).data.expiresAt > request.time;
+    }
+
     function ownsStudentRecord(studentId) {
       return isVerifiedUser()
         && request.auth.uid == studentId;
@@ -295,6 +303,25 @@ service cloud.firestore {
         && (resource.data.studentUid == request.auth.uid
           || resource.data.parentUid == request.auth.uid);
       allow create, update, delete: if false;
+    }
+
+    // Feedback reports are created only by the trusted callable function.
+    // Student names are visible only to the manager after a short-lived password session.
+    match /feedbackReports/{reportId} {
+      allow get, list: if hasActiveFeedbackAdminSession();
+      allow update: if hasActiveFeedbackAdminSession()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['new', 'in-progress', 'resolved']
+        && request.resource.data.updatedAt is timestamp;
+      allow create, delete: if false;
+    }
+
+    // Session and password-attempt records are server-managed only.
+    match /feedbackAdminSessions/{uid} {
+      allow read, write: if false;
+    }
+    match /feedbackAdminAttempts/{uid} {
+      allow read, write: if false;
     }
 
     // Explicit default-deny: every collection must opt in above.

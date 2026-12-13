@@ -450,6 +450,79 @@ test('parent access is limited to explicitly linked student data and can be revo
   await assertFails(getDoc(doc(parentOne, 'studentWorkspace/student-a/plannerEvents/event-1')));
 });
 
+test('student feedback reports are private to the manager after a password session', async () => {
+  const student = studentDb();
+  const manager = managerDb();
+  const report = doc(student, 'feedbackReports/report-1');
+
+  await assertFails(setDoc(report, {
+    studentUid: 'student-a',
+    studentName: 'Student A',
+    category: 'bug',
+    rating: 2,
+    title: 'Login issue',
+    details: 'The login button does not respond.',
+    status: 'new',
+    createdAt: serverTimestamp(),
+  }));
+  await assertFails(getDocs(collection(manager, 'feedbackReports')));
+
+  await testEnv.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'feedbackReports/report-1'), {
+      studentUid: 'student-a',
+      studentName: 'Student A',
+      category: 'bug',
+      rating: 2,
+      title: 'Login issue',
+      details: 'The login button does not respond.',
+      status: 'new',
+      createdAt: new Date(),
+    });
+    await setDoc(doc(db, 'feedbackAdminSessions/manager-uid'), {
+      uid: 'manager-uid',
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+    });
+  });
+
+  await assertSucceeds(getDocs(collection(manager, 'feedbackReports')));
+  await assertFails(getDocs(collection(student, 'feedbackReports')));
+  await assertFails(getDoc(doc(manager, 'feedbackAdminSessions/manager-uid')));
+  await assertSucceeds(setDoc(doc(manager, 'feedbackReports/report-1'), {
+    status: 'resolved',
+    updatedAt: serverTimestamp(),
+  }, { merge: true }));
+  await assertFails(setDoc(doc(student, 'feedbackReports/report-1'), {
+    status: 'resolved',
+    updatedAt: serverTimestamp(),
+  }, { merge: true }));
+});
+
+test('manager feedback session expires and cannot be created by a client', async () => {
+  const manager = managerDb();
+  await assertFails(setDoc(doc(manager, 'feedbackAdminSessions/manager-uid'), {
+    uid: 'manager-uid',
+    expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+  }));
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'feedbackAdminSessions/manager-uid'), {
+      uid: 'manager-uid',
+      expiresAt: new Date(Date.now() - 1000),
+    });
+    await setDoc(doc(context.firestore(), 'feedbackReports/expired-report'), {
+      studentUid: 'student-a',
+      studentName: 'Student A',
+      category: 'suggestion',
+      rating: 5,
+      title: 'More resources',
+      details: 'Please add more books to the library.',
+      status: 'new',
+      createdAt: new Date(),
+    });
+  });
+  await assertFails(getDocs(collection(manager, 'feedbackReports')));
+});
+
 test('unpublished final exams and unknown collections remain private', async () => {
   const student = studentDb();
   await assertFails(getDoc(doc(student, 'finalExams/unpublished-exam')));

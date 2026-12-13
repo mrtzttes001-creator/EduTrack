@@ -1,0 +1,51 @@
+.feedback-student-panel,.feedback-admin-panel{margin:24px 0;padding:22px;border:1px solid rgba(222,190,123,.2);border-radius:20px;background:linear-gradient(145deg,rgba(20,33,52,.97),rgba(11,22,38,.98));box-shadow:0 15px 34px rgba(0,0,0,.18)}
+.feedback-panel-heading,.feedback-admin-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
+.feedback-kicker{display:block;color:#dfbd78;font-size:10px;font-weight:800;letter-spacing:.04em}
+.feedback-panel-heading h2,.feedback-admin-heading h2{margin:6px 0;color:#f2eadb;font-size:19px;font-weight:800}
+.feedback-panel-heading p,.feedback-admin-heading p{margin:0;color:#98a7b8;font-size:11px;line-height:1.8}
+.feedback-heading-icon,.feedback-admin-shield{display:grid;place-items:center;flex:0 0 45px;width:45px;height:45px;border:1px solid rgba(222,190,123,.25);border-radius:14px;background:rgba(222,190,123,.09);color:#e9c77f;font-size:23px}
+.feedback-form{display:grid;gap:14px}
+.feedback-form label,.feedback-password-label{display:grid;gap:7px;color:#c8d1dc;font-size:11px;font-weight:700}
+.feedback-form input,.feedback-form select,.feedback-form textarea,.feedback-password-label input{width:100%;min-width:0;border:1px solid #304253;border-radius:11px;background:#0a1726;color:#f0eee9;padding:12px 13px;font:12px inherit;outline:none}
+.feedback-form textarea{resize:vertical;line-height:1.9}
+.feedback-form input:focus,.feedback-form select:focus,.feedback-form textarea:focus,.feedback-password-label input:focus{border-color:#d8b875;box-shadow:0 0 0 3px rgba(216,184,117,.1)}
+.feedback-form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.feedback-rating{margin:0;padding:0;border:0;min-width:0}
+.feedback-rating legend{margin-bottom:7px;color:#c8d1dc;font-size:11px;font-weight:700}
+.feedback-rating>div{display:flex;align-items:center;gap:5px;min-height:42px}
+.feedback-rating button{border:0;background:transparent;color:#536273;font-size:25px;cursor:pointer;padding:2px 4px}
+.feedback-rating button.selected,.feedback-report-stars{color:#e9c77f}
+.feedback-rating small{margin-inline-start:8px;color:#9aa9ba;font-size:10px}
+.feedback-form-footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.feedback-form-footer>small{color:#8e9eaf;font-size:10px;line-height:1.7}
+.feedback-submit,.feedback-lock-button{min-height:43px;padding:0 17px;border:1px solid rgba(229,196,125,.42);border-radius:11px;background:linear-gradient(130deg,#d7b66f,#a9803f);color:#15202b;font-size:11px;font-weight:900;cursor:pointer}
+.feedback-submit:disabled{opacity:.65;cursor:wait}
+.feedback-success,.feedback-error{margin:0;padding:10px 12px;border-radius:10px;font-size:11px;line-height:1.7}
+.feedback-success{background:rgba(79,167,126,.1);color:#9ad8b5}
+.feedback-error{background:rgba(220,100,100,.1);color:#f0aaaa}
+.feedback-admin-panel{margin-top:20px}
+.feedback-unlock-form{display:grid;grid-template-columns:1fr minmax(190px,280px) auto;align-items:end;gap:14px;padding:17px;border:1px solid #304253;border-radius:14px;background:rgba(7,18,30,.55)}
+.feedback-unlock-form>div{display:grid;gap:5px}
+.feedback-unlock-form>div b{color:#f0e7d8;font-size:13px}
+.feedback-unlock-form>div small{color:#8fa0b2;font-size:10px;line-height:1.7}
+.feedback-password-label{display:grid;gap:6px;color:#aab8c6;font-size:10px}
+.feedback-admin-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px;color:#d8c28e;font-size:11px;font-weight:800}
+.feedback-lock-button{min-height:35px;padding:0 12px;background:transparent;color:#dfc17f}
+.feedback-report-list{display:grid;gap:11px}
+.feedback-report-card{padding:16px;border:1px solid rgba(157,180,202,.16);border-radius:14px;background:rgba(8,19,32,.7)}
+.feedback-report-top,.feedback-report-student,.feedback-report-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.feedback-report-category,.feedback-report-status{display:inline-flex;align-items:center;min-height:25px;padding:4px 9px;border-radius:999px;background:rgba(222,190,123,.1);color:#e5c47d;font-size:9px;font-weight:800}
+.feedback-report-status.status-resolved{background:rgba(81,170,127,.12);color:#9bd8b4}
+.feedback-report-status.status-in-progress{background:rgba(105,156,210,.12);color:#9fc7ed}
+.feedback-report-student{justify-content:flex-start;margin:12px 0 7px}
+.feedback-report-student b{color:#f0e8da;font-size:12px}
+.feedback-report-student span{color:#8394a8;font-size:9px}
+.feedback-report-card h3{margin:7px 0;color:#f2eadc;font-size:14px}
+.feedback-report-card>p{margin:0;color:#bac4d0;font-size:11px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
+.feedback-report-bottom{margin-top:14px;padding-top:11px;border-top:1px solid rgba(157,180,202,.12)}
+.feedback-report-stars{font-size:14px}
+.feedback-report-stars small{color:#9aa9ba;font-size:9px}
+.feedback-report-bottom label{display:flex;align-items:center;gap:8px;color:#94a5b6;font-size:10px}
+.feedback-report-bottom select{border:1px solid #304253;border-radius:8px;background:#0a1726;color:#e9e2d5;padding:7px 9px;font:10px inherit}
+.feedback-muted,.feedback-empty{padding:16px;text-align:center;color:#91a2b5;font-size:11px}
+@media(max-width:760px){.feedback-student-panel,.feedback-admin-panel{padding:16px 13px;margin:17px 0;border-radius:16px}.feedback-panel-heading h2,.feedback-admin-heading h2{font-size:16px}.feedback-form-row{grid-template-columns:1fr}.feedback-form-footer{align-items:flex-start;flex-direction:column}.feedback-submit{width:100%}.feedback-unlock-form{grid-template-columns:1fr}.feedback-report-student{align-items:flex-start;flex-direction:column;gap:4px}.feedback-report-bottom{align-items:flex-start;flex-direction:column}.feedback-report-bottom label{width:100%;justify-content:space-between}.feedback-report-bottom select{max-width:65%}}

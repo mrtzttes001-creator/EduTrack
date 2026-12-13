@@ -19,6 +19,7 @@ import { DEFAULT_SCHOOL_DIRECTORY, resolveSubjectName, normalizeSchoolDirectory 
 import type { SchoolDirectory } from './school-directory';
 const DayInfoPanel = lazy(() => import('./components/DayInfoPanel'));
 import DashboardOverview from './components/DashboardOverview';
+import { StudentFeedbackPanel, AdminFeedbackCenter } from './components/FeedbackCenter';
 import TomorrowSchedule from './components/TomorrowSchedule';
 const UpdateCenter = lazy(() => import('./components/UpdateCenter'));
 import LiveUpdateNotice from './LiveUpdateNotice';
@@ -505,24 +506,6 @@ export default function App({ user }: { user: User }) {
             <span className="nav-item-index">{item.short}</span>
           </button>)}
         </nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-cloud-visual" aria-hidden="true">
-            <span className="sidebar-cloud-shape cloud-main" />
-            <span className="sidebar-cloud-shape cloud-small" />
-            <span className="sidebar-cloud-dot dot-one" />
-            <span className="sidebar-cloud-dot dot-two" />
-            <svg viewBox="0 0 88 52" focusable="false">
-              <path d="M22 39h43a13 13 0 0 0 0-26 18 18 0 0 0-34-2 14 14 0 0 0-9 28Z" />
-              <path d="m33 28 8 7 15-16" />
-            </svg>
-          </div>
-          <div className="sidebar-cloud-copy">
-            <span className="cloud-kicker">EDUTRACK · CLOUD</span>
-            <b>مساحتك التعليمية</b>
-            <p>كل أدواتك الدراسية والإدارية في تجربة واحدة مترابطة.</p>
-          </div>
-          <div className="sidebar-cloud-footer"><span /><small>منصة متصلة بالخدمات السحابية</small></div>
-        </div>
         <div className="side-foot">EDUTRACK · BTEC</div>
       </aside>
 
@@ -535,6 +518,7 @@ export default function App({ user }: { user: User }) {
         </header>
 
         {isAdmin && page === 'admin' && <AdminGrades adminUid={user.uid} />}
+        {isAdmin && page === 'admin' && <section className="page-content"><AdminFeedbackCenter /></section>}
         {isAdmin && page === 'admin-units' && <AdminBusinessUnits adminUid={user.uid} />}
         {isAdmin && page === 'admin-exams' && <AdminFinalExams adminUid={user.uid} />}
         {isAdmin && page === 'admin-teachers' && <AdminTeachers adminUid={user.uid} emailVerified={user.emailVerified} />}
@@ -560,6 +544,7 @@ export default function App({ user }: { user: User }) {
             gradeCount={grades.length}
             onNavigate={go}
           />
+          <StudentFeedbackPanel />
         </section>}
 
         {page === 'timetable' && <section className="page-content">
