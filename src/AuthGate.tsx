@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import type { FormEvent, ReactNode } from 'react';
 import {
   onAuthStateChanged,
@@ -50,6 +52,19 @@ export default function AuthGate({ children }: Props) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>(() => getSavedAccounts());
+  const nativeReadyNotified = useRef(false);
+
+  // A native OTA bundle is marked healthy only after AuthGate and its selected
+  // screen have committed successfully. A render crash before this point lets
+  // CapacitorUpdater roll back to the previously working bundle.
+  useEffect(() => {
+    if (checking || nativeReadyNotified.current || !Capacitor.isNativePlatform()) return;
+    nativeReadyNotified.current = true;
+    void CapacitorUpdater.notifyAppReady().catch(error => {
+      nativeReadyNotified.current = false;
+      console.error('[EduTrack] Could not confirm the native app is ready:', error);
+    });
+  }, [checking]);
 
   useEffect(() => {
     let alive = true;
