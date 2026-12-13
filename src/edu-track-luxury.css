@@ -272,3 +272,42 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(prefers-reduced-motion:reduce){
   .stat-card,.content-card,.day-card,.nav-item,.mobile-bottom-nav button{transition:none!important}
 }
+
+/* Administrator workspaces use the same navy-and-gold surface language. */
+.admin-overview>div,.ac-overview>div{
+  background:linear-gradient(125deg,#17243a,#111c30)!important;
+  border-color:rgba(229,196,125,.24)!important;
+  color:#b5bdca!important;
+}
+.admin-overview strong,.ac-overview b{color:#edcf88!important}
+.admin-student-option,.admin-grade-row,.ac-recipient-box,.ac-recipient-item,.ac-saved-item,.ac-section-edit,.at-teacher-row,.at-subject-row{
+  background:linear-gradient(145deg,#17243a,#111c30)!important;
+  border-color:rgba(180,197,221,.17)!important;
+  color:#e9e5dc!important;
+}
+.admin-student-option:hover,.admin-student-option.is-selected,.ac-recipient-item:hover{
+  background:rgba(207,169,94,.12)!important;
+  border-color:rgba(229,196,125,.42)!important;
+}
+.admin-student-avatar{background:linear-gradient(145deg,#f1d99c,#b58a45)!important;color:#1b2230!important}
+.admin-student-copy strong,.admin-grade-main strong,.ac-recipient-copy b,.ac-saved-copy>b,.ac-sections-heading b,.ac-section-edit-head b{color:#f0e8d6!important}
+.admin-student-copy small,.admin-grade-main span,.admin-grade-main small,.admin-grade-footer,.ac-saved-copy>span,.ac-saved-copy small{color:#a6b0c0!important}
+.admin-student-chevron,.admin-grade-score b,.admin-grade-footer strong,.admin-grade-score small{color:#e7c77e!important}
+.admin-student-profile,.at-add-form,.at-add-subject{
+  background:linear-gradient(125deg,#1b2940,#111d31)!important;
+  border-color:rgba(229,196,125,.23)!important;
+}
+.admin-section-heading h2,.at-add-form h4{color:#f1dfb6!important}
+.admin-section-heading p,.admin-search-label,.admin-name-editor label,.admin-grade-form label,.ac-form-grid label,.ac-section-edit label,.at-teacher-row label,.at-add-form label,.at-add-subject label{color:#b1b9c8!important}
+.admin-student-tag{background:rgba(229,196,125,.1)!important;border-color:rgba(229,196,125,.28)!important;color:#e9ce8e!important}
+.admin-name-editor{border-top-color:rgba(229,196,125,.17)!important}
+.admin-name-editor input,.admin-search-label input,.admin-grade-form input,.admin-grade-form select,.ac-form-grid input,.ac-form-grid select,.ac-form-grid textarea,.ac-search,.ac-section-edit input,.ac-section-edit textarea,.at-teacher-row input,.at-teacher-row select,.at-add-form input,.at-add-form select,.at-add-subject input,.at-add-subject select,.at-subject-row input{
+  background:#0c1729!important;
+  border-color:rgba(180,197,221,.22)!important;
+  color:#f0ede5!important;
+}
+.admin-error{background:rgba(142,57,57,.13)!important;border-color:rgba(211,119,119,.3)!important;color:#edb6b6!important}
+.admin-notice{background:rgba(204,164,87,.1)!important;border-color:rgba(229,196,125,.25)!important;color:#e8d39e!important}
+.delete-btn{background:rgba(135,55,61,.18)!important;border-color:rgba(206,112,119,.3)!important;color:#e9aeb1!important}
+.at-save-bar{background:rgba(15,25,43,.97)!important;border-color:rgba(229,196,125,.28)!important}
+.at-save-bar span{color:#b3bdca!important}
