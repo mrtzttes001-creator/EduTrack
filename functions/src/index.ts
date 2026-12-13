@@ -267,24 +267,49 @@ export const submitStudentFeedback = onCall(
       throw new HttpsError("invalid-argument", "تحقق من عنوان الملاحظة وتفاصيلها.");
     }
 
-    const profile = await db.collection("studentProfiles").doc(uid).get();
+    let profileData: Record<string, unknown> | undefined;
+    try {
+      const profile = await db.collection("studentProfiles").doc(uid).get();
+      profileData = profile.exists ? profile.data() : undefined;
+    } catch (error) {
+      logger.error("submitStudentFeedback could not read student profile", { uid, error });
+      throw new HttpsError("internal", "تعذّر قراءة ملف الطالب. حاول مرة أخرى.");
+    }
+
     const tokenName = typeof request.auth?.token.name === "string" ? request.auth.token.name.trim() : "";
-    const studentName = profile.exists && typeof profile.get("name") === "string"
-      ? String(profile.get("name")).trim()
-      : tokenName;
-    if (!studentName) throw new HttpsError("failed-precondition", "تعذّر تحديد اسم الطالب في ملفه.");
+    const tokenEmail = typeof request.auth?.token.email === "string" ? request.auth.token.email.trim() : "";
+    const emailFallback = tokenEmail.includes("@") ? tokenEmail.split("@")[0] : "";
+    const nameCandidates = [
+      profileData?.name,
+      profileData?.fullName,
+      profileData?.displayName,
+      profileData?.username,
+      tokenName,
+      emailFallback,
+    ];
+    const studentName = nameCandidates.find(value => typeof value === "string" && value.trim().length > 0)?.toString().trim() || "طالب";
 
     const reportRef = db.collection("feedbackReports").doc();
-    await reportRef.create({
-      studentUid: uid,
-      studentName,
-      category,
-      rating,
-      title,
-      details,
-      status: "new",
-      createdAt: FieldValue.serverTimestamp(),
-    });
+    try {
+      await reportRef.create({
+        studentUid: uid,
+        studentName,
+        category,
+        rating,
+        title,
+        details,
+        status: "new",
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    } catch (error) {
+      logger.error("submitStudentFeedback could not create report", {
+        uid,
+        reportId: reportRef.id,
+        error,
+      });
+      throw new HttpsError("internal", "تعذّر حفظ الملاحظة في قاعدة البيانات. حاول مرة أخرى.");
+    }
+    logger.info("Student feedback submitted", { uid, reportId: reportRef.id, category });
     return { id: reportRef.id };
   },
 );
