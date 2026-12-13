@@ -1,0 +1,42 @@
+name: Deploy feedback function to Firebase
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-feedback:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Firebase deployment credential
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_EDUTRACK_13BAE }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::Missing GitHub Actions secret FIREBASE_SERVICE_ACCOUNT_EDUTRACK_13BAE. Add a Firebase service-account JSON with Cloud Functions deployment permissions."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_EDUTRACK_13BAE }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Install and build Cloud Functions
+        run: npm --prefix functions ci && npm --prefix functions run build
+
+      - name: Deploy only the student feedback function
+        run: firebase deploy --only functions:submitStudentFeedback --project edutrack-13bae --non-interactive
