@@ -18,7 +18,7 @@ When prompted, enter the manager password privately. It is deliberately not stor
 ```bash
 npm --prefix functions install
 npm --prefix functions run build
-firebase deploy --only functions:submitStudentFeedback,functions:unlockFeedbackAdminCenter,firestore:rules
+firebase deploy --only functions:submitStudentFeedback,functions:unlockFeedbackAdminCenter,functions:lockFeedbackAdminCenter,firestore:rules
 ```
 
 The manager callable checks the signed-in manager email and the secret on the server, rate-limits failed password attempts, and creates a Firestore session that remains active until the manager selects “Lock center”. The manager can revoke the session using the lock action; the manager account must remain verified. Firestore rules require that session before a manager can list student feedback. Students can submit only through the callable function; their names are resolved from their own student profile on the server.
