@@ -7,7 +7,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { syncUpdateBackgroundPreferences } from './update-background';
 import { installScopedCopyBehavior } from './copy-behavior';
 import type { User } from 'firebase/auth';
-import { collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, onSnapshot, serverTimestamp, writeBatch } from 'firebase/firestore';
 import {
   activateSavedAccount,
   db,
