@@ -1,0 +1,67 @@
+name: Clean up obsolete EduTrack OTA releases
+
+on:
+  workflow_run:
+    workflows:
+      - Deploy EduTrack to GitHub Pages
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: edutrack-ota-release-cleanup
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Keep the OTA release referenced by the live manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          OWNER="${GITHUB_REPOSITORY%%/*}"
+          REPO="${GITHUB_REPOSITORY#*/}"
+          MANIFEST_URL="https://${OWNER}.github.io/${REPO}/updates/latest.json"
+
+          curl --fail --silent --show-error --retry 6 --retry-all-errors --retry-delay 3 "$MANIFEST_URL" -o "$RUNNER_TEMP/latest.json"
+
+          VERSION="$(jq -er '.version | select(type == "string" and test("^[0-9a-f]{40}$"))' "$RUNNER_TEMP/latest.json")"
+          KEEP_TAG="ota-${VERSION}"
+
+          RELEASES="$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100")"
+          KEEP_ID="$(jq -r --arg tag "$KEEP_TAG" '[.[][] | select(.tag_name == $tag and .draft == false)] | last | .id // empty' <<< "$RELEASES")"
+
+          if [[ -z "$KEEP_ID" ]]; then
+            echo "::error::No published OTA release matches active manifest tag $KEEP_TAG; no releases were deleted."
+            exit 1
+          fi
+
+          echo "Keeping live OTA release: $KEEP_TAG (ID $KEEP_ID)"
+
+          mapfile -t OBSOLETE_IDS < <(
+            jq -r --arg tag "$KEEP_TAG" '
+              .[][] |
+              select((.tag_name // "") | startswith("ota-")) |
+              select(.tag_name != $tag) |
+              .id
+            ' <<< "$RELEASES"
+          )
+
+          echo "Obsolete OTA releases to delete: ${#OBSOLETE_IDS[@]}"
+
+          for id in "${OBSOLETE_IDS[@]}"; do
+            gh api --silent --method DELETE "repos/${GITHUB_REPOSITORY}/releases/${id}"
+            echo "Deleted old OTA release ID ${id}"
+          done
+
+          echo "Cleanup complete. Preserved all non-OTA releases, including android-latest."
+          echo "Git tags and commit history were not modified."
