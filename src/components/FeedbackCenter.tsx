@@ -39,7 +39,7 @@ function errorMessage(error: unknown, fallback: string): string {
   if (code.includes('invalid-argument')) return message || 'تحقق من نوع الملاحظة والتقييم والعنوان والتفاصيل.';
   if (code.includes('resource-exhausted')) return 'تم إيقاف المحاولات مؤقتاً. حاول بعد قليل.';
   if (code.includes('unavailable') || code.includes('network')) return 'تعذّر الاتصال بخدمة الإرسال. تحقق من الإنترنت وحاول مجدداً.';
-  if (code.includes('internal') || code.includes('unknown')) return message || 'وصل الطلب إلى الخادم لكن تعذّر حفظه. حاول مجدداً، وإذا تكرر الخطأ أرسل رمز الخطأ للدعم.';
+  if (code.includes('internal') || code.includes('unknown')) return 'وصلت الملاحظة إلى خدمة EduTrack لكن الخادم لم يتمكن من حفظها. لم يتم تأكيد الإرسال؛ انتظر قليلاً ثم أعد المحاولة. إذا تكرر الخطأ، أرسل للإدارة وقت المحاولة ورمز الخطأ من سجل التطبيق.';
   return message && message !== 'internal' ? message : fallback;
 }
 
