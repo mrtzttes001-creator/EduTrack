@@ -24,8 +24,9 @@ const submitFeedback = httpsCallable<
 >(functions, 'submitStudentFeedback');
 const unlockAdminCenter = httpsCallable<
   { password: string },
-  { success: boolean; expiresAt: number }
+  { success: boolean }
 >(functions, 'unlockFeedbackAdminCenter');
+const lockAdminCenter = httpsCallable<Record<string, never>, { success: boolean }>(functions, 'lockFeedbackAdminCenter');
 
 function errorMessage(error: unknown, fallback: string): string {
   const code = typeof error === 'object' && error && 'code' in error ? String(error.code) : '';
@@ -112,7 +113,6 @@ export function AdminFeedbackCenter() {
   const [reports, setReports] = useState<FeedbackReport[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [expiresAt, setExpiresAt] = useState(0);
 
   useEffect(() => {
     if (!unlocked) return;
@@ -128,22 +128,12 @@ export function AdminFeedbackCenter() {
     return unsubscribe;
   }, [unlocked]);
 
-  useEffect(() => {
-    if (!unlocked || !expiresAt) return;
-    const remaining = Math.max(0, expiresAt - Date.now());
-    const timer = window.setTimeout(() => {
-      setUnlocked(false); setReports([]); setPassword(''); setError('انتهت جلسة المدير. أدخل رمز الدخول مجدداً.');
-    }, remaining);
-    return () => window.clearTimeout(timer);
-  }, [unlocked, expiresAt]);
-
   async function unlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     setBusy(true); setError('');
     try {
       const result = await unlockAdminCenter({ password });
-      setExpiresAt(result.data.expiresAt);
       setUnlocked(true); setPassword('');
     } catch (reason) {
       setError(errorMessage(reason, 'تعذّر فتح مركز الملاحظات.'));
@@ -166,13 +156,13 @@ export function AdminFeedbackCenter() {
       <div className="feedback-admin-heading"><div><span className="feedback-kicker">إدارة صوت الطلاب</span><h2>مركز التقييمات والأعطال</h2><p>مراجعة البلاغات والاقتراحات الواردة من الطلاب.</p></div><span className="feedback-admin-shield">⌑</span></div>
       {!unlocked ? (
         <form className="feedback-unlock-form" onSubmit={unlock}>
-          <div><b>قسم محمي</b><small>يتطلب رمز المدير، وتُغلق الجلسة تلقائياً بعد 15 دقيقة.</small></div>
+          <div><b>قسم محمي</b><small>يتطلب رمز المدير. تبقى الجلسة مفتوحة حتى تضغط «قفل المركز».</small></div>
           <label className="feedback-password-label"><span>رمز الدخول</span><input type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" placeholder="أدخل رمز المدير" required /></label>
           <button className="feedback-submit" type="submit" disabled={busy}>{busy ? 'جارٍ التحقق…' : 'فتح المركز'}</button>
         </form>
       ) : (
         <div className="feedback-admin-content">
-          <div className="feedback-admin-toolbar"><span>{reports.length} بلاغ / تقييم</span><button type="button" className="feedback-lock-button" onClick={() => { setUnlocked(false); setReports([]); setPassword(''); }}>قفل المركز</button></div>
+          <div className="feedback-admin-toolbar"><span>{reports.length} بلاغ / تقييم</span><button type="button" className="feedback-lock-button" onClick={() => { void (async () => { try { await lockAdminCenter({}); } catch (reason) { setError(errorMessage(reason, 'تعذّر قفل الجلسة على الخادم.')); return; } setUnlocked(false); setReports([]); setPassword(''); })(); }}>قفل المركز</button></div>
           {loading && <p className="feedback-muted">جارٍ تحميل الملاحظات…</p>}
           {!loading && reports.length === 0 && <div className="feedback-empty">لا توجد ملاحظات واردة حتى الآن.</div>}
           <div className="feedback-report-list">
