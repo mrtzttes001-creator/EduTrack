@@ -336,12 +336,22 @@ export const unlockFeedbackAdminCenter = onCall(
       );
     }
 
-    const expiresAt = Timestamp.fromMillis(now + 15 * 60 * 1000);
     await db.collection("feedbackAdminSessions").doc(uid).set({
       uid,
-      expiresAt,
       createdAt: FieldValue.serverTimestamp(),
     });
-    return { success: true, expiresAt: expiresAt.toMillis() };
+    return { success: true };
+  },
+);
+
+export const lockFeedbackAdminCenter = onCall(
+  { enforceAppCheck: false },
+  async request => {
+    const uid = requireVerifiedUser(request);
+    if (normalizedEmail(request.auth?.token.email) !== ACCOUNT_MANAGER_EMAIL) {
+      throw new HttpsError("permission-denied", "هذا القسم مخصص لمدير المنصة.");
+    }
+    await db.collection("feedbackAdminSessions").doc(uid).delete();
+    return { success: true };
   },
 );
