@@ -13,7 +13,21 @@ firebase functions:secrets:set EDUTRACK_FEEDBACK_ADMIN_PASSWORD
 
 When prompted, enter the manager password privately. It is deliberately not stored in the repository, browser bundle, Firestore, or GitHub source.
 
-## Deploy
+## Deploy student feedback submission
+
+The student form calls `submitStudentFeedback`. Deploy that callable on its own first; it does not require the manager password secret:
+
+```bash
+firebase deploy --only functions:submitStudentFeedback --project edutrack-13bae
+```
+
+## Deploy the complete feedback center
+
+```bash
+npm --prefix functions install
+npm --prefix functions run build
+firebase deploy --only functions:submitStudentFeedback,functions:unlockFeedbackAdminCenter,functions:lockFeedbackAdminCenter,firestore:rules --project edutrack-13bae
+```
 
 ```bash
 npm --prefix functions install
