@@ -505,7 +505,7 @@ export default function App({ user }: { user: User }) {
                 : item.id === 'teachers' || item.id === 'admin' ? 'users'
                 : item.id === 'updates' ? 'refresh'
                 : item.id === 'alarm' ? 'alarm'
-                : item.id === 'library' ? 'bookOpen' : 'book'
+                : item.id === 'library' ? 'bookOpen' : item.id === 'feedback' || item.id === 'admin-feedback' ? 'messageSquare' : 'book'
             } /></span>
             <span className="nav-item-label">{item.label}</span>
             <span className="nav-item-index">{item.short}</span>
