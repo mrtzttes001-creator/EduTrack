@@ -306,15 +306,24 @@ export const submitStudentFeedback = onCall(
         createdAt: FieldValue.serverTimestamp(),
       });
     } catch (error) {
+      const firestoreCode = error && typeof error === "object" && "code" in error
+        ? String((error as { code: unknown }).code).slice(0, 80)
+        : "unknown";
       logger.error("submitStudentFeedback could not create report", {
         uid,
         reportId: reportRef.id,
-        errorCode: error && typeof error === "object" && "code" in error ? String((error as {code: unknown}).code) : "unknown",
+        firestoreCode,
         errorMessage: error instanceof Error ? error.message : String(error),
         error,
       });
       if (error instanceof HttpsError) throw error;
-      throw new HttpsError("internal", "تعذّر حفظ الملاحظة في قاعدة البيانات. رمز التتبع: " + reportRef.id);
+      // Surface only the provider error code, never document contents or credentials.
+      // This lets the client distinguish IAM, database, quota and transient failures.
+      throw new HttpsError(
+        "failed-precondition",
+        "تعذّر حفظ الملاحظة في Firestore (رمز الخطأ: " + firestoreCode + "). أرسل هذا الرمز إلى إدارة EduTrack.",
+        { reportId: reportRef.id, firestoreCode },
+      );
     }
     logger.info("Student feedback submitted", { uid, reportId: reportRef.id, category });
     return { id: reportRef.id };
