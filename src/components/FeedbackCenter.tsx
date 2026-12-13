@@ -29,11 +29,18 @@ const unlockAdminCenter = httpsCallable<
 const lockAdminCenter = httpsCallable<Record<string, never>, { success: boolean }>(functions, 'lockFeedbackAdminCenter');
 
 function errorMessage(error: unknown, fallback: string): string {
-  const code = typeof error === 'object' && error && 'code' in error ? String(error.code) : '';
-  if (code.includes('permission-denied')) return 'ليست لديك صلاحية تنفيذ هذا الإجراء أو أن رمز الدخول غير صحيح.';
+  const value = error && typeof error === 'object' ? error as { code?: unknown; message?: unknown } : {};
+  const code = typeof value.code === 'string' ? value.code.toLowerCase() : '';
+  const message = typeof value.message === 'string' ? value.message : '';
+  if (code.includes('not-found')) return 'خدمة إرسال الملاحظات غير منشورة على Firebase بعد. يجب نشر الدالة submitStudentFeedback.';
+  if (code.includes('unauthenticated')) return 'انتهت جلسة الدخول. سجّل الخروج ثم ادخل إلى حسابك مجدداً.';
+  if (code.includes('permission-denied')) return 'يجب توثيق بريدك الإلكتروني قبل إرسال الملاحظات.';
+  if (code.includes('failed-precondition')) return message || 'بيانات حساب الطالب غير مكتملة. حدّث ملفك الشخصي ثم أعد المحاولة.';
+  if (code.includes('invalid-argument')) return message || 'تحقق من نوع الملاحظة والتقييم والعنوان والتفاصيل.';
   if (code.includes('resource-exhausted')) return 'تم إيقاف المحاولات مؤقتاً. حاول بعد قليل.';
-  if (code.includes('unavailable') || code.includes('network')) return 'تعذّر الاتصال بالخدمة. تحقق من الإنترنت وحاول مجدداً.';
-  return fallback;
+  if (code.includes('unavailable') || code.includes('network')) return 'تعذّر الاتصال بخدمة الإرسال. تحقق من الإنترنت وحاول مجدداً.';
+  if (code.includes('internal') || code.includes('unknown')) return message || 'وصل الطلب إلى الخادم لكن تعذّر حفظه. حاول مجدداً، وإذا تكرر الخطأ أرسل رمز الخطأ للدعم.';
+  return message && message !== 'internal' ? message : fallback;
 }
 
 export function StudentFeedbackPanel() {
@@ -54,6 +61,7 @@ export function StudentFeedbackPanel() {
       setNotice('تم إرسال ملاحظتك بنجاح. ستصل إلى إدارة المنصة مع اسمك.');
       setCategory('experience'); setRating(5); setTitle(''); setDetails('');
     } catch (reason) {
+      console.error('[EduTrack] Student feedback submission failed:', reason);
       setError(errorMessage(reason, 'تعذّر إرسال الملاحظة. تحقق من البيانات وحاول مرة أخرى.'));
     } finally { setBusy(false); }
   }
