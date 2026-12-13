@@ -22,12 +22,6 @@ const submitFeedback = httpsCallable<
   { category: Category; rating: number; title: string; details: string },
   { id: string }
 >(functions, 'submitStudentFeedback');
-const unlockAdminCenter = httpsCallable<
-  { password: string },
-  { success: boolean }
->(functions, 'unlockFeedbackAdminCenter');
-const lockAdminCenter = httpsCallable<Record<string, never>, { success: boolean }>(functions, 'lockFeedbackAdminCenter');
-
 function errorMessage(error: unknown, fallback: string): string {
   const value = error && typeof error === 'object' ? error as { code?: unknown; message?: unknown } : {};
   const code = typeof value.code === 'string' ? value.code.toLowerCase() : '';
@@ -115,38 +109,24 @@ const statusLabels: Record<ReportStatus, string> = {
 };
 
 export function AdminFeedbackCenter() {
-  const [password, setPassword] = useState('');
-  const [unlocked, setUnlocked] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [reports, setReports] = useState<FeedbackReport[]>([]);
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!unlocked) return;
     setLoading(true);
     const reportsQuery = query(collection(db, 'feedbackReports'), orderBy('createdAt', 'desc'), limit(100));
     const unsubscribe = onSnapshot(reportsQuery, snapshot => {
       setReports(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as FeedbackReport)));
-      setLoading(false); setError('');
+      setLoading(false);
+      setError('');
     }, reason => {
-      setError(errorMessage(reason, 'تعذّر تحميل البلاغات. ربما انتهت جلسة المدير.'));
-      setLoading(false); setUnlocked(false);
+      console.error('[EduTrack] Could not load feedback reports:', reason);
+      setError(errorMessage(reason, 'تعذّر تحميل الملاحظات. تأكد من الدخول بحساب المدير المعتمد.'));
+      setLoading(false);
     });
     return unsubscribe;
-  }, [unlocked]);
-
-  async function unlock(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy) return;
-    setBusy(true); setError('');
-    try {
-      await unlockAdminCenter({ password });
-      setUnlocked(true); setPassword('');
-    } catch (reason) {
-      setError(errorMessage(reason, 'تعذّر فتح مركز الملاحظات.'));
-    } finally { setBusy(false); }
-  }
+  }, []);
 
   async function updateStatus(reportId: string, status: ReportStatus) {
     try {
@@ -162,30 +142,22 @@ export function AdminFeedbackCenter() {
   return (
     <section className="feedback-admin-panel">
       <div className="feedback-admin-heading"><div><span className="feedback-kicker">إدارة صوت الطلاب</span><h2>مركز التقييمات والأعطال</h2><p>مراجعة البلاغات والاقتراحات الواردة من الطلاب.</p></div><span className="feedback-admin-shield">⌑</span></div>
-      {!unlocked ? (
-        <form className="feedback-unlock-form" onSubmit={unlock}>
-          <div><b>قسم محمي</b><small>يتطلب رمز المدير. تبقى الجلسة مفتوحة حتى تضغط «قفل المركز».</small></div>
-          <label className="feedback-password-label"><span>رمز الدخول</span><input type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" placeholder="أدخل رمز المدير" required /></label>
-          <button className="feedback-submit" type="submit" disabled={busy}>{busy ? 'جارٍ التحقق…' : 'فتح المركز'}</button>
-        </form>
-      ) : (
-        <div className="feedback-admin-content">
-          <div className="feedback-admin-toolbar"><span>{reports.length} بلاغ / تقييم</span><button type="button" className="feedback-lock-button" onClick={() => { void (async () => { try { await lockAdminCenter({}); } catch (reason) { setError(errorMessage(reason, 'تعذّر قفل الجلسة على الخادم.')); return; } setUnlocked(false); setReports([]); setPassword(''); })(); }}>قفل المركز</button></div>
-          {loading && <p className="feedback-muted">جارٍ تحميل الملاحظات…</p>}
-          {!loading && reports.length === 0 && <div className="feedback-empty">لا توجد ملاحظات واردة حتى الآن.</div>}
-          <div className="feedback-report-list">
-            {reports.map(report => (
-              <article className="feedback-report-card" key={report.id}>
-                <div className="feedback-report-top"><span className="feedback-report-category">{categoryLabels[report.category] || 'ملاحظة'}</span><span className={`feedback-report-status status-${report.status}`}>{statusLabels[report.status] || 'جديد'}</span></div>
-                <div className="feedback-report-student"><b>{report.studentName || 'طالب غير معروف'}</b><span>{report.createdAt?.toDate ? report.createdAt.toDate().toLocaleString('ar-JO') : 'وقت الإرسال غير متاح'}</span></div>
-                <h3>{report.title}</h3>
-                <p>{report.details}</p>
-                <div className="feedback-report-bottom"><span className="feedback-report-stars">{'★'.repeat(Math.max(0, Math.min(5, report.rating)))}<small> {report.rating}/5</small></span><label>حالة البلاغ<select value={report.status} onChange={event => void updateStatus(report.id, event.target.value as ReportStatus)}><option value="new">جديد</option><option value="in-progress">قيد المتابعة</option><option value="resolved">تمت المعالجة</option></select></label></div>
-              </article>
-            ))}
-          </div>
+      <div className="feedback-admin-content">
+        <div className="feedback-admin-toolbar"><span>{reports.length} بلاغ / تقييم</span></div>
+        {loading && <p className="feedback-muted">جارٍ تحميل الملاحظات…</p>}
+        {!loading && reports.length === 0 && !error && <div className="feedback-empty">لا توجد ملاحظات واردة حتى الآن.</div>}
+        <div className="feedback-report-list">
+          {reports.map(report => (
+            <article className="feedback-report-card" key={report.id}>
+              <div className="feedback-report-top"><span className="feedback-report-category">{categoryLabels[report.category] || 'ملاحظة'}</span><span className={`feedback-report-status status-${report.status}`}>{statusLabels[report.status] || 'جديد'}</span></div>
+              <div className="feedback-report-student"><b>{report.studentName || 'طالب غير معروف'}</b><span>{report.createdAt?.toDate ? report.createdAt.toDate().toLocaleString('ar-JO') : 'وقت الإرسال غير متاح'}</span></div>
+              <h3>{report.title}</h3>
+              <p>{report.details}</p>
+              <div className="feedback-report-bottom"><span className="feedback-report-stars">{'★'.repeat(Math.max(0, Math.min(5, report.rating)))}<small> {report.rating}/5</small></span><label>حالة البلاغ<select value={report.status} onChange={event => void updateStatus(report.id, event.target.value as ReportStatus)}><option value="new">جديد</option><option value="in-progress">قيد المتابعة</option><option value="resolved">تمت المعالجة</option></select></label></div>
+            </article>
+          ))}
         </div>
-      )}
+      </div>
       {error && <p className="feedback-error" role="alert">{error}</p>}
     </section>
   );
