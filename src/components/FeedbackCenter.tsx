@@ -137,7 +137,7 @@ export function AdminFeedbackCenter() {
     return () => window.clearTimeout(timer);
   }, [unlocked, expiresAt]);
 
-  async function unlock(event: React.FormEvent<HTMLFormElement>) {
+  async function unlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     setBusy(true); setError('');
