@@ -481,7 +481,7 @@ test('student feedback reports are private to the manager after a password sessi
     });
     await setDoc(doc(db, 'feedbackAdminSessions/manager-uid'), {
       uid: 'manager-uid',
-      expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+      createdAt: new Date(),
     });
   });
 
@@ -498,18 +498,18 @@ test('student feedback reports are private to the manager after a password sessi
   }, { merge: true }));
 });
 
-test('manager feedback session expires and cannot be created by a client', async () => {
+test('manager feedback session remains active without a time limit and is revoked manually', async () => {
   const manager = managerDb();
   await assertFails(setDoc(doc(manager, 'feedbackAdminSessions/manager-uid'), {
     uid: 'manager-uid',
-    expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+    createdAt: new Date(),
   }));
   await testEnv.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), 'feedbackAdminSessions/manager-uid'), {
       uid: 'manager-uid',
-      expiresAt: new Date(Date.now() - 1000),
+      createdAt: new Date(),
     });
-    await setDoc(doc(context.firestore(), 'feedbackReports/expired-report'), {
+    await setDoc(doc(context.firestore(), 'feedbackReports/persistent-report'), {
       studentUid: 'student-a',
       studentName: 'Student A',
       category: 'suggestion',
@@ -519,6 +519,10 @@ test('manager feedback session expires and cannot be created by a client', async
       status: 'new',
       createdAt: new Date(),
     });
+  });
+  await assertSucceeds(getDocs(collection(manager, 'feedbackReports')));
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await context.firestore().doc('feedbackAdminSessions/manager-uid').delete();
   });
   await assertFails(getDocs(collection(manager, 'feedbackReports')));
 });
