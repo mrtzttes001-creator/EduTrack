@@ -38,7 +38,7 @@ const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;
 }>('UpdateCheckNative');
 
-type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'admin-teachers' | 'settings';
+type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'admin-teachers' | 'settings' | 'feedback';
 type Grade = { id: string; subject: string; title: string; date: string; mark: number; total: number; note: string; type: string };
 
 const ADMIN_EMAIL = 'hsamalsmwr0@gmail.com';
@@ -71,6 +71,7 @@ const nav: { id: Page; label: string; short: string }[] = [
   { id: 'library', label: 'المكتبة', short: '07' },
   { id: 'alarm', label: 'المنبّه الدراسي', short: '08' },
   { id: 'final-exams', label: 'الامتحانات النهائية', short: '09' },
+  { id: 'feedback', label: 'التقييم والملاحظات', short: '10' },
 ];
 
 const timetable = [
@@ -439,7 +440,7 @@ export default function App({ user }: { user: User }) {
     { id: 'timetable' as Page, label: 'الجدول', icon: 'calendar' },
     { id: 'btec' as Page, label: 'المهام', icon: 'bookOpen' },
     { id: 'grades' as Page, label: 'العلامات', icon: 'chart' },
-    { id: 'library' as Page, label: 'المصادر', icon: 'book' },
+    { id: 'feedback' as Page, label: 'ملاحظاتي', icon: 'message-square' },
   ];
   return (
     <div className="app-shell" dir="rtl">
@@ -544,6 +545,15 @@ export default function App({ user }: { user: User }) {
             gradeCount={grades.length}
             onNavigate={go}
           />
+
+        </section>}
+
+        {!isAdmin && page === 'feedback' && <section className="page-content">
+          <div className="page-intro">
+            <span className="section-kicker">مساحة التواصل</span>
+            <h1>التقييم والملاحظات</h1>
+            <p>شارك تقييمك للمنصة أو أرسل بلاغاً عن أي عطل أو مشكلة تواجهك.</p>
+          </div>
           <StudentFeedbackPanel />
         </section>}
 
