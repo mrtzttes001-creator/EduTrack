@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { initializeApp, getApps } from "firebase-admin/app";
 import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
@@ -10,6 +10,8 @@ if (getApps().length === 0) initializeApp();
 const db = getFirestore();
 const OPENAI_API_KEY = defineSecret("OPENAI_API_KEY");
 const OPENAI_MODEL = defineString("OPENAI_MODEL");
+const FEEDBACK_ADMIN_PASSWORD = defineSecret("EDUTRACK_FEEDBACK_ADMIN_PASSWORD");
+const ACCOUNT_MANAGER_EMAIL = "hsamalsmwr0@gmail.com";
 const REGION = "us-central1";
 
 setGlobalOptions({ region: REGION, maxInstances: 10 });
@@ -243,5 +245,103 @@ export const revokeParentLink = onCall(
       });
     });
     return { success: true };
+  },
+);
+
+
+export const submitStudentFeedback = onCall(
+  { enforceAppCheck: false },
+  async request => {
+    const uid = requireVerifiedUser(request);
+    const category = typeof request.data?.category === "string" ? request.data.category : "";
+    const rating = Number(request.data?.rating);
+    const title = typeof request.data?.title === "string" ? request.data.title.trim() : "";
+    const details = typeof request.data?.details === "string" ? request.data.details.trim() : "";
+    if (!["bug", "suggestion", "experience", "other"].includes(category)) {
+      throw new HttpsError("invalid-argument", "اختر نوع الملاحظة.");
+    }
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      throw new HttpsError("invalid-argument", "اختر تقييماً من نجمة إلى خمس نجوم.");
+    }
+    if (title.length < 3 || title.length > 100 || details.length < 10 || details.length > 2000) {
+      throw new HttpsError("invalid-argument", "تحقق من عنوان الملاحظة وتفاصيلها.");
+    }
+
+    const profile = await db.collection("studentProfiles").doc(uid).get();
+    const tokenName = typeof request.auth?.token.name === "string" ? request.auth.token.name.trim() : "";
+    const studentName = profile.exists && typeof profile.get("name") === "string"
+      ? String(profile.get("name")).trim()
+      : tokenName;
+    if (!studentName) throw new HttpsError("failed-precondition", "تعذّر تحديد اسم الطالب في ملفه.");
+
+    const reportRef = db.collection("feedbackReports").doc();
+    await reportRef.create({
+      studentUid: uid,
+      studentName,
+      category,
+      rating,
+      title,
+      details,
+      status: "new",
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    return { id: reportRef.id };
+  },
+);
+
+export const unlockFeedbackAdminCenter = onCall(
+  { enforceAppCheck: false, secrets: [FEEDBACK_ADMIN_PASSWORD] },
+  async request => {
+    const uid = requireVerifiedUser(request);
+    if (normalizedEmail(request.auth?.token.email) !== ACCOUNT_MANAGER_EMAIL) {
+      throw new HttpsError("permission-denied", "هذا القسم مخصص لمدير المنصة.");
+    }
+    const supplied = typeof request.data?.password === "string" ? request.data.password : "";
+    if (supplied.length < 1 || supplied.length > 128) {
+      throw new HttpsError("permission-denied", "رمز الدخول غير صحيح.");
+    }
+
+    const expected = FEEDBACK_ADMIN_PASSWORD.value();
+    const suppliedBytes = Buffer.from(supplied, "utf8");
+    const expectedBytes = Buffer.from(expected, "utf8");
+    const matches = suppliedBytes.length === expectedBytes.length
+      && timingSafeEqual(suppliedBytes, expectedBytes);
+
+    const attemptsRef = db.collection("feedbackAdminAttempts").doc(uid);
+    const now = Date.now();
+    const attemptState = await db.runTransaction(async transaction => {
+      const snapshot = await transaction.get(attemptsRef);
+      const data = snapshot.exists ? snapshot.data()! : {};
+      const lockedUntil = data.lockedUntil instanceof Timestamp ? data.lockedUntil.toMillis() : 0;
+      if (lockedUntil > now) return { locked: true, attempts: Number(data.count || 0) };
+      const windowStart = data.windowStart instanceof Timestamp ? data.windowStart.toMillis() : 0;
+      const count = windowStart > now - 15 * 60 * 1000 ? Number(data.count || 0) : 0;
+      if (!matches) {
+        const nextCount = count + 1;
+        transaction.set(attemptsRef, {
+          count: nextCount,
+          windowStart: Timestamp.fromMillis(windowStart > now - 15 * 60 * 1000 ? windowStart : now),
+          lockedUntil: nextCount >= 5 ? Timestamp.fromMillis(now + 15 * 60 * 1000) : null,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        return { locked: nextCount >= 5, attempts: nextCount };
+      }
+      transaction.delete(attemptsRef);
+      return { locked: false, attempts: 0 };
+    });
+    if (!matches || attemptState.locked) {
+      throw new HttpsError(
+        attemptState.locked ? "resource-exhausted" : "permission-denied",
+        attemptState.locked ? "تم إيقاف المحاولات مؤقتاً. حاول بعد 15 دقيقة." : "رمز الدخول غير صحيح.",
+      );
+    }
+
+    const expiresAt = Timestamp.fromMillis(now + 15 * 60 * 1000);
+    await db.collection("feedbackAdminSessions").doc(uid).set({
+      uid,
+      expiresAt,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    return { success: true, expiresAt: expiresAt.toMillis() };
   },
 );
