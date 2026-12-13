@@ -267,13 +267,17 @@ export const submitStudentFeedback = onCall(
       throw new HttpsError("invalid-argument", "تحقق من عنوان الملاحظة وتفاصيلها.");
     }
 
+    // The profile is optional for feedback submission. A missing or temporarily
+    // unreadable profile must never prevent a student from reporting an issue.
     let profileData: Record<string, unknown> | undefined;
     try {
       const profile = await db.collection("studentProfiles").doc(uid).get();
       profileData = profile.exists ? profile.data() : undefined;
     } catch (error) {
-      logger.error("submitStudentFeedback could not read student profile", { uid, error });
-      throw new HttpsError("internal", "تعذّر قراءة ملف الطالب. حاول مرة أخرى.");
+      logger.warn("submitStudentFeedback could not read optional student profile; continuing with auth identity", {
+        uid,
+        errorCode: error && typeof error === "object" && "code" in error ? String((error as {code: unknown}).code) : "unknown",
+      });
     }
 
     const tokenName = typeof request.auth?.token.name === "string" ? request.auth.token.name.trim() : "";
@@ -305,9 +309,12 @@ export const submitStudentFeedback = onCall(
       logger.error("submitStudentFeedback could not create report", {
         uid,
         reportId: reportRef.id,
+        errorCode: error && typeof error === "object" && "code" in error ? String((error as {code: unknown}).code) : "unknown",
+        errorMessage: error instanceof Error ? error.message : String(error),
         error,
       });
-      throw new HttpsError("internal", "تعذّر حفظ الملاحظة في قاعدة البيانات. حاول مرة أخرى.");
+      if (error instanceof HttpsError) throw error;
+      throw new HttpsError("internal", "تعذّر حفظ الملاحظة في قاعدة البيانات. رمز التتبع: " + reportRef.id);
     }
     logger.info("Student feedback submitted", { uid, reportId: reportRef.id, category });
     return { id: reportRef.id };
