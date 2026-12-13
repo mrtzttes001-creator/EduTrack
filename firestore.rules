@@ -14,9 +14,7 @@ service cloud.firestore {
     function hasActiveFeedbackAdminSession() {
       let sessionPath = /databases/$(database)/documents/feedbackAdminSessions/$(request.auth.uid);
       return isAccountManager()
-        && exists(sessionPath)
-        && get(sessionPath).data.expiresAt is timestamp
-        && get(sessionPath).data.expiresAt > request.time;
+        && exists(sessionPath);
     }
 
     function ownsStudentRecord(studentId) {
@@ -306,7 +304,7 @@ service cloud.firestore {
     }
 
     // Feedback reports are created only by the trusted callable function.
-    // Student names are visible only to the manager after a short-lived password session.
+    // Student names are visible only to the manager after password verification until manually locked.
     match /feedbackReports/{reportId} {
       allow get, list: if hasActiveFeedbackAdminSession();
       allow update: if hasActiveFeedbackAdminSession()
