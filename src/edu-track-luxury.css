@@ -225,7 +225,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     position:fixed!important;
     z-index:60!important;
     display:grid!important;
-    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    grid-template-columns:repeat(6,minmax(0,1fr))!important;
     gap:3px!important;
     right:12px!important;
     left:12px!important;
@@ -254,7 +254,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   }
   .mobile-nav-icon{display:grid!important;place-items:center!important;width:27px!important;height:27px!important}
   .mobile-nav-icon .nav-icon{width:20px!important;height:20px!important;stroke-width:1.8!important}
-  .mobile-bottom-nav button small{font-size:9px!important;line-height:1.3!important;white-space:nowrap!important}
+  .mobile-bottom-nav button small{font-size:8px!important;line-height:1.25!important;white-space:nowrap!important;letter-spacing:-.1px!important}
   .mobile-bottom-nav button.active{
     color:#f2d58f!important;
     background:linear-gradient(145deg,rgba(229,196,125,.16),rgba(167,122,53,.08))!important;
