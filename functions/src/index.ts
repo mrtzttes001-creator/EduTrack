@@ -267,7 +267,7 @@ export const submitStudentFeedback = onCall(
       throw new HttpsError("invalid-argument", "تحقق من عنوان الملاحظة وتفاصيلها.");
     }
 
-    let profileData: FirebaseFirestore.DocumentData | undefined;
+    let profileData: Record<string, unknown> | undefined;
     try {
       const profile = await db.collection("studentProfiles").doc(uid).get();
       profileData = profile.exists ? profile.data() : undefined;
