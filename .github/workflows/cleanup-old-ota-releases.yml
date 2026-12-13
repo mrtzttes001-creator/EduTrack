@@ -47,11 +47,27 @@ jobs:
 
           echo "Keeping live OTA release: $KEEP_TAG (ID $KEEP_ID)"
 
+          PREVIOUS_TAG="$(jq -r --arg keep "$KEEP_TAG" '
+            [
+              .[][] |
+              select(((.tag_name // "") | startswith("ota-")) and (.draft == false)) |
+              select(.tag_name != $keep)
+            ] |
+            sort_by(.published_at // .created_at) |
+            reverse |
+            .[0].tag_name // empty
+          ' <<< "$RELEASES")"
+
+          echo "Keeping active OTA release: $KEEP_TAG"
+          if [[ -n "$PREVIOUS_TAG" ]]; then
+            echo "Keeping one rollback OTA release: $PREVIOUS_TAG"
+          fi
+
           mapfile -t OBSOLETE_IDS < <(
-            jq -r --arg tag "$KEEP_TAG" '
+            jq -r --arg active "$KEEP_TAG" --arg previous "$PREVIOUS_TAG" '
               .[][] |
               select((.tag_name // "") | startswith("ota-")) |
-              select(.tag_name != $tag) |
+              select(.tag_name != $active and .tag_name != $previous) |
               .id
             ' <<< "$RELEASES"
           )
@@ -63,5 +79,5 @@ jobs:
             echo "Deleted old OTA release ID ${id}"
           done
 
-          echo "Cleanup complete. Preserved all non-OTA releases, including android-latest."
+          echo "Cleanup complete. Preserved the live OTA, its previous rollback release, and all non-OTA releases."
           echo "Git tags and commit history were not modified."
