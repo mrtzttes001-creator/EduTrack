@@ -122,3 +122,22 @@
 @media(prefers-reduced-motion:reduce){
   .task-completion-toggle{transition:none}
 }
+
+/* A consistent finger-sized target across the whole application. */
+.app-shell button{
+  min-height:44px;
+  padding-inline:12px;
+}
+.app-shell input:not([type="checkbox"]):not([type="radio"]),
+.app-shell select{
+  min-height:44px;
+}
+.app-shell textarea{min-height:88px}
+.app-shell .account-switcher-close,
+.app-shell .ss-feedback button,
+.app-shell .pp-feedback button{min-width:44px;min-height:44px}
+@media(max-width:760px){
+  .app-shell button{min-height:46px}
+  .app-shell input:not([type="checkbox"]):not([type="radio"]),
+  .app-shell select{min-height:46px}
+}
