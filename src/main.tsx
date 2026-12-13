@@ -10,6 +10,7 @@ import './sidebar-theme.css';
 import './account-switcher.css';
 import './modern-redesign.css';
 import './edu-track-luxury.css';
+import './touch-interactions.css';
 
 // Confirm that the JavaScript bundle started correctly.
 // The native updater uses this signal to keep a failed bundle from becoming permanent.

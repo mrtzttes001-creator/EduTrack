@@ -18,6 +18,7 @@ import type { SavedAccount } from './firebase';
 import { DEFAULT_SCHOOL_DIRECTORY, resolveSubjectName, normalizeSchoolDirectory } from './school-directory';
 import type { SchoolDirectory } from './school-directory';
 const DayInfoPanel = lazy(() => import('./components/DayInfoPanel'));
+import TomorrowSchedule from './components/TomorrowSchedule';
 const UpdateCenter = lazy(() => import('./components/UpdateCenter'));
 import LiveUpdateNotice from './LiveUpdateNotice';
 const Library = lazy(() => import('./components/Library'));
@@ -513,9 +514,12 @@ export default function App({ user }: { user: User }) {
     // Avoid long main-thread scroll animations when changing sections on mobile.
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
-  function cycleTask(index: number) {
-    const states = ['لم يبدأ', 'قيد العمل', 'مكتمل'];
-    setTaskState(current => ({ ...current, [index]: states[(states.indexOf(current[index] || 'لم يبدأ') + 1) % states.length] }));  }
+  function toggleTaskCompleted(index: number) {
+    setTaskState(current => ({
+      ...current,
+      [index]: current[index] === 'مكتمل' ? 'قيد العمل' : 'مكتمل',
+    }));
+  }
 
   const visibleNav = isAdmin ? [
     { id: 'admin' as Page, label: 'الطلاب والعلامات', short: '01' },
@@ -648,6 +652,7 @@ export default function App({ user }: { user: User }) {
           </div>
 
           <DayInfoPanel />
+          <TomorrowSchedule timetable={timetableForDisplay} userId={user.uid} />
 
           <div className="section-heading"><div><span className="section-kicker">نظرة عامة</span><h2>ملخصك الدراسي</h2></div><span className="muted-date">{new Intl.DateTimeFormat('ar-JO', { dateStyle: 'full' }).format(new Date())}</span></div>
           <div className="stats-grid">
@@ -689,7 +694,16 @@ export default function App({ user }: { user: User }) {
             </div>
           </div>
           <div className="section-heading"><div><span className="section-kicker">ASSESSMENT TASKS</span><h2>التمارين التقييمية — استكشاف الأعمال</h2></div><span className="muted-date">3 تمارين</span></div>
-          <div className="task-list">{tasks.map((task, i) => <article className="content-card full-task" key={task.title}><div className="task-number large">0{i + 1}</div><div className="full-task-body"><div className="task-title-line"><h3>{task.title}</h3><span className={`status ${taskState[i] === 'مكتمل' ? 'done' : taskState[i] === 'قيد العمل' ? 'working' : ''}`}>{taskState[i] || 'لم يبدأ'}</span></div><p>{task.detail}</p><small>المعايير: {task.criteria}</small><button className="outline-btn" onClick={() => cycleTask(i)}>تغيير الحالة ↻</button></div></article>)}</div>
+          <div className="task-list">{tasks.map((task, i) => <article className="content-card full-task" key={task.title}><div className="task-number large">0{i + 1}</div><div className="full-task-body"><div className="task-title-line"><h3>{task.title}</h3><span className={`status ${taskState[i] === 'مكتمل' ? 'done' : taskState[i] === 'قيد العمل' ? 'working' : ''}`}>{taskState[i] || 'لم يبدأ'}</span></div><p>{task.detail}</p><small>المعايير: {task.criteria}</small><label className="task-completion-toggle">
+                <input
+                  type="checkbox"
+                  checked={taskState[i] === 'مكتمل'}
+                  onChange={() => toggleTaskCompleted(i)}
+                  aria-label={`تحديد التمرين ${i + 1} كمكتمل`}
+                />
+                <span className="task-completion-check" aria-hidden="true">{taskState[i] === 'مكتمل' ? '✓' : ''}</span>
+                <span>{taskState[i] === 'مكتمل' ? 'تم الإنجاز' : 'تحديد كمكتمل'}</span>
+              </label></div></article>)}</div>
           <div className="content-card criteria-card">
             <div className="card-heading"><div><span className="section-kicker">المادة الثانية · BUSINESS FINANCE</span><h3>تمويل الأعمال</h3></div><span className="unit-chip">BTEC</span></div>
             <p className="card-desc">الوحدة الثالثة · تمويل الأعمال. تشمل نتاجات التعلم A وB وC ومعايير النجاح والتفوق والامتياز والتمارين التقييمية 3.1 و3.2.</p>
