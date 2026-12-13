@@ -498,18 +498,19 @@ test('student feedback reports are private to the manager after a password sessi
   }, { merge: true }));
 });
 
-test('manager feedback session expires and cannot be created by a client', async () => {
+test('manager feedback session stays active until manually revoked and cannot be created by a client', async () => {
   const manager = managerDb();
   await assertFails(setDoc(doc(manager, 'feedbackAdminSessions/manager-uid'), {
     uid: 'manager-uid',
-    expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+    createdAt: serverTimestamp(),
   }));
+
   await testEnv.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), 'feedbackAdminSessions/manager-uid'), {
       uid: 'manager-uid',
-      expiresAt: new Date(Date.now() - 1000),
+      createdAt: new Date(),
     });
-    await setDoc(doc(context.firestore(), 'feedbackReports/expired-report'), {
+    await setDoc(doc(context.firestore(), 'feedbackReports/persistent-report'), {
       studentUid: 'student-a',
       studentName: 'Student A',
       category: 'suggestion',
@@ -520,7 +521,10 @@ test('manager feedback session expires and cannot be created by a client', async
       createdAt: new Date(),
     });
   });
-  await assertFails(getDocs(collection(manager, 'feedbackReports')));
+
+  // A session without an expiresAt field is intentionally valid.
+  await assertSucceeds(getDocs(collection(manager, 'feedbackReports')));
+  await assertFails(getDoc(doc(manager, 'feedbackAdminSessions/manager-uid')));
 });
 
 test('unpublished final exams and unknown collections remain private', async () => {
