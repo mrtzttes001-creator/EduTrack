@@ -524,6 +524,19 @@ export default function App({ user }: { user: User }) {
     { id: 'admin-teachers' as Page, label: 'المعلمون والمواد', short: '04' },
   ] : nav;
   const title = (isAdmin ? visibleNav.find(item => item.id === page)?.label : nav.find(item => item.id === page)?.label) || (page === 'settings' ? 'الإعدادات' : page === 'updates' ? 'التحديثات' : 'الرئيسية');
+  const mobileNav = isAdmin ? [
+    { id: 'admin' as Page, label: 'الطلاب', icon: 'users' },
+    { id: 'admin-units' as Page, label: 'الوحدات', icon: 'bookOpen' },
+    { id: 'admin-exams' as Page, label: 'الامتحانات', icon: 'calendar' },
+    { id: 'admin-teachers' as Page, label: 'المعلمون', icon: 'users' },
+    { id: 'settings' as Page, label: 'المزيد', icon: 'award' },
+  ] : [
+    { id: 'dashboard' as Page, label: 'الرئيسية', icon: 'home' },
+    { id: 'timetable' as Page, label: 'الجدول', icon: 'calendar' },
+    { id: 'btec' as Page, label: 'المهام', icon: 'bookOpen' },
+    { id: 'grades' as Page, label: 'العلامات', icon: 'chart' },
+    { id: 'library' as Page, label: 'المصادر', icon: 'book' },
+  ];
   return (
     <div className="app-shell" dir="rtl">
       <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
@@ -738,6 +751,14 @@ export default function App({ user }: { user: User }) {
         {page === 'library' && <Library key={user.uid} userId={user.uid} />}
         </Suspense>
       </main>
+      <nav className="mobile-bottom-nav" aria-label="التنقل الرئيسي">
+        {mobileNav.map(item => (
+          <button key={item.id} type="button" className={page === item.id ? 'active' : ''} aria-current={page === item.id ? 'page' : undefined} onClick={() => go(item.id)}>
+            <span className="mobile-nav-icon"><Icon name={item.icon} /></span>
+            <small>{item.label}</small>
+          </button>
+        ))}
+      </nav>
       {switchingAccount && createPortal(
         <div className="account-switch-loading" role="status" aria-live="polite" aria-busy="true">
           <div className="account-switch-loading-card"><span className="account-switch-spinner" /><b>جارٍ تحديث بيانات الحساب</b><small>يتم تجهيز معلومات الحساب الجديد…</small></div>
