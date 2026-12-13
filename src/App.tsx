@@ -551,14 +551,6 @@ export default function App({ user }: { user: User }) {
 
         {!isAdmin && page === 'feedback' && <section className="page-content">
           <div className="page-intro">
-            <span className="section-kicker">مساحة التواصل</span>
-            <h1>التقييم والملاحظات</h1>
-            <p>شارك تقييمك للمنصة أو أرسل بلاغاً عن أي عطل أو مشكلة تواجهك.</p>
-          </div>
-        </section>}
-
-        {!isAdmin && page === 'feedback' && <section className="page-content">
-          <div className="page-intro">
             <span className="section-kicker">YOUR FEEDBACK MATTERS</span>
             <h1>التقييم والملاحظات</h1>
             <p>أرسل تقييمك أو اشرح أي عطل تواجهه في المنصة. تصل ملاحظتك إلى إدارة EduTrack مع اسمك.</p>
