@@ -21,6 +21,6 @@ npm --prefix functions run build
 firebase deploy --only functions:submitStudentFeedback,functions:unlockFeedbackAdminCenter,firestore:rules
 ```
 
-The manager callable checks the signed-in manager email and the secret on the server, rate-limits failed password attempts, and creates a 15-minute Firestore session. Firestore rules require that session before a manager can list student feedback. Students can submit only through the callable function; their names are resolved from their own student profile on the server.
+The manager callable checks the signed-in manager email and the secret on the server, rate-limits failed password attempts, and creates a Firestore session that remains active until the manager selects “Lock center”. The manager can revoke the session using the lock action; the manager account must remain verified. Firestore rules require that session before a manager can list student feedback. Students can submit only through the callable function; their names are resolved from their own student profile on the server.
 
 The manager panel is shown in the existing student/grades administration workspace and is not added to the sidebar. Student feedback is shown on the student dashboard.
