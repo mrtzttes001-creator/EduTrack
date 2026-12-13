@@ -36,7 +36,7 @@ jobs:
         run: npm install --global firebase-tools
 
       - name: Install and build Cloud Functions
-        run: npm --prefix functions ci && npm --prefix functions run build
+        run: npm --prefix functions install --no-fund --no-audit && npm --prefix functions run build
 
       - name: Deploy only the student feedback function
         run: firebase deploy --only functions:submitStudentFeedback --project edutrack-13bae --non-interactive
