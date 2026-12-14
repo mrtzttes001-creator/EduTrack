@@ -3,6 +3,7 @@ import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, update
 import { deleteObject, getBytes, getStorage, ref, uploadBytes } from 'firebase/storage';
 import { db } from '../firebase';
 import * as pdfjsLib from 'pdfjs-dist';
+import './library-covers.css';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
@@ -18,10 +19,10 @@ type LocalBook = {
 };
 
 const subjects = [
-  { name: 'اللغة العربية', icon: 'ع' },
-  { name: 'التربية الإسلامية', icon: 'إس' },
-  { name: 'تاريخ الأردن', icon: 'ت' },
-  { name: 'اللغة الإنجليزية', icon: 'EN' },
+  { name: 'اللغة العربية', icon: 'ع', art: 'arabic', description: 'لغة الهوية والبيان والإبداع' },
+  { name: 'التربية الإسلامية', icon: 'إس', art: 'islamic', description: 'قيم وإيمان ومعرفة لحياة أفضل' },
+  { name: 'تاريخ الأردن', icon: 'ت', art: 'history', description: 'رحلة في تاريخ وطننا العريق' },
+  { name: 'اللغة الإنجليزية', icon: 'EN', art: 'english', description: 'مهارات لغوية تفتح آفاقاً جديدة' },
 ];
 
 const DB_NAME = 'EduTrackBooks';
@@ -343,7 +344,7 @@ function PdfReader({
   );
 }
 
-export default function Library({ userId }: { userId: string }) {
+export default function Library({ userId, initialSubject = null }: { userId: string; initialSubject?: string | null }) {
   const [books, setBooks] = useState<LocalBook[]>([]);
   const [saving, setSaving] = useState(false);
   const [saveProgress, setSaveProgress] = useState(0);
@@ -351,8 +352,14 @@ export default function Library({ userId }: { userId: string }) {
   const [message, setMessage] = useState('');
   const [cloudSyncStatus, setCloudSyncStatus] = useState('جارٍ فحص المكتبة السحابية...');
   const cloudSyncBusyRef = useRef(false);
-  const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
+  const [selectedSubject, setSelectedSubject] = useState<string | null>(() =>
+    initialSubject && subjects.some(subject => subject.name === initialSubject) ? initialSubject : null,
+  );
   const [opened, setOpened] = useState<{ id: string; title: string; url: string; lastPage: number } | null>(null);
+
+  useEffect(() => {
+    setSelectedSubject(initialSubject && subjects.some(subject => subject.name === initialSubject) ? initialSubject : null);
+  }, [initialSubject]);
 
   useEffect(() => {
     requestPersistentLocalStorage();
@@ -583,9 +590,7 @@ export default function Library({ userId }: { userId: string }) {
     setOpened({ id: book.id, title: book.title, url, lastPage: book.lastPage || 1 });
   }
 
-  const shownSubjects = selectedSubject
-    ? subjects.filter(subject => subject.name === selectedSubject)
-    : subjects;
+  const selectedSubjectDetails = subjects.find(subject => subject.name === selectedSubject) || null;
 
   return (
     <section className="page-content library-page">
@@ -600,43 +605,49 @@ export default function Library({ userId }: { userId: string }) {
         <small>{cloudSyncStatus}</small>
       </div>
 
-      {selectedSubject && (
-        <button className="outline-btn" onClick={() => setSelectedSubject(null)}>← جميع المواد</button>
+      {!selectedSubject && (
+        <div className="library-subject-grid">
+          {subjects.map(subject => {
+            const count = books.filter(book => book.subject === subject.name).length;
+            return (
+              <article className="library-subject-tile" key={subject.name}>
+                <div className={`library-subject-art library-subject-art--${subject.art}`}>
+                  <span className="library-subject-emblem">{subject.icon}</span>
+                  <div className="library-subject-art-copy">
+                    <small>EDUTRACK · GRADE 11</small>
+                    <strong>{subject.name}</strong>
+                    <p>{subject.description}</p>
+                  </div>
+                </div>
+                <div className="library-subject-tile-footer">
+                  <span>{count} {count === 1 ? 'كتاب محفوظ' : 'كتب محفوظة'}</span>
+                  <button className="primary-btn book-action" onClick={() => setSelectedSubject(subject.name)}>عرض الكتب <span>←</span></button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       )}
 
-      <div className="book-grid">
-        {shownSubjects.map(subject => {
-          const count = books.filter(book => book.subject === subject.name).length;
-          return (
-            <article className="content-card book-card library-subject-card" key={subject.name}>
-              <div className="book-cover">
-                <span>{subject.icon}</span>
-                <i>GRADE 11</i>
-              </div>
-              <div className="book-info">
-                <h3>{subject.name}</h3>
-                <p>{count} {count === 1 ? 'ملف محفوظ' : 'ملفات محفوظة'}</p>
-                <span className="file-status uploaded">محفوظة على الجهاز</span>
-                <div className="book-actions">
-                  <button className="primary-btn book-action" onClick={() => setSelectedSubject(subject.name)}>عرض كتب المادة</button>
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-
-      {selectedSubject && (
-        <div className="library-book-list">
-          <div className="section-heading">
-            <div>
-              <span className="section-kicker">LOCAL SUBJECT LIBRARY</span>
-              <h2>{selectedSubject}</h2>
+      {selectedSubject && selectedSubjectDetails && (
+        <section className="library-selected-section">
+          <div className={`library-selected-hero library-subject-art library-subject-art--${selectedSubjectDetails.art}`}>
+            <span className="library-subject-emblem">{selectedSubjectDetails.icon}</span>
+            <div className="library-subject-art-copy">
+              <small>EDUTRACK DIGITAL LIBRARY</small>
+              <strong>{selectedSubjectDetails.name}</strong>
+              <p>{selectedSubjectDetails.description}</p>
             </div>
+            <button type="button" className="library-back-button" onClick={() => setSelectedSubject(null)}>← جميع المواد</button>
+          </div>
+
+          <div className="section-heading library-books-heading">
+            <div><span className="section-kicker">كتبك ومصادرك</span><h2>مكتبة {selectedSubjectDetails.name}</h2></div>
+            <span className="muted-date">{books.filter(book => book.subject === selectedSubject).length} كتاب</span>
           </div>
 
           <label className="primary-btn book-action private-upload-label">
-            {saving ? 'جارٍ الحفظ على الجهاز ' + saveProgress + '%' : '＋ إضافة ملفات PDF من الجهاز'}
+            {saving ? 'جارٍ الحفظ على الجهاز ' + saveProgress + '%' : '＋ إضافة كتاب PDF من الجهاز'}
             <input
               type="file"
               accept="application/pdf,.pdf"
@@ -650,28 +661,37 @@ export default function Library({ userId }: { userId: string }) {
             />
           </label>
 
-          {books.filter(book => book.subject === selectedSubject).map(book => (
-            <article className="content-card library-book-row" key={book.id}>
-              <div className="library-book-meta">
-                <div className="library-pdf-icon">PDF</div>
-                <div>
-                  <h3>{book.title}</h3>
-                  <p>نسخة محلية داخل هذا الجهاز</p>
-                  {book.lastPage && book.lastPage > 1 && <small>آخر صفحة وصلت إليها: {book.lastPage}</small>}
-                  <small>{formatSize(book.blob.size)} · {new Date(book.savedAt).toLocaleDateString('ar-JO')}</small>
+          <div className="library-book-grid">
+            {books.filter(book => book.subject === selectedSubject).map(book => (
+              <article className="library-book-card" key={book.id}>
+                <div className={`library-book-cover library-cover--${selectedSubjectDetails.art}`}>
+                  <small>EDUTRACK · مكتبة الطالب</small>
+                  <span className="library-book-cover-mark" aria-hidden="true">{selectedSubjectDetails.icon}</span>
+                  <strong>{book.title.replace(/\.pdf$/i, '')}</strong>
+                  <em>{selectedSubjectDetails.name}</em>
+                  <span className="library-book-cover-bottom">EDU · {new Date(book.savedAt).getFullYear()}</span>
                 </div>
-              </div>
-              <div className="book-actions">
-                <button className="primary-btn book-action" onClick={() => openBook(book)}>فتح وقراءة</button>
-                <button className="outline-btn book-action" onClick={() => void removeBook(book)}>حذف من الجهاز</button>
-              </div>
-            </article>
-          ))}
+                <div className="library-book-details">
+                  <p>ملف PDF · {formatSize(book.blob.size)}</p>
+                  <small>أُضيف في {new Date(book.savedAt).toLocaleDateString('ar-JO')}</small>
+                  {book.lastPage && book.lastPage > 1 && <small>آخر صفحة وصلت إليها: {book.lastPage}</small>}
+                  <div className="book-actions">
+                    <button className="primary-btn book-action" onClick={() => openBook(book)}>فتح وقراءة</button>
+                    <button className="outline-btn book-action" onClick={() => void removeBook(book)}>حذف</button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
 
           {!books.some(book => book.subject === selectedSubject) && (
-            <p className="library-message">لا توجد كتب في هذا القسم بعد. اضغط «إضافة ملفات PDF من الجهاز» واختر الكتاب من ملفات الهاتف.</p>
+            <div className="library-empty-card">
+              <span aria-hidden="true">▤</span>
+              <b>لا توجد كتب في هذا القسم بعد</b>
+              <p>أضف كتاب PDF من جهازك لتظهر له بطاقة غلاف خاصة هنا.</p>
+            </div>
           )}
-        </div>
+        </section>
       )}
 
       {loading && <p className="library-message">جارٍ فحص الكتب المحفوظة على هذا الجهاز…</p>}
