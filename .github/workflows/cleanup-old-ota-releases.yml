@@ -1,27 +1,22 @@
-name: Clean up obsolete EduTrack OTA releases
+name: Audit EduTrack OTA release history
 
 on:
-  workflow_run:
-    workflows:
-      - Deploy EduTrack to GitHub Pages
-    types:
-      - completed
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: edutrack-ota-release-cleanup
+  group: edutrack-ota-release-audit
   cancel-in-progress: false
 
 jobs:
-  prune:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+  audit:
+    name: List OTA releases without deleting them
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Keep the OTA release referenced by the live manifest
+      - name: Inspect current OTA manifest and published releases
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -32,52 +27,19 @@ jobs:
           REPO="${GITHUB_REPOSITORY#*/}"
           MANIFEST_URL="https://${OWNER}.github.io/${REPO}/updates/latest.json"
 
-          curl --fail --silent --show-error --retry 6 --retry-all-errors --retry-delay 3 "$MANIFEST_URL" -o "$RUNNER_TEMP/latest.json"
-
+          curl --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 2 "$MANIFEST_URL" -o "$RUNNER_TEMP/latest.json"
           VERSION="$(jq -er '.version | select(type == "string" and test("^[0-9a-f]{40}$"))' "$RUNNER_TEMP/latest.json")"
           KEEP_TAG="ota-${VERSION}"
 
           RELEASES="$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100")"
-          KEEP_ID="$(jq -r --arg tag "$KEEP_TAG" '[.[][] | select(.tag_name == $tag and .draft == false)] | last | .id // empty' <<< "$RELEASES")"
+          echo "Live manifest version: $VERSION"
+          echo "Live OTA release: $KEEP_TAG"
+          echo "Published OTA releases (newest first):"
+          jq -r '[.[][] | select(((.tag_name // "") | startswith("ota-")) and (.draft == false))] | sort_by(.published_at // .created_at) | reverse | .[] | [.tag_name, .published_at, (.assets | length)] | @tsv' <<< "$RELEASES"
 
-          if [[ -z "$KEEP_ID" ]]; then
-            echo "::error::No published OTA release matches active manifest tag $KEEP_TAG; no releases were deleted."
+          if ! jq -e --arg tag "$KEEP_TAG" '[.[][] | select(.tag_name == $tag and .draft == false)] | length > 0' <<< "$RELEASES" >/dev/null; then
+            echo "::error::The active OTA release referenced by the manifest was not found."
             exit 1
           fi
 
-          echo "Keeping live OTA release: $KEEP_TAG (ID $KEEP_ID)"
-
-          PREVIOUS_TAG="$(jq -r --arg keep "$KEEP_TAG" '
-            [
-              .[][] |
-              select(((.tag_name // "") | startswith("ota-")) and (.draft == false)) |
-              select(.tag_name != $keep)
-            ] |
-            sort_by(.published_at // .created_at) |
-            reverse |
-            .[0].tag_name // empty
-          ' <<< "$RELEASES")"
-
-          echo "Keeping active OTA release: $KEEP_TAG"
-          if [[ -n "$PREVIOUS_TAG" ]]; then
-            echo "Keeping one rollback OTA release: $PREVIOUS_TAG"
-          fi
-
-          mapfile -t OBSOLETE_IDS < <(
-            jq -r --arg active "$KEEP_TAG" --arg previous "$PREVIOUS_TAG" '
-              .[][] |
-              select((.tag_name // "") | startswith("ota-")) |
-              select(.tag_name != $active and .tag_name != $previous) |
-              .id
-            ' <<< "$RELEASES"
-          )
-
-          echo "Obsolete OTA releases to delete: ${#OBSOLETE_IDS[@]}"
-
-          for id in "${OBSOLETE_IDS[@]}"; do
-            gh api --silent --method DELETE "repos/${GITHUB_REPOSITORY}/releases/${id}"
-            echo "Deleted old OTA release ID ${id}"
-          done
-
-          echo "Cleanup complete. Preserved the live OTA, its previous rollback release, and all non-OTA releases."
-          echo "Git tags and commit history were not modified."
+          echo "Audit complete. No releases, assets, or Git tags were modified."
