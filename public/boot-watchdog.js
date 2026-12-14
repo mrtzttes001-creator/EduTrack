@@ -18,7 +18,7 @@
   });
 
   window.setTimeout(() => {
-    if (window.__EDUTRACK_STARTUP_FINISHED__ === true) return;
+    if (window.__EDUTRACK_BOOTSTRAPPED__ === true) return;
 
     const root = document.getElementById('root');
     if (!root) return;
