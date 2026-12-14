@@ -18,8 +18,6 @@ import type { SavedAccount } from './firebase';
 import { DEFAULT_SCHOOL_DIRECTORY, resolveSubjectName, normalizeSchoolDirectory } from './school-directory';
 import type { SchoolDirectory } from './school-directory';
 const DayInfoPanel = lazy(() => import('./components/DayInfoPanel'));
-const UpdateCenter = lazy(() => import('./components/UpdateCenter'));
-import LiveUpdateNotice from './LiveUpdateNotice';
 const Library = lazy(() => import('./components/Library'));
 const StudentSuite = lazy(() => import('./components/StudentSuite'));
 const ParentPortal = lazy(() => import('./components/ParentPortal'));
@@ -739,7 +737,7 @@ export default function App({ user }: { user: User }) {
 
         <AlarmCenter key={user.uid} userId={user.uid} subjects={alarmSubjectsForUser} visible={page === 'alarm'} />
 
-        {page === 'updates' && <section className="page-content"><UpdateCenter isAdmin={isAdmin} /></section>}
+        {page === 'updates' && <section className="page-content"><div className="page-intro"><span className="section-kicker">EDUTRACK · TEST BUILD</span><h1>نسخة اختبار مستقلة</h1><p>التحديثات المباشرة متوقفة في هذه النسخة حتى لا تستقبل تحديثات التطبيق الأساسي. استخدم النسخة الحالية لاختبار تشغيل المنصة فقط.</p></div></section>}
 
         {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} />}
 
@@ -752,7 +750,6 @@ export default function App({ user }: { user: User }) {
         </div>,
         document.body
       )}
-      <LiveUpdateNotice />
       {mobileMenu && <button className="mobile-scrim" aria-label="إغلاق القائمة" onClick={() => setMobileMenu(false)} />}
     </div>
   );
