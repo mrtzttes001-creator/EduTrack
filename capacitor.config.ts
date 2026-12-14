@@ -2,8 +2,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.mohammedaziz.edutrack',
-  appName: 'EduTrack',
+  appId: 'com.mohammedaziz.edutrack.test',
+  appName: 'EduTrack Test',
   webDir: 'dist',
   backgroundColor: '#09151d',
   android: {
@@ -21,7 +21,7 @@ const config: CapacitorConfig = {
       showSpinner: false,
     },
     BackgroundRunner: {
-      label: 'com.mohammedaziz.edutrack.update-checker',
+      label: 'com.mohammedaziz.edutrack.test.update-checker',
       src: 'runners/background.js',
       event: 'checkForUpdates',
       repeat: true,
