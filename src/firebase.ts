@@ -23,6 +23,14 @@ const DEFAULT_APP_NAME = '[DEFAULT]';
 const ACCOUNTS_KEY = 'edutrack:saved-accounts:v1';
 const ACTIVE_APP_KEY = 'edutrack:active-auth-app:v1';
 
+// Always create Firebase's default app before activating a named account.
+// Some Firebase SDK services and integrations resolve getApp() implicitly;
+// without [DEFAULT], they throw app/no-app even though the named account app
+// exists. Keeping this app alive preserves compatibility while account
+// sessions continue to use their own isolated Firebase app names.
+const defaultApp = getApps().find(item => item.name === DEFAULT_APP_NAME)
+  || initializeApp(firebaseConfig);
+
 export type SavedAccount = {
   appName: string;
   uid: string;
@@ -37,8 +45,9 @@ function readActiveAppName(): string {
 }
 
 function appForName(name: string): FirebaseApp {
+  if (name === DEFAULT_APP_NAME) return defaultApp;
   return getApps().find(item => item.name === name)
-    || (name === DEFAULT_APP_NAME ? initializeApp(firebaseConfig) : initializeApp(firebaseConfig, name));
+    || initializeApp(firebaseConfig, name);
 }
 
 let activeAppName = readActiveAppName();
