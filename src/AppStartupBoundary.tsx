@@ -1,7 +1,6 @@
 import React from 'react';
 import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
-import { CapacitorUpdater } from '@capgo/capacitor-updater';
 
 type Props = { children: React.ReactNode };
 type State = { error: string | null };
@@ -29,12 +28,8 @@ export default class AppStartupBoundary extends React.Component<Props, State> {
       console.warn('[EduTrack] Could not hide the native splash screen:', error);
     });
 
-    // Confirm only after the initial application/auth screen has rendered.
-    // If its first render fails, do not mark the OTA bundle as healthy.
-    if (this.state.error) return;
-    void CapacitorUpdater.notifyAppReady().catch(error => {
-      console.error('[EduTrack] Could not confirm the native bundle is ready:', error);
-    });
+    // Firebase/AuthGate confirms OTA readiness only after the initial auth
+    // callback succeeds. React mounting alone is not a healthy-start signal.
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
