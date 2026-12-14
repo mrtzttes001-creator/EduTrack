@@ -322,9 +322,11 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
       }
       localStorage.setItem('edutrack:update-progress:' + update.version, '100');
       setPercent(100);
-      await CapacitorUpdater.set({ id: bundle.id });
+      // Queue the verified bundle for the next app background/restart.
+      // Unlike set(), next() does not destroy the active WebView context.
+      await CapacitorUpdater.next({ id: bundle.id });
       setState('installed');
-      setMessage('اكتمل تنزيل التحديث والتحقق منه. ستُعاد تهيئة المنصة لتشغيل الإصدار الجديد.');
+      setMessage('اكتمل تنزيل التحديث والتحقق منه. لم نغلق التطبيق؛ سيُفعّل التحديث عند انتقال التطبيق للخلفية أو عند إعادة تشغيله.');
     } catch (error) {
       if (!navigator.onLine || offlineRef.current) {
         setState('paused');
@@ -400,7 +402,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
         )}
         <div className="update-center-status" data-state={state}>
           <span className="update-status-dot" />
-          <span>{state === 'checking' ? 'جارٍ البحث' : state === 'current' ? 'المنصة محدّثة' : state === 'available' ? 'يتوفر تحديث' : state === 'downloading' ? 'جارٍ التنزيل' : state === 'paused' ? 'متوقف مؤقتاً · بانتظار الاتصال' : state === 'installed' ? 'اكتمل التنزيل' : state === 'error' ? 'تعذّر إكمال العملية' : 'بانتظار الفحص'}</span>
+          <span>{state === 'checking' ? 'جارٍ البحث' : state === 'current' ? 'المنصة محدّثة' : state === 'available' ? 'يتوفر تحديث' : state === 'downloading' ? 'جارٍ التنزيل' : state === 'paused' ? 'متوقف مؤقتاً · بانتظار الاتصال' : state === 'installed' ? 'التحديث جاهز للتفعيل' : state === 'error' ? 'تعذّر إكمال العملية' : 'بانتظار الفحص'}</span>
         </div>
         <div className="update-center-actions">
           <button className="primary-btn" onClick={() => void checkForUpdates()} disabled={busy}>
