@@ -30,7 +30,7 @@ const config: CapacitorConfig = {
       autoStart: false,
     },
     CapacitorUpdater: {
-      appId: 'com.mohammedaziz.edutrack',
+      appId: 'com.mohammedaziz.edutrack.test',
       defaultChannel: 'production',
       autoUpdate: 'off',
       keepUrlPathAfterReload: true,
