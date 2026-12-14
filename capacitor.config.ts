@@ -15,10 +15,12 @@ const config: CapacitorConfig = {
       iconColor: '#FFFFFF',
     },
     SplashScreen: {
-      launchShowDuration: 900,
-      launchAutoHide: true,
+      // Keep the native launch screen until the first React screen mounts.
+      launchAutoHide: false,
       backgroundColor: '#09151d',
-      showSpinner: false,
+      showSpinner: true,
+      spinnerColor: '#e8ca88',
+      androidSpinnerStyle: 'large',
     },
     BackgroundRunner: {
       label: 'com.mohammedaziz.edutrack.update-checker',
