@@ -54,17 +54,18 @@ export default function AuthGate({ children }: Props) {
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>(() => getSavedAccounts());
   const nativeReadyNotified = useRef(false);
 
-  // Login and email-verification screens also need to acknowledge a healthy
-  // native bundle. Verified sessions defer this signal to AppStartupBoundary,
-  // which waits for the actual application screen to mount successfully.
+  // A native OTA bundle is marked healthy only after AuthGate and its selected
+  // screen have committed successfully. A render crash before this point lets
+  // CapacitorUpdater roll back to the previously working bundle.
   useEffect(() => {
-    if (checking || nativeReadyNotified.current || !Capacitor.isNativePlatform() || user?.emailVerified) return;
+    if (checking || nativeReadyNotified.current || !Capacitor.isNativePlatform()) return;
     nativeReadyNotified.current = true;
     void CapacitorUpdater.notifyAppReady().catch(error => {
       nativeReadyNotified.current = false;
-      console.error('[EduTrack] Could not confirm the native auth screen is ready:', error);
+      console.error('[EduTrack] Could not confirm the native app is ready:', error);
     });
-  }, [checking, user?.emailVerified]);
+  }, [checking]);
+
   useEffect(() => {
     let alive = true;
     let unsubscribeAuth: (() => void) | undefined;
