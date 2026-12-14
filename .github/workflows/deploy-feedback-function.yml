@@ -5,7 +5,10 @@ on:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/deploy-feedback-function.yml'
+      - 'functions/src/**'
+      - 'functions/package.json'
+      - 'functions/tsconfig.json'
+      - 'firebase.json'
 
 permissions:
   contents: read
