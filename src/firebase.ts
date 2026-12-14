@@ -97,7 +97,7 @@ function appNameForEmail(email: string): string {
   return 'EduTrack-account-' + encodeURIComponent(email.trim().toLowerCase());
 }
 
-async function activateApp(name: string, refreshSession = false): Promise<User | null> {
+async function activateApp(name: string, refreshSession = false, expectedUid?: string): Promise<User | null> {
   const nextApp = appForName(name);
   const nextAuth = getAuth(nextApp);
   await setPersistence(nextAuth, browserLocalPersistence).catch(() => undefined);
@@ -110,6 +110,12 @@ async function activateApp(name: string, refreshSession = false): Promise<User |
   const nextUser = nextAuth.currentUser;
   if (refreshSession && nextUser) await nextUser.getIdToken(true);
 
+  // Never switch the application's active Firebase references to a session
+  // that does not belong to the saved account selected by the user.
+  if (expectedUid && nextUser && nextUser.uid !== expectedUid) {
+    throw new Error('SAVED_ACCOUNT_IDENTITY_MISMATCH');
+  }
+
   activeAppName = name;
   auth = nextAuth;
   db = getFirestore(nextApp);
@@ -120,7 +126,16 @@ async function activateApp(name: string, refreshSession = false): Promise<User |
 }
 
 export async function activateSavedAccount(account: SavedAccount): Promise<User | null> {
-  const user = await activateApp(account.appName, true);
+  if (
+    !account
+    || !account.uid
+    || !account.appName
+    || (account.appName !== DEFAULT_APP_NAME && account.appName !== appNameForEmail(account.email))
+  ) {
+    throw new Error('SAVED_ACCOUNT_RECORD_INVALID');
+  }
+
+  const user = await activateApp(account.appName, true, account.uid);
   if (user) rememberActiveAccount(user);
   return user;
 }
