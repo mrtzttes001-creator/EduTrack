@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import AuthGate from './AuthGate';
+import AppStartupBoundary from './AppStartupBoundary';
 import App from './App';
 import './index.css';
 import './live-updates.css';
@@ -14,7 +15,11 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <>
       <AuthGate>
-        {user => <App key={user.uid} user={user} />}
+        {user => (
+          <AppStartupBoundary>
+            <App key={user.uid} user={user} />
+          </AppStartupBoundary>
+        )}
       </AuthGate>
     </>
   </React.StrictMode>,
