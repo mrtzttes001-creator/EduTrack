@@ -18,7 +18,7 @@ type RuntimeModules = {
 
 declare global {
   interface Window {
-    __EDUTRACK_STARTUP_FINISHED__?: boolean;
+    __EDUTRACK_BOOTSTRAPPED__?: boolean;
   }
 }
 
@@ -50,29 +50,35 @@ function AppBootstrap() {
     let active = true;
     setModules(null);
     setFailure('');
+    const startupTimeout = window.setTimeout(() => {
+      if (!active) return;
+      setFailure('لم تكتمل تهيئة المنصة خلال 25 ثانية. تحقق من الاتصال ثم أعد المحاولة.');
+      hideNativeSplash();
+    }, 25000);
 
     void Promise.all([
       import('./AuthGate'),
       import('./AppStartupBoundary'),
       import('./App'),
     ]).then(([authGate, startupBoundary, app]) => {
+      window.clearTimeout(startupTimeout);
       if (!active) return;
-      window.__EDUTRACK_STARTUP_FINISHED__ = true;
       setModules({
         AuthGate: authGate.default,
         AppStartupBoundary: startupBoundary.default,
         App: app.default,
       });
     }).catch(error => {
+      window.clearTimeout(startupTimeout);
       if (!active) return;
       console.error('[EduTrack] Could not load application modules:', error);
-      window.__EDUTRACK_STARTUP_FINISHED__ = true;
       setFailure(errorMessage(error));
       hideNativeSplash();
     });
 
     return () => {
       active = false;
+      window.clearTimeout(startupTimeout);
     };
   }, [retryCount]);
 
@@ -182,6 +188,7 @@ ReactDOM.createRoot(rootElement).render(
   </React.StrictMode>,
 );
 
-// The external boot watchdog waits for both the entrypoint and application
-// chunks. A stalled dynamic import must still lead to a visible diagnostic.
+// The external watchdog handles a missing entrypoint. Once React is running,
+// AppBootstrap's own timeout handles application chunks that fail to load.
+window.__EDUTRACK_BOOTSTRAPPED__ = true;
 
