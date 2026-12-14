@@ -15,12 +15,12 @@ const config: CapacitorConfig = {
       iconColor: '#FFFFFF',
     },
     SplashScreen: {
-      // Keep the native launch screen until the first React screen mounts.
-      launchAutoHide: false,
+      // Never leave Android trapped on the native splash if web startup fails.
+      // React replaces it with the in-app loading or diagnostic screen.
+      launchShowDuration: 1000,
+      launchAutoHide: true,
       backgroundColor: '#09151d',
-      showSpinner: true,
-      spinnerColor: '#e8ca88',
-      androidSpinnerStyle: 'large',
+      showSpinner: false,
     },
     BackgroundRunner: {
       label: 'com.mohammedaziz.edutrack.update-checker',
@@ -42,7 +42,7 @@ const config: CapacitorConfig = {
       // compatibility problems on some Android networks and devices.
       http3: false,
       autoDeleteFailed: true,
-      // Retain the previous known-good bundle to make recovery possible.
+      // Retain the previous known-good OTA bundle to make recovery possible.
       autoDeletePrevious: false,
     },
   },
