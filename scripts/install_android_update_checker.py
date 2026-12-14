@@ -2,10 +2,17 @@ from pathlib import Path
 import re
 
 ROOT = Path(".")
+config_text = (ROOT / "capacitor.config.ts").read_text(encoding="utf-8")
+package_match = re.search(r"appId:\s*'([^']+)'", config_text)
+if not package_match:
+    raise SystemExit("Could not read Android appId from capacitor.config.ts.")
+PACKAGE_NAME = package_match.group(1)
+if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+", PACKAGE_NAME):
+    raise SystemExit("The configured Android appId is not a valid Java package name.")
 ANDROID = ROOT / "android"
 APP = ANDROID / "app"
 JAVA_ROOT = APP / "src/main/java"
-PACKAGE_DIR = JAVA_ROOT / "com/mohammedaziz/edutrack"
+PACKAGE_DIR = JAVA_ROOT / PACKAGE_NAME.replace(".", "/")
 
 if not (APP / "build.gradle").is_file():
     raise SystemExit("Generated Android app/build.gradle was not found.")
@@ -17,7 +24,7 @@ for name in ("UpdateCheckWorker.java", "UpdateCheckScheduler.java", "UpdateCheck
     source = ROOT / "scripts/android" / name
     if not source.is_file():
         raise SystemExit(f"Missing Android update checker template: {source}")
-    (PACKAGE_DIR / name).write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+    (PACKAGE_DIR / name).write_text(source.read_text(encoding="utf-8").replace("com.mohammedaziz.edutrack", PACKAGE_NAME), encoding="utf-8")
 
 gradle = APP / "build.gradle"
 gradle_text = gradle.read_text(encoding="utf-8")
@@ -34,7 +41,7 @@ if len(main_candidates) != 1:
     raise SystemExit(f"Expected exactly one MainActivity.java, found {len(main_candidates)}.")
 main = main_candidates[0]
 source = main.read_text(encoding="utf-8")
-import_line = "import com.mohammedaziz.edutrack.UpdateCheckPlugin;"
+import_line = f"import {PACKAGE_NAME}.UpdateCheckPlugin;"
 if import_line not in source:
     source = source.replace(
         "import com.getcapacitor.BridgeActivity;",
