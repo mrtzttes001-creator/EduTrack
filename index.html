@@ -21,7 +21,18 @@
     <title>EduTrack | منصة التعليم الذكية</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main id="edutrack-boot" dir="rtl" role="status" aria-live="polite">
+        <strong>EduTrack</strong>
+        <p>يتم تجهيز المنصة...</p>
+      </main>
+    </div>
+    <style>
+      html, body, #root { min-height: 100%; margin: 0; background: #09151d; }
+      #edutrack-boot { min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 12px; color: #f4f7f8; font-family: sans-serif; }
+      #edutrack-boot strong { color: #e8ca88; letter-spacing: .12em; }
+      #edutrack-boot p { color: #b7c4c9; }
+    </style>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
