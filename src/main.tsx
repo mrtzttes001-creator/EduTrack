@@ -11,6 +11,7 @@ import './account-switcher.css';
 import './modern-redesign.css';
 import './edu-track-luxury.css';
 import './touch-interactions.css';
+import './photographic-gold-theme.css';
 
 type RuntimeModules = {
   AuthGate: (typeof import('./AuthGate'))['default'];
