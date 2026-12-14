@@ -192,11 +192,26 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
         currentInstalledVersion !== 'تعذّر تحديد الإصدار' &&
         (latest.version === currentInstalledVersion || (!native && latest.version === CURRENT_BUILD_VERSION));
 
+      // A queued OTA must remain in the "ready to activate" state during
+      // periodic manifest checks, rather than being offered for download again.
+      let pendingBundleMatches = false;
+      if (native) {
+        try {
+          const pendingBundle = await CapacitorUpdater.getNextBundle();
+          pendingBundleMatches = pendingBundle?.version === latest.version;
+        } catch (pendingError) {
+          console.warn('[EduTrack] Could not inspect the queued OTA bundle:', pendingError);
+        }
+      }
+
       if (activeDownload) {
         // Keep the active download state and its last confirmed progress visible.
       } else if (installedMatches) {
         setState('current');
         setMessage('أنت تستخدم أحدث إصدار منشور من EduTrack.');
+      } else if (pendingBundleMatches) {
+        setState('installed');
+        setMessage('التحديث محمّل ومجدول بالفعل. سيُفعّل عند انتقال التطبيق للخلفية أو عند إعادة تشغيله؛ لا حاجة إلى تنزيله مرة أخرى.');
       } else if (latest.requiresNative) {
         setState('available');
         setMessage('يتطلب هذا التحديث تثبيت إصدار جديد من تطبيق Android.');
