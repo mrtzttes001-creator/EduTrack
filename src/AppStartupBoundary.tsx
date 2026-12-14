@@ -1,5 +1,6 @@
 import React from 'react';
 import { Capacitor } from '@capacitor/core';
+import { SplashScreen } from '@capacitor/splash-screen';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 
 type Props = { children: React.ReactNode };
@@ -19,9 +20,18 @@ export default class AppStartupBoundary extends React.Component<Props, State> {
   }
 
   componentDidMount() {
+    if (!Capacitor.isNativePlatform()) return;
+
+    // Keep the native launch screen visible until React has mounted either
+    // the authentication/loading UI or the startup error fallback. This avoids
+    // exposing an empty WebView while the bundled interface is still starting.
+    void SplashScreen.hide().catch(error => {
+      console.warn('[EduTrack] Could not hide the native splash screen:', error);
+    });
+
     // Confirm only after the initial application/auth screen has rendered.
-    // If its first render fails, the error boundary does not mark the bundle healthy.
-    if (this.state.error || !Capacitor.isNativePlatform()) return;
+    // If its first render fails, do not mark the OTA bundle as healthy.
+    if (this.state.error) return;
     void CapacitorUpdater.notifyAppReady().catch(error => {
       console.error('[EduTrack] Could not confirm the native bundle is ready:', error);
     });
