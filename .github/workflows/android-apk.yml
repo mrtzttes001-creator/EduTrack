@@ -7,6 +7,7 @@ on:
     branches:
       - main
       - feature/android-capacitor-app
+      - test/edutrack-dec12-parallel
     paths:
       - 'package.json'
       - 'capacitor.config.ts'
@@ -142,7 +143,15 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          base = Path("android/app/src/main/java/com/mohammedaziz/edutrack")
+          import re
+          config_text = Path("capacitor.config.ts").read_text(encoding="utf-8")
+          package_match = re.search(r"appId:\\s*'([^']+)'", config_text)
+          if not package_match:
+              raise SystemExit("Could not read appId from capacitor.config.ts")
+          package_name = package_match.group(1)
+          if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+", package_name):
+              raise SystemExit("Invalid Android Java package name")
+          base = Path("android/app/src/main/java") / package_name.replace(".", "/")
           base.mkdir(parents=True, exist_ok=True)
           files = {
           "StudyAlarmPlugin.java": r'''package com.mohammedaziz.edutrack;
@@ -560,7 +569,7 @@ jobs:
           }'''
           }
           for name, content in files.items():
-            (base/name).write_text(content, encoding="utf-8")
+            (base/name).write_text(content.replace("com.mohammedaziz.edutrack", package_name), encoding="utf-8")
           manifest=Path("android/app/src/main/AndroidManifest.xml")
           s=manifest.read_text(encoding="utf-8")
           perms=[
@@ -654,13 +663,13 @@ jobs:
           grep -q "android.permission.SCHEDULE_EXACT_ALARM" /tmp/edutrack-apk-permissions.txt
 
       - name: Rename APK for simple download
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk EduTrack.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk EduTrack-Test.apk
 
       - name: Upload installable APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: edutrack-android-apk
-          path: EduTrack.apk
+          name: edutrack-test-android-apk
+          path: EduTrack-Test.apk
           if-no-files-found: error
           retention-days: 7
 
