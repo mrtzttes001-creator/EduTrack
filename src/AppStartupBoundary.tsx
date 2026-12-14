@@ -1,6 +1,4 @@
 import React from 'react';
-import { Capacitor } from '@capacitor/core';
-import { CapacitorUpdater } from '@capgo/capacitor-updater';
 
 type Props = { children: React.ReactNode };
 type State = { error: string | null };
@@ -20,18 +18,6 @@ export default class AppStartupBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     console.error('[EduTrack] Application startup failed:', error, info.componentStack);
-  }
-
-  componentDidMount() {
-    this.confirmNativeBundleReady();
-  }
-
-  private confirmNativeBundleReady() {
-    if (this.state.error || !Capacitor.isNativePlatform()) return;
-
-    void CapacitorUpdater.notifyAppReady().catch(error => {
-      console.error('[EduTrack] Could not confirm the native app is ready:', error);
-    });
   }
 
   render() {
