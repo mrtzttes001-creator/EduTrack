@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import type { FormEvent, ReactNode } from 'react';
 import {
   onAuthStateChanged,
@@ -50,6 +52,19 @@ export default function AuthGate({ children }: Props) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>(() => getSavedAccounts());
+  const nativeReadyNotified = useRef(false);
+
+  // Login and email-verification screens also need to acknowledge a healthy
+  // native bundle. Verified sessions defer this signal to AppStartupBoundary,
+  // which waits for the actual application screen to mount successfully.
+  useEffect(() => {
+    if (checking || nativeReadyNotified.current || !Capacitor.isNativePlatform() || user?.emailVerified) return;
+    nativeReadyNotified.current = true;
+    void CapacitorUpdater.notifyAppReady().catch(error => {
+      nativeReadyNotified.current = false;
+      console.error('[EduTrack] Could not confirm the native auth screen is ready:', error);
+    });
+  }, [checking, user?.emailVerified]);
   useEffect(() => {
     let alive = true;
     let unsubscribeAuth: (() => void) | undefined;
