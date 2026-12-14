@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import type { FormEvent, ReactNode } from 'react';
 import {
   onAuthStateChanged,
@@ -59,6 +61,13 @@ export default function AuthGate({ children }: Props) {
       if (!alive) return;
       unsubscribeAuth?.();
       unsubscribeAuth = onAuthStateChanged(auth, current => {
+        // Confirm an OTA bundle only after Firebase has initialized and the
+        // initial persisted-auth state has been delivered successfully.
+        if (Capacitor.isNativePlatform()) {
+          void CapacitorUpdater.notifyAppReady().catch(error => {
+            console.error('[EduTrack] Could not confirm startup after Firebase auth initialized:', error);
+          });
+        }
         setUser(current);
         setChecking(false);
         if (current) rememberActiveAccount(current);
