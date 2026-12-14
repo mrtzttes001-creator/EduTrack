@@ -421,6 +421,7 @@ export default function App({ user }: { user: User }) {
   }
 
   function go(next: Page) {
+    if (next === 'library') setLibrarySubject(null);
     setPage(current => current === next ? current : next);
     setMobileMenu(false);
     // Avoid long main-thread scroll animations when changing sections on mobile.
