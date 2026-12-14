@@ -52,6 +52,7 @@ function AppBootstrap() {
     setFailure('');
     const startupTimeout = window.setTimeout(() => {
       if (!active) return;
+      active = false;
       setFailure('لم تكتمل تهيئة المنصة خلال 25 ثانية. تحقق من الاتصال ثم أعد المحاولة.');
       hideNativeSplash();
     }, 25000);
