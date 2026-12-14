@@ -54,6 +54,7 @@ export default function AuthGate({ children }: Props) {
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>(() => getSavedAccounts());
   useEffect(() => {
     let alive = true;
+    let didConfirmNativeStartup = false;
     let unsubscribeAuth: (() => void) | undefined;
     const attachAuthListener = async () => {
       setChecking(true);
@@ -63,10 +64,13 @@ export default function AuthGate({ children }: Props) {
       unsubscribeAuth = onAuthStateChanged(auth, current => {
         // Confirm an OTA bundle only after Firebase has initialized and the
         // initial persisted-auth state has been delivered successfully.
-        if (Capacitor.isNativePlatform()) {
-          void CapacitorUpdater.notifyAppReady().catch(error => {
-            console.error('[EduTrack] Could not confirm startup after Firebase auth initialized:', error);
-          });
+        if (!didConfirmNativeStartup) {
+          didConfirmNativeStartup = true;
+          if (Capacitor.isNativePlatform()) {
+            void CapacitorUpdater.notifyAppReady().catch(error => {
+              console.error('[EduTrack] Could not confirm startup after Firebase auth initialized:', error);
+            });
+          }
         }
         setUser(current);
         setChecking(false);
