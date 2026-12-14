@@ -40,7 +40,8 @@ const config: CapacitorConfig = {
       // compatibility problems on some Android networks and devices.
       http3: false,
       autoDeleteFailed: true,
-      autoDeletePrevious: true,
+      // Retain the previous known-good bundle to make recovery possible.
+      autoDeletePrevious: false,
     },
   },
 };
