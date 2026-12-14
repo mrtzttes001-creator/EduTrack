@@ -562,19 +562,11 @@ export function AdminFinalExams({ adminUid }: { adminUid: string }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Remove only the obsolete default record that was mistakenly shown instead of the requested first exam.
-    // Then create any missing entries from the exact timetable supplied by the user.
+    // Seed only missing default timetable entries. Never delete or overwrite
+    // existing exam documents automatically when an administrator opens this page.
     void (async () => {
       const current = await getDocs(collection(db, 'finalExams'));
-      const obsolete = current.docs.filter(item => {
-        const data = item.data();
-        return data.date === '2026-12-15'
-          && (data.subject === 'استكشاف الأعمال' || data.title === 'استكشاف الأعمال');
-      });
-      await Promise.all(obsolete.map(item => deleteDoc(item.ref)));
-      const existingIds = new Set(current.docs
-        .filter(item => !obsolete.some(old => old.id === item.id))
-        .map(item => item.id));
+      const existingIds = new Set(current.docs.map(item => item.id));
       await Promise.all(initialExamSchedule.filter(item => !existingIds.has(item.id)).map(item =>
         setDoc(doc(db, 'finalExams', item.id), {
           ...item, title: item.subject, time: '', duration: '', details: '',
