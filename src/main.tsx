@@ -18,7 +18,7 @@ type RuntimeModules = {
 
 declare global {
   interface Window {
-    __EDUTRACK_BOOTSTRAPPED__?: boolean;
+    __EDUTRACK_STARTUP_FINISHED__?: boolean;
   }
 }
 
@@ -57,6 +57,7 @@ function AppBootstrap() {
       import('./App'),
     ]).then(([authGate, startupBoundary, app]) => {
       if (!active) return;
+      window.__EDUTRACK_STARTUP_FINISHED__ = true;
       setModules({
         AuthGate: authGate.default,
         AppStartupBoundary: startupBoundary.default,
@@ -65,6 +66,7 @@ function AppBootstrap() {
     }).catch(error => {
       if (!active) return;
       console.error('[EduTrack] Could not load application modules:', error);
+      window.__EDUTRACK_STARTUP_FINISHED__ = true;
       setFailure(errorMessage(error));
       hideNativeSplash();
     });
@@ -180,6 +182,6 @@ ReactDOM.createRoot(rootElement).render(
   </React.StrictMode>,
 );
 
-// The external boot watchdog uses this marker to detect a module entry that
-// never executed (for example, a missing or blocked JavaScript asset).
-window.__EDUTRACK_BOOTSTRAPPED__ = true;
+// The external boot watchdog waits for both the entrypoint and application
+// chunks. A stalled dynamic import must still lead to a visible diagnostic.
+
