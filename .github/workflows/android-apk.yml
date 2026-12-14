@@ -18,6 +18,7 @@ on:
       - 'src/components/settings-center.css'
       - 'public/runners/**'
       - 'scripts/**'
+      - 'src/firebase.ts'
       - 'src/main.tsx'
       - 'src/AuthGate.tsx'
       - 'src/components/AlarmCenter.tsx'
