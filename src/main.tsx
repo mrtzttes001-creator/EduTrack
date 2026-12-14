@@ -1,3 +1,5 @@
+// Initialize Firebase's default app before importing any application modules.
+import './firebase';
 import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
