@@ -145,11 +145,11 @@ jobs:
           from pathlib import Path
           import re
           config_text = Path("capacitor.config.ts").read_text(encoding="utf-8")
-          package_match = re.search(r"appId:\\s*'([^']+)'", config_text)
+          package_match = re.search(r"appId:\s*'([^']+)'", config_text)
           if not package_match:
               raise SystemExit("Could not read appId from capacitor.config.ts")
           package_name = package_match.group(1)
-          if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+", package_name):
+          if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+", package_name):
               raise SystemExit("Invalid Android Java package name")
           base = Path("android/app/src/main/java") / package_name.replace(".", "/")
           base.mkdir(parents=True, exist_ok=True)
