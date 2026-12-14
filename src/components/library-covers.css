@@ -1,0 +1,73 @@
+.library-subject-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.library-subject-tile{overflow:hidden;min-width:0;border:1px solid rgba(229,196,125,.25);border-radius:19px;background:linear-gradient(145deg,#17243a,#101a2d);box-shadow:0 12px 30px rgba(0,0,0,.22)}
+.library-subject-art{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden;background-position:center;background-size:cover;color:#fff2dc}
+.library-subject-art:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,rgba(7,12,22,.18),rgba(7,12,22,.2) 35%,rgba(7,12,22,.9))}
+.library-subject-art--arabic{background-image:url('../assets/arabic-art.svg')}
+.library-subject-art--islamic{background-image:url('../assets/islamic-art.svg')}
+.library-subject-art--history{background-image:url('../assets/history-art.svg')}
+.library-subject-art--english{background-image:url('../assets/english-art.svg')}
+.library-subject-emblem{display:grid;place-items:center;width:48px;height:48px;margin:15px 15px 0;border:1px solid rgba(245,218,163,.72);border-radius:50%;background:rgba(8,14,25,.58);color:#f4d493;font-size:22px;font-weight:800;box-shadow:0 5px 18px #0005}
+.library-subject-art-copy{display:grid;gap:5px;padding:20px 16px 15px;text-shadow:0 2px 8px #000}
+.library-subject-art-copy small{color:#f0d18d;font:700 8px Manrope,sans-serif;letter-spacing:1px}
+.library-subject-art-copy strong{color:#fff6e7;font-size:18px;font-weight:900}
+.library-subject-art-copy p{margin:0;color:#e4dac9;font-size:10px;line-height:1.65}
+.library-subject-tile .library-subject-art{min-height:205px}
+.library-subject-tile-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 13px}
+.library-subject-tile-footer>span{color:#c3bdaf;font-size:10px}
+.library-subject-tile-footer .book-action{margin:0;padding:9px 12px;font-size:10px}
+.library-subject-tile-footer .book-action span{margin-right:8px}
+.library-selected-section{display:grid;gap:14px}
+.library-selected-hero{min-height:210px;border:1px solid rgba(229,196,125,.35);border-radius:19px;box-shadow:0 14px 30px #0004}
+.library-selected-hero .library-subject-emblem{width:54px;height:54px;font-size:24px}
+.library-selected-hero .library-subject-art-copy{padding-top:7px}
+.library-selected-hero .library-subject-art-copy strong{font-size:24px}
+.library-back-button{position:absolute;top:15px;left:15px;border:1px solid rgba(245,218,163,.5);border-radius:999px;background:rgba(9,15,26,.76);color:#f3d393;padding:9px 12px;font:700 10px inherit;cursor:pointer}
+.library-books-heading{margin:5px 0 0!important}
+.library-books-heading h2{font-size:18px!important}
+.private-upload-label{display:inline-flex;align-items:center;justify-content:center;gap:8px;position:relative;width:max-content;max-width:100%;min-height:42px;margin:0;padding:10px 16px;cursor:pointer}
+.private-upload-label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.private-upload-label:has(input:disabled){opacity:.65;cursor:wait}
+.library-book-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.library-book-card{overflow:hidden;min-width:0;border:1px solid rgba(229,196,125,.22);border-radius:17px;background:linear-gradient(145deg,#17243a,#101a2d);box-shadow:0 12px 28px rgba(0,0,0,.22)}
+.library-book-cover{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:9px;min-height:235px;margin:11px;padding:17px 15px 14px;overflow:hidden;border:1px solid rgba(255,230,183,.4);border-radius:11px 15px 15px 11px;background-position:center;background-size:cover;box-shadow:inset 5px 0 0 rgba(12,17,28,.55),0 9px 18px rgba(0,0,0,.28)}
+.library-book-cover:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,rgba(7,12,22,.24),rgba(7,12,22,.2) 25%,rgba(7,12,22,.88))}
+.library-cover--arabic{background-image:url('../assets/arabic-art.svg')}
+.library-cover--islamic{background-image:url('../assets/islamic-art.svg')}
+.library-cover--history{background-image:url('../assets/history-art.svg')}
+.library-cover--english{background-image:url('../assets/english-art.svg')}
+.library-book-cover>small{color:#f0d79f;font:700 8px Manrope,sans-serif;letter-spacing:.5px}
+.library-book-cover-mark{display:grid;place-items:center;align-self:center;width:55px;height:55px;border:1px solid rgba(245,218,163,.75);border-radius:50%;background:rgba(8,14,25,.46);color:#f4d493;font-size:24px;font-weight:900;text-shadow:0 2px 8px #000}
+.library-book-cover>strong{display:-webkit-box;width:100%;overflow:hidden;color:#fff5df;font-size:16px;font-weight:900;line-height:1.55;text-shadow:0 2px 8px #000;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.library-book-cover>em{color:#e8d2a8;font-size:10px;font-style:normal}
+.library-book-cover-bottom{align-self:flex-end;color:rgba(255,235,199,.75);font:700 8px Manrope,sans-serif;letter-spacing:1px}
+.library-book-details{padding:0 14px 14px}
+.library-book-details p{margin:0 0 5px;color:#e5d8bc;font-size:10px;font-weight:700}
+.library-book-details>small{display:block;margin-top:4px;color:#aab5c5;font-size:9px}
+.library-book-details .book-actions{margin-top:12px}
+.library-book-details .book-action{font-size:9px}
+.library-empty-card{display:grid;justify-items:center;gap:8px;padding:25px 18px;border:1px dashed rgba(229,196,125,.3);border-radius:16px;background:rgba(255,255,255,.025);text-align:center}
+.library-empty-card>span{color:#e8ca88;font-size:26px}
+.library-empty-card>b{color:#f1e5c8;font-size:13px}
+.library-empty-card>p{margin:0;color:#aab5c5;font-size:10px;line-height:1.7}
+@media(max-width:760px){
+ .library-subject-grid{gap:10px}
+ .library-subject-tile{border-radius:15px}
+ .library-subject-tile .library-subject-art{min-height:175px}
+ .library-subject-emblem{width:40px;height:40px;margin:11px;font-size:18px}
+ .library-subject-art-copy{padding:14px 11px 12px}
+ .library-subject-art-copy strong{font-size:14px}
+ .library-subject-art-copy p{font-size:8px}
+ .library-subject-tile-footer{align-items:flex-start;flex-direction:column;gap:8px;padding:10px}
+ .library-subject-tile-footer .book-action{width:100%;padding:8px 9px;font-size:9px}
+ .library-selected-hero{min-height:190px}
+ .library-selected-hero .library-subject-art-copy strong{font-size:19px}
+ .library-back-button{top:10px;left:10px;padding:8px 10px;font-size:9px}
+ .library-book-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .library-book-cover{min-height:200px;margin:8px;padding:13px 10px 11px;gap:7px}
+ .library-book-cover>strong{font-size:13px}
+ .library-book-cover-mark{width:45px;height:45px;font-size:20px}
+ .library-book-details{padding:0 10px 11px}
+ .library-book-details .book-actions{flex-direction:column}
+ .library-book-details .book-actions button{width:100%;margin:0}
+}
+@media(max-width:370px){.library-subject-grid,.library-book-grid{grid-template-columns:1fr}.library-subject-tile .library-subject-art{min-height:205px}.library-book-cover{min-height:230px}}
