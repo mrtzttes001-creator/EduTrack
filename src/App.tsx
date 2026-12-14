@@ -33,6 +33,7 @@ const AdminFinalExams = lazy(() => import('./components/AdminLearningManager').t
 const StudentBusinessUnits = lazy(() => import('./components/StudentPublishedContent').then(module => ({ default: module.StudentBusinessUnits })));
 const StudentFinalExams = lazy(() => import('./components/StudentPublishedContent').then(module => ({ default: module.StudentFinalExams })));
 import './components/alarm.css';
+import './home-experience.css';
 
 const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;
@@ -104,6 +105,7 @@ function Icon({ name }: { name: string }) {
     refresh: 'M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3',
     alarm: 'M12 8v4l2.5 2.5M5.6 3.8 3 6.5M18.4 3.8 21 6.5M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0',
     message: 'M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4zM8 9h8M8 13h5',
+    settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.02a1.7 1.7 0 0 0-1.78.55l-.05.07h-3.4l-.04-.08a1.7 1.7 0 0 0-1.55-1.03h-.1l-2.95-1.7.02-.08a1.7 1.7 0 0 0-.55-1.78l-.07-.05v-3.4l.08-.04a1.7 1.7 0 0 0 1.03-1.55v-.1l1.7-2.95.08.02a1.7 1.7 0 0 0 1.78-.55l.05-.07h3.4l.04.08a1.7 1.7 0 0 0 1.55 1.03h.1l2.95 1.7-.02.08a1.7 1.7 0 0 0 .55 1.78l.07.05v3.4z',
   };
   return <svg viewBox="0 0 24 24" aria-hidden="true" className="nav-icon"><path d={paths[name] || paths.home} /></svg>;
 }
@@ -111,6 +113,7 @@ function Icon({ name }: { name: string }) {
 export default function App({ user }: { user: User }) {
   const isAdmin = user.email?.trim().toLowerCase() === ADMIN_EMAIL;
   const [page, setPage] = useState<Page>(isAdmin ? 'admin' : 'dashboard');
+  const [librarySubject, setLibrarySubject] = useState<string | null>(null);
   const [grades, setGrades] = useState<Grade[]>([]);
   const [gradesError, setGradesError] = useState('');
   const [studentName, setStudentName] = useState(user.displayName || '');
@@ -423,6 +426,13 @@ export default function App({ user }: { user: User }) {
     // Avoid long main-thread scroll animations when changing sections on mobile.
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
+
+  function openLibrary(subject?: string) {
+    setLibrarySubject(subject || null);
+    setPage('library');
+    setMobileMenu(false);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
   const visibleNav = isAdmin ? [
     { id: 'admin' as Page, label: 'الطلاب والعلامات', short: '01' },
     { id: 'admin-units' as Page, label: 'إدارة وحدات الأعمال', short: '02' },
@@ -438,10 +448,10 @@ export default function App({ user }: { user: User }) {
     { id: 'settings' as Page, label: 'المزيد', icon: 'award' },
   ] : [
     { id: 'dashboard' as Page, label: 'الرئيسية', icon: 'home' },
+    { id: 'library' as Page, label: 'المكتبة', icon: 'bookOpen' },
     { id: 'timetable' as Page, label: 'الجدول', icon: 'calendar' },
-    { id: 'btec' as Page, label: 'المهام', icon: 'bookOpen' },
-    { id: 'grades' as Page, label: 'العلامات', icon: 'chart' },
-    { id: 'feedback' as Page, label: 'ملاحظاتي', icon: 'message' },
+    { id: 'performance' as Page, label: 'إحصائياتي', icon: 'chart' },
+    { id: 'settings' as Page, label: 'الإعدادات', icon: 'settings' },
   ];
   return (
     <div className="app-shell" dir="rtl">
@@ -526,27 +536,38 @@ export default function App({ user }: { user: User }) {
         {isAdmin && page === 'admin-teachers' && <AdminTeachers adminUid={user.uid} emailVerified={user.emailVerified} />}
         {!isAdmin && page === 'final-exams' && <StudentFinalExams userId={user.uid} />}
 
-        {page === 'dashboard' && <section className="page-content">
-          <div className="welcome-panel">
-            <div className="welcome-glow glow-one" /><div className="welcome-glow glow-two" />
-            <div className="welcome-copy"><span className="eyebrow"><i /> مساحة التعلّم الخاصة بـ {studentName || 'الطالب'}</span><h1>خطّط ليومك،<br /><em>وابنِ إنجازك.</em></h1><p>كل ما تحتاجه لمتابعة دراستك في مكان واحد؛ من الجدول والمهام إلى العلامات والتحصيل الأكاديمي.</p>
-              <button className="primary-btn" onClick={() => go('timetable')}>استعرض جدولك <span>←</span></button>
+        {page === 'dashboard' && <section className="page-content home-page-content">
+          <div className="welcome-panel home-welcome-panel">
+            <div className="home-hero-brand">
+              <span className="home-hero-mark" aria-hidden="true">
+                <svg viewBox="0 0 64 48"><path d="M4 8c10-5 19-4 28 3v31C23 35 14 34 4 39zM60 8c-10-5-19-4-28 3v31c9-7 18-8 28-3z" /><path d="M11 15c6-2 11-1 16 2M53 15c-6-2-11-1-16 2M28 8l4-5 4 5" /></svg>
+              </span>
+              <strong>EduTrack</strong>
+              <small>منصة المعرفة والتعلّم</small>
+              <span className="home-hero-motto">تعلّم .. اكتشف .. ارتقِ</span>
             </div>
-            <div className="welcome-art" aria-hidden="true"><div className="orbit orbit-a" /><div className="orbit orbit-b" /><div className="art-core"><svg viewBox="0 0 48 48" role="img" aria-label="EduTrack"><path d="M8 12.5c6.2-3.1 12-2.5 16 1.4v24c-4-3.9-9.8-4.5-16-1.4zM40 12.5c-6.2-3.1-12-2.5-16 1.4v24c4-3.9 9.8-4.5 16-1.4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11.5 19.5c3.5-1.1 6.7-.7 9.5 1.2M36.5 19.5c-3.5-1.1-6.7-.7-9.5 1.2M18 10.5 24 5l6 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><small>LEARN<br />TRACK<br />GROW</small></div><div className="float-card float-top">✦ <b>تعلّم مستمر</b></div><div className="float-card float-bottom"><span>↗</span><b>تقدّم بخطوات ثابتة</b></div></div>
-            <div className="panel-index">01 <span>—</span> 07</div>
+            <div className="home-hero-greeting">
+              <span className="home-hero-eyebrow">✦ مساحة التعلّم الخاصة بك</span>
+              <h1>مرحباً بك مجدداً{studentName ? '، ' + studentName.split(/\s+/)[0] : ''}</h1>
+              <p>ابدأ رحلتك التعليمية، واكتشف موادك ومواردك الدراسية في مكان واحد.</p>
+              <button className="primary-btn" onClick={() => openLibrary()}>استكشف المكتبة <span>←</span></button>
+            </div>
           </div>
 
-          <DayInfoPanel />
-          <TomorrowSchedule timetable={timetableForDisplay} userId={user.uid} />
-
-          <div className="section-heading"><div><span className="section-kicker">نظرة عامة</span><h2>ملخصك الدراسي</h2></div><span className="muted-date">{new Intl.DateTimeFormat('ar-JO', { dateStyle: 'full' }).format(new Date())}</span></div>
           <DashboardOverview
             activeDays={timetableForDisplay.filter(day => day.lessons.length > 0).length}
             subjectNames={[...new Set(timetableForDisplay.flatMap(day => day.lessons))].sort((a, b) => a.localeCompare(b, 'ar'))}
             gradeCount={grades.length}
-            onNavigate={go}
+            onNavigate={(destination) => destination === 'library' ? openLibrary() : go(destination)}
+            onOpenLibrarySubject={openLibrary}
           />
 
+          <div className="section-heading home-important-heading">
+            <div><span className="section-kicker">مواعيدك ومعلوماتك</span><h2>كل ما تحتاجه لمتابعة يومك</h2></div>
+            <span className="muted-date">{new Intl.DateTimeFormat('ar-JO', { dateStyle: 'full' }).format(new Date())}</span>
+          </div>
+          <DayInfoPanel />
+          <TomorrowSchedule timetable={timetableForDisplay} userId={user.uid} />
         </section>}
 
         {!isAdmin && page === 'feedback' && <section className="page-content">
@@ -648,7 +669,7 @@ export default function App({ user }: { user: User }) {
 
         {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} />}
 
-        {page === 'library' && <Library key={user.uid} userId={user.uid} />}
+        {page === 'library' && <Library key={user.uid} userId={user.uid} initialSubject={librarySubject} />}
         </Suspense>
       </main>
       <nav className="mobile-bottom-nav" aria-label="التنقل الرئيسي">

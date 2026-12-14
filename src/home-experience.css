@@ -1,0 +1,46 @@
+.home-page-content{padding-top:24px!important}
+.home-welcome-panel{
+  position:relative!important;isolation:isolate;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-between!important;
+  gap:24px!important;min-height:410px!important;overflow:hidden!important;padding:24px 28px 25px!important;
+  border:1px solid rgba(235,202,140,.52)!important;border-radius:23px!important;
+  background-image:linear-gradient(180deg,rgba(5,11,23,.03) 0%,rgba(7,13,24,.05) 35%,rgba(7,13,24,.65) 65%,rgba(8,14,26,.97) 100%),url('./assets/jordan-hero.svg')!important;
+  background-position:center!important;background-size:cover!important;
+  box-shadow:0 20px 54px rgba(0,0,0,.35),inset 0 1px rgba(255,255,255,.08)!important;
+}
+.home-welcome-panel:before{content:"";position:absolute;z-index:-1;inset:0;border:1px solid rgba(241,212,163,.11);border-radius:inherit;pointer-events:none}
+.home-hero-brand{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;text-shadow:0 2px 12px #07101c}
+.home-hero-mark{display:grid;place-items:center;width:86px;height:63px;color:#f3d393;filter:drop-shadow(0 4px 12px rgba(0,0,0,.55))}
+.home-hero-mark svg{width:84px;height:64px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.home-hero-brand>strong{color:#fff1d5;font-size:29px;font-weight:900;letter-spacing:-.5px}
+.home-hero-brand>small{color:#eee2cf;font-size:12px}
+.home-hero-motto{margin-top:3px;color:#ddd3c5;font-size:11px}
+.home-hero-greeting{
+  position:relative;width:min(100%,720px);padding:18px 21px 17px;border:1px solid rgba(235,202,140,.48);border-radius:18px;
+  background:linear-gradient(120deg,rgba(8,14,25,.93),rgba(20,25,34,.9));text-align:right;
+  box-shadow:0 16px 38px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.07);backdrop-filter:blur(10px)
+}
+.home-hero-greeting:after{content:"✦";position:absolute;top:17px;left:20px;color:#f3d393;font-size:22px;text-shadow:0 0 14px rgba(242,204,127,.7)}
+.home-hero-eyebrow{color:#e4c27c;font-size:10px;font-weight:800}
+.home-hero-greeting h1{margin:7px 0 4px;color:#fff6e7;font-size:clamp(22px,3vw,31px);font-weight:900;line-height:1.4}
+.home-hero-greeting p{margin:0 0 13px;color:#c4c5ca;font-size:11px;line-height:1.8}
+.home-hero-greeting .primary-btn{padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,#f4dfb1,#ca9d59)!important;color:#211a12!important;font-size:11px}
+.home-hero-greeting .primary-btn span{margin-right:16px}
+.home-important-heading{margin-top:26px!important}
+.home-important-heading h2{font-size:18px!important}
+.home-important-heading .muted-date{max-width:48%;text-align:left;line-height:1.7}
+@media(max-width:760px){
+ .home-page-content{padding:15px 13px calc(104px + env(safe-area-inset-bottom))!important}
+ .home-welcome-panel{min-height:405px!important;gap:12px!important;padding:23px 15px 17px!important;border-radius:20px!important;background-position:center top!important}
+ .home-hero-mark{width:74px;height:55px}
+ .home-hero-mark svg{width:74px;height:55px}
+ .home-hero-brand>strong{font-size:25px}
+ .home-hero-brand>small{font-size:11px}
+ .home-hero-greeting{padding:15px 14px 14px;border-radius:15px}
+ .home-hero-greeting:after{top:12px;left:13px;font-size:18px}
+ .home-hero-greeting h1{font-size:22px}
+ .home-hero-greeting p{max-width:90%;font-size:10px}
+ .home-important-heading{margin:21px 1px 11px!important}
+ .home-important-heading h2{font-size:15px!important}
+ .home-important-heading .muted-date{max-width:none;text-align:right;padding-top:0}
+}
+@media(prefers-reduced-motion:reduce){.home-welcome-panel{scroll-behavior:auto}}
