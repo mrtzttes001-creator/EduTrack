@@ -5,7 +5,9 @@ on:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/deploy-firestore-rules.yml'
+      - 'firestore.rules'
+      - 'storage.rules'
+      - 'firebase.json'
 
 permissions:
   contents: read
@@ -40,4 +42,4 @@ jobs:
         run: npm install --global firebase-tools
 
       - name: Deploy Firestore security rules
-        run: firebase deploy --only firestore:rules --project edutrack-13bae --non-interactive
+        run: firebase deploy --only firestore:rules,storage --project edutrack-13bae --non-interactive
