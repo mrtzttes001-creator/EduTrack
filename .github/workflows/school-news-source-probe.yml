@@ -1,44 +1,114 @@
-name: School news source connectivity probe
+name: School news collector
 
 on:
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Validate sources without saving news"
+        required: false
+        default: "true"
+        type: boolean
   pull_request:
     paths:
       - ".github/workflows/school-news-source-probe.yml"
+      - "supabase/functions/school-news/index.ts"
   schedule:
     - cron: "*/5 * * * *"
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
-  group: school-news-source-probe
+  group: school-news-collector
   cancel-in-progress: true
 
 jobs:
-  probe-official-sources:
+  collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 4
     steps:
-      - name: Probe official Jordanian education sources
+      - name: Collect recent news from official-domain RSS results
+        env:
+          SUPABASE_URL: https://rrryzffoarcplzoczgqo.supabase.co
+          SUPABASE_ANON_KEY: ${{ secrets.EDUTRACK_SUPABASE_ANON_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_WORKFLOW_REF: ${{ github.workflow_ref }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         shell: bash
         run: |
-          set +e
-          failed=0
-          probe() {
-            label="$1"
-            url="$2"
-            result="$(curl --location --silent --show-error --max-time 18 --output /tmp/source.html --write-out '%{http_code} %{url_effective}' "$url" 2>&1)"
-            code="$(printf '%s' "$result" | awk '{print $1}')"
-            bytes="$(wc -c < /tmp/source.html 2>/dev/null || echo 0)"
-            if [ "$code" = "200" ] && [ "$bytes" -gt 1000 ]; then
-              echo "PASS | $label | HTTP $code | $bytes bytes | $result"
-            else
-              echo "FAIL | $label | $result | $bytes bytes"
-              failed=1
-            fi
-          }
-          probe "Jordan Ministry news" "https://moehrd.gov.jo/ar/news"
-          probe "Jordan education directorates" "https://moehrd.gov.jo/directories-news"
-          probe "Petra education news" "https://petra.gov.jo/en/news/search/title/education"
-          exit "$failed"
+          python - <<'PY'
+          import datetime, email.utils, json, os, sys, urllib.parse, urllib.request, urllib.error, xml.etree.ElementTree as ET
+
+          feeds = [
+              ("moehrd", "وزارة التربية والتعليم وتنمية الموارد البشرية", "https://moehrd.gov.jo", "https://news.google.com/rss/search?q=site%3Amoehrd.gov.jo+when%3A2d&hl=ar&gl=JO&ceid=JO%3Aar"),
+              ("petra_education", "وكالة الأنباء الأردنية - بترا", "https://petra.gov.jo", "https://news.google.com/rss/search?q=site%3Apetra.gov.jo+%28education+OR+%D8%A7%D9%84%D8%AA%D8%B9%D9%84%D9%8A%D9%85+OR+%D8%A7%D9%84%D8%AA%D8%B1%D8%A8%D9%8A%D8%A9%29+when%3A2d&hl=ar&gl=JO&ceid=JO%3Aar"),
+          ]
+          now = datetime.datetime.now(datetime.timezone.utc)
+          articles, failures = [], []
+          def request(url, timeout=15):
+              req = urllib.request.Request(url, headers={"User-Agent":"EduTrackNewsCollector/1.0","Accept":"application/rss+xml,application/xml,text/xml,*/*"})
+              return urllib.request.urlopen(req, timeout=timeout)
+
+          for key, source_name, base, feed in feeds:
+              try:
+                  with request(feed) as response:
+                      root = ET.fromstring(response.read())
+                  for item in root.findall(".//item"):
+                      title = (item.findtext("title") or "").strip()
+                      link = (item.findtext("link") or "").strip()
+                      date_raw = (item.findtext("pubDate") or "").strip()
+                      source_el = item.find("source")
+                      source_url = source_el.attrib.get("url","") if source_el is not None else ""
+                      if not title or not link or urllib.parse.urlparse(source_url).hostname not in (urllib.parse.urlparse(base).hostname,):
+                          continue
+                      try:
+                          published = email.utils.parsedate_to_datetime(date_raw)
+                          if published.tzinfo is None: published = published.replace(tzinfo=datetime.timezone.utc)
+                          published = published.astimezone(datetime.timezone.utc)
+                      except Exception:
+                          continue
+                      age = (now-published).total_seconds()
+                      if age < -300 or age > 86400: continue
+                      try:
+                          with request(link, 12) as article_response:
+                              final_url = article_response.geturl()
+                          parsed = urllib.parse.urlparse(final_url)
+                          if parsed.scheme != "https" or parsed.hostname != urllib.parse.urlparse(base).hostname: continue
+                      except Exception:
+                          continue
+                      articles.append({
+                          "source_key":key,"source_name":source_name,"source_page_url":base,
+                          "article_url":final_url,"title":title[:240],"excerpt":"",
+                          "published_at":published.isoformat().replace("+00:00","Z"),
+                          "published_precision":"second"
+                      })
+              except Exception as exc:
+                  failures.append(key+":"+str(exc)[:160])
+          unique = {a["article_url"]:a for a in articles}
+          articles = list(unique.values())[:40]
+          print(json.dumps({"rss_sources_read":len(feeds)-len(failures),"articles_validated":len(articles),"failures":failures},ensure_ascii=False))
+          if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
+              sys.exit(0)
+          if not os.environ.get("SUPABASE_ANON_KEY"):
+              raise SystemExit("Missing repository secret EDUTRACK_SUPABASE_ANON_KEY")
+          payload = json.dumps({"action":"ingest-external","articles":articles,"dryRun":os.environ.get("DRY_RUN")=="true"}).encode()
+          req=urllib.request.Request(os.environ["SUPABASE_URL"]+"/functions/v1/school-news",data=payload,method="POST",headers={
+              "Content-Type":"application/json","apikey":os.environ["SUPABASE_ANON_KEY"],
+              "Authorization":"Bearer "+os.environ["GITHUB_TOKEN"],
+              "x-github-run-id":os.environ["GITHUB_RUN_ID"],
+              "x-github-repository":os.environ["GITHUB_REPOSITORY"],
+              "x-github-workflow-ref":os.environ["GITHUB_WORKFLOW_REF"],
+              "x-github-event":os.environ["GITHUB_EVENT_NAME"]
+          })
+          try:
+              with urllib.request.urlopen(req,timeout=25) as response:
+                  result=response.read().decode()
+                  print("Supabase ingestion response:",result)
+          except urllib.error.HTTPError as exc:
+              print("Supabase ingestion failed:",exc.code,exc.read().decode()[:1000])
+              raise
+          PY
