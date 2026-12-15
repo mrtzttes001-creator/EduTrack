@@ -57,14 +57,18 @@ jobs:
               try:
                   with request(feed) as response:
                       root = ET.fromstring(response.read())
-                  for item in root.findall(".//item"):
+                  items = root.findall(".//item")
+                  print("RSS", key, "items", len(items))
+                  for item in items:
                       title = (item.findtext("title") or "").strip()
                       link = (item.findtext("link") or "").strip()
                       date_raw = (item.findtext("pubDate") or "").strip()
                       source_el = item.find("source")
                       source_url = source_el.attrib.get("url","") if source_el is not None else ""
-                      if not title or not link or urllib.parse.urlparse(source_url).hostname not in (urllib.parse.urlparse(base).hostname,):
+                      source_host = urllib.parse.urlparse(source_url).hostname or ""
+                      if not title or not link or source_host not in (urllib.parse.urlparse(base).hostname, "www."+urllib.parse.urlparse(base).hostname):
                           continue
+                      print("RSS MATCH", key, title[:90], source_url)
                       try:
                           published = email.utils.parsedate_to_datetime(date_raw)
                           if published.tzinfo is None: published = published.replace(tzinfo=datetime.timezone.utc)
