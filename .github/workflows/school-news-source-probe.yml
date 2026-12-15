@@ -31,7 +31,7 @@ jobs:
       - name: Collect recent news from official-domain RSS results
         env:
           SUPABASE_URL: https://rrryzffoarcplzoczgqo.supabase.co
-          SUPABASE_ANON_KEY: ${{ secrets.EDUTRACK_SUPABASE_ANON_KEY }}
+          SUPABASE_ANON_KEY: sb_publishable_ecG4q7khpj5-nl2Lq7SWpg_Se-I8DHX
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_REPOSITORY: ${{ github.repository }}
