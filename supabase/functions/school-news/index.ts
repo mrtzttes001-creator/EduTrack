@@ -356,7 +356,7 @@ const TRUSTED_NEWS_SOURCES: Record<string, { name: string; page: string; host: s
   petra_education: { name: "وكالة الأنباء الأردنية - بترا", page: "https://petra.gov.jo", host: "petra.gov.jo" },
 };
 
-async function verifyGitHubCollector(request: Request): Promise<boolean> {
+async function verifyGitHubCollector(request: Request, dryRun: boolean): Promise<boolean> {
   const token = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "") || "";
   const runId = request.headers.get("x-github-run-id") || "";
   const repository = request.headers.get("x-github-repository") || "";
@@ -364,7 +364,8 @@ async function verifyGitHubCollector(request: Request): Promise<boolean> {
   const event = request.headers.get("x-github-event") || "";
   if (!token || !/^\\d{5,}$/.test(runId) || repository !== "mrtzttes001-creator/EduTrack") return false;
   if (!workflowRef.includes(".github/workflows/school-news-source-probe.yml@")) return false;
-  if (event !== "schedule" && event !== "workflow_dispatch") return false;
+  if (event !== "schedule" && event !== "workflow_dispatch" && event !== "pull_request") return false;
+  if (event === "pull_request" && !dryRun) return false;
 
   try {
     const response = await fetch("https://api.github.com/repos/" + repository + "/actions/runs/" + runId, {
@@ -375,8 +376,14 @@ async function verifyGitHubCollector(request: Request): Promise<boolean> {
     const run = await response.json();
     if (run.repository?.full_name !== repository || run.workflow_id !== 455109068 || run.status !== "in_progress") return false;
     const workflowBranch = workflowRef.split("@").pop()?.replace(/^refs\/heads\//, "") || "";
-    if (run.event !== event || run.head_branch !== workflowBranch) return false;
-    if (event === "schedule" && run.head_branch !== "main") return false;
+    if (run.event !== event) return false;
+    if (event === "schedule" && (run.head_branch !== "main" || workflowBranch !== "main")) return false;
+    if (event === "workflow_dispatch" && run.head_branch !== workflowBranch) return false;
+    if (event === "pull_request") {
+      const approvedTestPr = Array.isArray(run.pull_requests)
+        && run.pull_requests.some((pr: Record<string, unknown>) => pr.number === 49);
+      if (!approvedTestPr || run.head_branch !== "feature/official-school-news") return false;
+    }
     return true;
   } catch {
     return false;
@@ -486,7 +493,7 @@ Deno.serve(async (request: Request) => {
     const body = await request.json().catch(() => ({}));
 
     if (body?.action === "ingest-external") {
-      if (!await verifyGitHubCollector(request)) return respond(401, { error: "GITHUB_COLLECTOR_AUTH_FAILED" });
+      if (!await verifyGitHubCollector(request, body?.dryRun === true)) return respond(401, { error: "GITHUB_COLLECTOR_AUTH_FAILED" });
       return respond(200, await ingestExternalNews(supabaseUrl, body));
     }
     if (body?.action === "ingest") {
