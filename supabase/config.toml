@@ -1,2 +1,5 @@
 [functions.feedback]
 verify_jwt = false
+
+[functions.school-news]
+verify_jwt = false
