@@ -1,0 +1,291 @@
+/* EduTrack's single charcoal-and-antique-gold visual language for the library.
+   Loaded after library-covers.css so older lazy-loaded component styles cannot
+   restore the previous blue/teal palette or the low-resolution sprite. */
+.library-page{
+  --library-bg:#070809;
+  --library-panel:#11110f;
+  --library-panel-raised:#191713;
+  --library-gold:#d9b477;
+  --library-gold-bright:#f1d7a2;
+  --library-text:#f3ecdf;
+  --library-muted:#b8ad9a;
+  color:var(--library-text)!important;
+  background:transparent!important;
+}
+.library-page .page-intro h1,
+.library-page .page-intro h2,
+.library-page .section-heading h2{
+  color:#f4ead8!important;
+}
+.library-page .page-intro p,
+.library-page .muted-date{
+  color:var(--library-muted)!important;
+}
+.library-page .section-kicker{
+  color:#dfb878!important;
+}
+.library-page .library-private-note{
+  color:#e6d4b4!important;
+  background:linear-gradient(145deg,#191713,#10100f)!important;
+  border:1px solid rgba(222,181,111,.24)!important;
+  border-radius:14px!important;
+  box-shadow:0 10px 26px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.library-page .library-private-note small{
+  color:#c6aa7d!important;
+}
+.library-page .library-subject-grid,
+.library-page .library-book-grid{
+  gap:15px!important;
+  align-items:stretch!important;
+}
+.library-page .library-subject-tile,
+.library-page .library-book-card{
+  min-width:0!important;
+  overflow:hidden!important;
+  color:var(--library-text)!important;
+  background:linear-gradient(145deg,#191713 0%,#11110f 68%,#0b0c0c 100%)!important;
+  border:1px solid rgba(222,181,111,.27)!important;
+  border-radius:18px!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.library-page .library-subject-tile:hover,
+.library-page .library-book-card:hover{
+  border-color:rgba(232,195,132,.48)!important;
+  box-shadow:0 17px 38px rgba(0,0,0,.42),0 0 18px rgba(213,171,102,.07)!important;
+}
+.library-page .library-subject-art,
+.library-page .library-book-cover{
+  background-color:#090a0b!important;
+  background-repeat:no-repeat!important;
+  background-size:cover!important;
+  background-position:center!important;
+  filter:none!important;
+}
+.library-page .library-subject-art--arabic,
+.library-page .library-cover--arabic{
+  --library-photo:url("https://images.unsplash.com/photo-1720701575651-3d84bb362cf1?auto=format&fit=crop&w=1600&q=85");
+  background-image:var(--library-photo)!important;
+  background-position:center 52%!important;
+}
+.library-page .library-subject-art--islamic,
+.library-page .library-cover--islamic{
+  --library-photo:url("https://images.unsplash.com/photo-1621419202928-c6b8c1493043?auto=format&fit=crop&w=1600&q=85");
+  background-image:var(--library-photo)!important;
+  background-position:center 46%!important;
+}
+.library-page .library-subject-art--history,
+.library-page .library-cover--history{
+  --library-photo:url("https://images.unsplash.com/photo-1706847139278-1cb6c848e617?auto=format&fit=crop&w=1600&q=85");
+  background-image:var(--library-photo)!important;
+  background-position:center 48%!important;
+}
+.library-page .library-subject-art--english,
+.library-page .library-cover--english{
+  --library-photo:url("https://images.unsplash.com/photo-1790877362226-5f69eb0bee75?auto=format&fit=crop&w=1600&q=85");
+  background-image:var(--library-photo)!important;
+  background-position:center 48%!important;
+}
+.library-page .library-subject-art:before,
+.library-page .library-book-cover:before{
+  content:""!important;
+  position:absolute!important;
+  z-index:0!important;
+  inset:0!important;
+  background:linear-gradient(180deg,
+    rgba(5,6,7,.08) 0%,
+    rgba(5,6,7,.16) 30%,
+    rgba(5,6,7,.60) 58%,
+    rgba(5,6,7,.94) 82%,
+    #070808 100%)!important;
+  pointer-events:none!important;
+}
+.library-page .library-subject-emblem,
+.library-page .library-book-cover-mark{
+  position:relative!important;
+  z-index:2!important;
+  align-self:center!important;
+  margin:16px auto 0!important;
+  background:rgba(8,9,9,.9)!important;
+  border:1px solid rgba(242,211,153,.92)!important;
+  color:#f3d69e!important;
+  box-shadow:0 0 0 5px rgba(8,9,10,.32),0 7px 20px rgba(0,0,0,.56),0 0 13px rgba(218,174,101,.16)!important;
+  backdrop-filter:blur(5px)!important;
+}
+.library-page .library-subject-art-copy,
+.library-page .library-book-cover>*{
+  position:relative!important;
+  z-index:2!important;
+}
+.library-page .library-subject-art-copy{
+  padding:18px 16px 16px!important;
+  text-shadow:0 2px 12px #000!important;
+}
+.library-page .library-subject-art-copy small,
+.library-page .library-book-cover>small{
+  color:#dfb878!important;
+}
+.library-page .library-subject-art-copy strong,
+.library-page .library-book-cover>strong{
+  color:#fff8eb!important;
+  text-shadow:0 2px 12px rgba(0,0,0,.96)!important;
+}
+.library-page .library-subject-art-copy p,
+.library-page .library-book-cover>em{
+  color:#e6d9c3!important;
+}
+.library-page .library-subject-tile-footer{
+  color:#ead9bd!important;
+  background:linear-gradient(145deg,#171512,#0a0a09)!important;
+  border-top:1px solid rgba(222,181,111,.12)!important;
+}
+.library-page .library-subject-tile-footer>span,
+.library-page .library-book-details p{
+  color:#ead9bd!important;
+}
+.library-page .library-book-cover{
+  min-width:0!important;
+  border:1px solid rgba(235,198,132,.34)!important;
+  box-shadow:inset 5px 0 0 rgba(12,12,11,.62),0 9px 22px rgba(0,0,0,.38)!important;
+}
+.library-page .library-book-cover>strong{
+  overflow-wrap:anywhere!important;
+}
+.library-page .library-book-cover-bottom{
+  color:rgba(255,235,199,.82)!important;
+}
+.library-page .library-book-details{
+  color:#f3ecdf!important;
+}
+.library-page .library-book-details>small{
+  color:#b9aa91!important;
+}
+.library-page .library-back-button{
+  z-index:3!important;
+  border:1px solid rgba(232,193,124,.52)!important;
+  background:rgba(8,9,9,.88)!important;
+  color:#f1d7a2!important;
+  box-shadow:0 6px 18px rgba(0,0,0,.32)!important;
+}
+.library-page .private-upload-label{
+  color:#21180e!important;
+  background:linear-gradient(135deg,#f8e8c8 0%,#e5c184 58%,#bf8c4c 100%)!important;
+  border:1px solid rgba(255,238,202,.72)!important;
+  border-radius:12px!important;
+  box-shadow:0 8px 22px rgba(169,119,53,.2),inset 0 1px rgba(255,255,255,.38)!important;
+}
+.library-page .library-message{
+  color:#b8ad9a!important;
+}
+.library-page .library-empty-card{
+  color:#f3ecdf!important;
+  background:linear-gradient(145deg,#191713,#10100f)!important;
+  border:1px dashed rgba(222,181,111,.34)!important;
+  border-radius:16px!important;
+}
+.library-page .library-empty-card>span{
+  color:#e8c58b!important;
+}
+.library-page .library-empty-card>b{
+  color:#f4ead8!important;
+}
+.library-page .library-empty-card>p{
+  color:#b8ad9a!important;
+}
+.library-page .book-upload-progress{
+  background:#33291d!important;
+}
+.library-page .book-upload-progress i{
+  background:linear-gradient(90deg,#98703d,#f1d7a2)!important;
+}
+.library-page .book-actions .primary-btn,
+.library-page .book-action.primary-btn{
+  color:#21180e!important;
+  background:linear-gradient(135deg,#f8e8c8 0%,#e5c184 58%,#bf8c4c 100%)!important;
+  border:1px solid rgba(255,238,202,.72)!important;
+}
+.library-page .book-actions .outline-btn,
+.library-page .book-action.outline-btn{
+  color:#e9d6b5!important;
+  background:linear-gradient(145deg,#1a1814,#11110f)!important;
+  border:1px solid rgba(218,174,103,.3)!important;
+}
+
+/* Keep the immersive book reader in the same palette, while the PDF page
+   itself remains white so printed textbook pages retain their true colors. */
+.pdf-viewer-overlay{
+  background:rgba(4,5,6,.97)!important;
+}
+.pdf-reader-fullscreen{
+  color:#f3ecdf!important;
+  background:radial-gradient(ellipse at 50% -30%,#272017 0%,#11110f 48%,#070809 100%)!important;
+}
+.pdf-reader-topbar,
+.pdf-reader-bottom-bar,
+.pdf-viewer-head{
+  color:#f3ecdf!important;
+  background:linear-gradient(145deg,#191713,#0b0c0c)!important;
+  border-color:rgba(222,181,111,.22)!important;
+  box-shadow:0 8px 26px rgba(0,0,0,.38)!important;
+}
+.pdf-reader-book-title strong,
+.pdf-viewer-head b{
+  color:#f5ead6!important;
+}
+.pdf-reader-book-title small,
+.pdf-viewer-head small{
+  color:#b8ad9a!important;
+}
+.pdf-reader-back,
+.pdf-reader-page-button,
+.pdf-viewer-tools button{
+  color:#ead6b4!important;
+  background:linear-gradient(145deg,#1a1814,#11110f)!important;
+  border:1px solid rgba(218,174,103,.34)!important;
+}
+.pdf-reader-search{
+  background:#10100f!important;
+  border-color:rgba(222,181,111,.28)!important;
+}
+.pdf-reader-search input,
+.pdf-reader-page-jump input{
+  color:#f3ecdf!important;
+  background:#090a0a!important;
+}
+.pdf-reader-search input::placeholder{
+  color:#918674!important;
+}
+.pdf-reader-search>button[type=submit],
+.pdf-reader-go{
+  color:#21180e!important;
+  background:linear-gradient(135deg,#f8e8c8,#d6a967)!important;
+  border:1px solid rgba(255,238,202,.72)!important;
+}
+.pdfjs-reader{
+  color:#f3ecdf!important;
+  background:#11110f!important;
+}
+.pdfjs-toolbar{
+  color:#f3ecdf!important;
+  background:#191713!important;
+  border-color:rgba(222,181,111,.25)!important;
+}
+.pdfjs-page{
+  background:#11110f!important;
+}
+@media(max-width:760px){
+  .library-page .library-subject-grid,
+  .library-page .library-book-grid{
+    gap:11px!important;
+  }
+  .library-page .library-subject-tile,
+  .library-page .library-book-card{
+    border-radius:15px!important;
+  }
+  .library-page .library-subject-tile-footer{
+    gap:8px!important;
+  }
+  .library-page .library-book-cover{
+    border-radius:11px 14px 14px 11px!important;
+  }
+}
