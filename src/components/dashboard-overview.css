@@ -357,7 +357,7 @@
     white-space:normal!important;
   }
 }
-@media(max-width:370px){
+@media(max-width:340px){
   .dashboard-shortcut-grid{
     grid-template-columns:minmax(0,1fr)!important;
     grid-auto-rows:minmax(190px,auto)!important;
