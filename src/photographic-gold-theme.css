@@ -97,3 +97,116 @@ body{background-image:radial-gradient(ellipse at 50% -10%,rgba(124,86,42,.16),tr
 .mobile-bottom-nav button.active{background:linear-gradient(145deg,rgba(218,174,103,.16),rgba(100,68,31,.12))!important;border-color:rgba(229,190,125,.3)!important;color:#f6d99d!important}
 .mobile-bottom-nav button.active .mobile-nav-icon{filter:drop-shadow(0 0 8px rgba(227,182,105,.35))}
 @media(max-width:760px){.page-content{background:transparent!important}.topbar{background:rgba(8,8,8,.82)!important;border-bottom-color:rgba(222,181,111,.15)!important}.main-area{background:#070809!important}.library-private-note{background:rgba(171,124,57,.1)!important}}
+
+
+/* Unified component language across every student and administrator surface. */
+:root{
+  --et-bg:#070809;--et-surface:#11110f;--et-surface-raised:#191713;
+  --et-gold:#d9b477;--et-gold-bright:#f1d7a2;--et-gold-deep:#9b6d37;
+  --et-text:#f3ecdf;--et-muted:#b8ad9a;--et-border:rgba(222,181,111,.22);
+  --et-focus:rgba(225,185,117,.24);
+}
+html,body,#root{min-height:100%;background:#070809!important}
+body{color:var(--et-text)!important}
+.app-shell,.main-area,.page-content{background-color:transparent!important;color:var(--et-text)!important}
+.app-shell :where(h1,h2,h3,h4,h5,strong,b){color:inherit}
+.app-shell :where(p,small,label,.muted,.description){color:var(--et-muted)}
+.app-shell :where(button,[role="button"],input,select,textarea){font:inherit}
+.app-shell button:not(.primary-btn):not(.dashboard-shortcut-cta):not(.pdfjs-go-button){
+  transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.app-shell :where(button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible){
+  outline:2px solid var(--et-gold-bright)!important;outline-offset:2px!important;
+}
+.app-shell :where(.content-card,.stat-card,.day-card,.teacher-card,.criteria-card,.records-card,.grade-summary,.grade-readonly-note,.full-task,.subject-progress,.dashboard-subject-panel,.dashboard-shortcuts,.alarm-form-card,.alarm-list-card,.settings-tile,.feedback-card,.feedback-panel,.admin-card,.admin-panel,.library-subject-tile,.library-book-card){
+  color:var(--et-text)!important;
+  background:linear-gradient(145deg,#191713 0%,#10100f 68%,#0b0c0c 100%)!important;
+  border:1px solid var(--et-border)!important;
+  border-radius:18px!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.app-shell :where(.content-card,.stat-card,.day-card,.teacher-card,.settings-tile,.library-subject-tile,.library-book-card):hover{
+  border-color:rgba(232,195,132,.4)!important;
+  box-shadow:0 17px 38px rgba(0,0,0,.4),0 0 18px rgba(213,171,102,.055)!important;
+}
+.app-shell :where(.section-heading,.dashboard-section-heading,.card-heading){color:var(--et-text)!important}
+.app-shell :where(.section-heading h2,.dashboard-section-heading h2,.card-heading h3,.content-card h3,.settings-tile h3){color:#f4ead8!important}
+.app-shell :where(.section-kicker,.eyebrow,.day-head small,.library-book-meta small){color:#dfb878!important}
+.app-shell :where(.primary-btn,.alarm-submit,.update-install-btn,.pdfjs-go-button,.settings-save,.feedback-submit,.admin-primary-action){
+  color:#21180e!important;
+  background:linear-gradient(135deg,#f8e8c8 0%,#e5c184 58%,#bf8c4c 100%)!important;
+  border:1px solid rgba(255,238,202,.72)!important;
+  box-shadow:0 8px 22px rgba(169,119,53,.2),inset 0 1px rgba(255,255,255,.38)!important;
+  font-weight:800!important;
+}
+.app-shell :where(.primary-btn,.alarm-submit,.update-install-btn,.pdfjs-go-button,.settings-save,.feedback-submit,.admin-primary-action):hover{filter:brightness(1.07)!important;transform:translateY(-1px)}
+.app-shell :where(.outline-btn,.secondary-btn,.settings-trigger,.account-switcher-trigger,.alarm-cancel-edit,.pdf-viewer-tools button,.tab-button,.filter-button){
+  color:#e9d6b5!important;background:linear-gradient(145deg,#1a1814,#11110f)!important;
+  border:1px solid rgba(218,174,103,.3)!important;border-radius:11px!important;
+}
+.app-shell :where(.outline-btn,.secondary-btn,.settings-trigger,.account-switcher-trigger,.alarm-cancel-edit,.pdf-viewer-tools button,.tab-button,.filter-button):hover{
+  background:#292116!important;border-color:rgba(237,201,139,.56)!important;color:#fff0d1!important;
+}
+.app-shell :where(input,select,textarea,.grade-form input,.grade-form select,.grade-form textarea,.alarm-field input,.alarm-field select){
+  color:#f2e9d9!important;background:#10100f!important;border:1px solid rgba(222,181,111,.25)!important;
+  border-radius:10px!important;caret-color:#f1d7a2!important;color-scheme:dark;
+}
+.app-shell :where(input,select,textarea)::placeholder{color:#918674!important;opacity:1}
+.app-shell :where(input,select,textarea):focus{border-color:#d8b477!important;box-shadow:0 0 0 3px var(--et-focus)!important;outline:0!important}
+.app-shell :where(label,.form-label,.grade-form label,.alarm-field){color:#d5c5aa!important}
+.app-shell :where(table){border-color:var(--et-border)!important}
+.app-shell :where(th){background:#211b13!important;color:#ead4aa!important;border-color:var(--et-border)!important}
+.app-shell :where(td){color:#e8dece!important;border-color:rgba(222,181,111,.14)!important}
+.app-shell :where(tr:hover td){background:rgba(220,178,109,.045)!important}
+.app-shell :where(.tab-button.active,.filter-button.active,[aria-selected="true"]){
+  color:#f7dfa9!important;background:rgba(198,151,81,.16)!important;border-color:rgba(225,185,117,.48)!important;
+  box-shadow:inset 0 -2px #dcb477,0 5px 15px #0004!important;
+}
+.app-shell :where(.empty-state,.empty-state p,.library-message,.record-count,.teacher-card p){color:#b8ad9a!important}
+.app-shell :where(.badge,.chip,.unit-chip,.status,.alarm-count){
+  color:#e8cf9e!important;background:rgba(180,132,63,.13)!important;border:1px solid rgba(222,181,111,.2)!important;border-radius:999px!important;
+}
+.app-shell :where(.info-note,.settings-notice,.library-private-note,.alarm-permission-note,.feedback-notice){
+  color:#e6d4b4!important;background:rgba(173,125,59,.1)!important;border:1px solid rgba(222,181,111,.22)!important;border-radius:12px!important;
+}
+.app-shell :where(.modal,.dialog,.popover,.dropdown-menu,.account-switcher-menu,.settings-modal,.feedback-modal,.admin-modal){
+  color:var(--et-text)!important;background:linear-gradient(155deg,#1a1814,#0c0d0d)!important;
+  border:1px solid rgba(222,181,111,.3)!important;box-shadow:0 24px 70px #000c!important;
+}
+.app-shell :where(.modal-backdrop,.dialog-backdrop){background:rgba(0,0,0,.78)!important;backdrop-filter:blur(8px)}
+.app-shell :where(.divider,.separator,hr){border-color:rgba(222,181,111,.16)!important}
+.app-shell :where(.progress-track,.book-upload-progress,.update-progress-track){background:#33291d!important}
+.app-shell :where(.progress-track i,.book-upload-progress i,.update-progress-track i){background:linear-gradient(90deg,#98703d,#f1d7a2)!important}
+.app-shell :where(.alarm-form-card,.alarm-list-card){background:linear-gradient(145deg,#191713,#0d0e0d)!important}
+.app-shell :where(.alarm-field,.alarm-ringtone-field>label){color:#d7c6a9!important}
+.app-shell :where(.alarm-days button,.alarm-item){background:linear-gradient(145deg,#191713,#10100f)!important;border-color:rgba(222,181,111,.2)!important;color:#e8ddca!important}
+.app-shell :where(.alarm-days button.selected,.alarm-switch.on){background:rgba(189,141,70,.2)!important;border-color:#d5ad70!important;color:#f4d79e!important}
+.app-shell :where(.alarm-time b,.alarm-clock-face span,.alarm-permission-note>span){color:#e8c58b!important}
+.app-shell :where(.alarm-ringing-card){background:radial-gradient(circle at 50% 0%,#49351e,#15120e 72%)!important;border-color:rgba(230,190,124,.48)!important}
+.app-shell :where(.alarm-ringing-actions button:last-child){background:linear-gradient(135deg,#f6e4c0,#d9ae6d)!important;color:#21180e!important;border-color:#e4c58e!important}
+.app-shell :where(.pdfjs-reader){background:#171716!important;color:#f1e9dc!important}
+.app-shell :where(.pdfjs-toolbar){background:#11110f!important;border:1px solid rgba(222,181,111,.22)!important}
+.app-shell :where(.pdfjs-page canvas){box-shadow:0 6px 22px #0008!important}
+.app-shell :where(.pdfjs-page-jump label,.pdfjs-page-jump span){color:#e5d6bd!important}
+.app-shell :where(.pdfjs-page-jump input){background:#090a0a!important;color:#f6e8d1!important;border-color:rgba(222,181,111,.32)!important}
+.app-shell :where(.pdf-viewer-head){background:#11110f!important;border-bottom:1px solid rgba(222,181,111,.2)!important}
+.app-shell :where(.pdf-viewer-head b){color:#f3e5cd!important}
+.app-shell :where(.library-pdf-icon){background:#241c12!important;border-color:rgba(222,181,111,.34)!important;color:#f1d7a2!important}
+.app-shell :where(.mobile-bottom-nav){background:linear-gradient(145deg,rgba(22,20,17,.98),rgba(7,8,8,.99))!important;border-color:rgba(223,185,119,.42)!important}
+.app-shell :where(.mobile-bottom-nav button){color:#c5b9a5!important}
+.app-shell :where(.mobile-bottom-nav button.active){color:#f5d99e!important;background:linear-gradient(145deg,rgba(218,174,103,.18),rgba(100,68,31,.12))!important;border-color:rgba(229,190,125,.3)!important}
+.app-shell :where(.sidebar .nav-item.selected){color:#fff1d2!important}
+.app-shell :where(.sidebar .nav-item.selected .nav-item-icon){color:#f4d79e!important}
+.app-shell :where(.dashboard-shortcut-cta){color:#21180e!important;background:linear-gradient(135deg,#f7e6c5,#e2b977 65%,#bd8748)!important}
+.app-shell :where(.library-subject-tile-footer){background:linear-gradient(145deg,#171512,#0a0a09)!important;color:#ead9bd!important}
+.app-shell :where(.library-book-details p,.library-subject-tile-footer span){color:#d9c8ad!important}
+.app-shell :where(.delete-btn,.alarm-delete){background:rgba(121,52,43,.2)!important;border-color:rgba(181,93,74,.36)!important;color:#edb2a4!important}
+@media(max-width:760px){
+  .page-content{padding:22px 15px calc(104px + env(safe-area-inset-bottom))!important}
+  .topbar{background:rgba(9,9,9,.94)!important}
+  .mobile-bottom-nav{padding-bottom:env(safe-area-inset-bottom)!important}
+  .app-shell :where(.content-card,.stat-card,.day-card,.teacher-card,.settings-tile,.library-subject-tile,.library-book-card){border-radius:16px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell *, .app-shell *::before,.app-shell *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
