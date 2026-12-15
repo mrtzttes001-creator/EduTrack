@@ -235,7 +235,7 @@ function PdfReader({
         if (!active) return;
         const header = new TextDecoder().decode(bytes.subarray(0, Math.min(bytes.length, 1024)));
         if (!header.includes('%PDF-')) throw new Error('LOCAL_PDF_HEADER_INVALID');
-        loadingTask = pdfjsLib.getDocument({ data: bytes, isEvalSupported: false, useSystemFonts: true });
+        loadingTask = pdfjsLib.getDocument({ data: bytes, useSystemFonts: true });
         const pdf = await loadingTask.promise;
         if (!active) { await pdf.destroy(); return; }
         if (!pdf.numPages) throw new Error('LOCAL_PDF_HAS_NO_PAGES');
