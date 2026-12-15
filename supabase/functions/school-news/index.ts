@@ -374,7 +374,8 @@ async function verifyGitHubCollector(request: Request): Promise<boolean> {
     if (!response.ok) return false;
     const run = await response.json();
     if (run.repository?.full_name !== repository || run.workflow_id !== 455109068 || run.status !== "in_progress") return false;
-    if (run.event !== event || run.head_branch !== workflowRef.split("@").pop()) return false;
+    const workflowBranch = workflowRef.split("@").pop()?.replace(/^refs\/heads\//, "") || "";
+    if (run.event !== event || run.head_branch !== workflowBranch) return false;
     if (event === "schedule" && run.head_branch !== "main") return false;
     return true;
   } catch {
