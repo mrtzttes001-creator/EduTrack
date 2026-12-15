@@ -63,3 +63,46 @@
 }
 @media(max-width:370px){.dashboard-shortcut{min-height:180px;padding:10px}.dashboard-shortcut-copy strong{font-size:12px}.dashboard-shortcut-cta{min-width:0}}
 @media(prefers-reduced-motion:reduce){.dashboard-shortcut{transition:none}}
+
+/* Real photographic cards from the current EduTrack visual artwork. */
+.dashboard-shortcut{
+  background-image:url('../assets/subjects-sprite.webp')!important;
+  background-size:200% 300%!important;
+  background-repeat:no-repeat!important;
+}
+.dashboard-shortcut--library{background-position:0% 0%!important}
+.dashboard-shortcut--history{background-position:100% 0%!important}
+.dashboard-shortcut--islamic{background-position:0% 50%!important}
+.dashboard-shortcut--arabic{background-position:100% 50%!important}
+.dashboard-shortcut--english{background-position:0% 100%!important}
+.dashboard-shortcut--business{background-position:100% 100%!important}
+.dashboard-shortcut:before{
+  z-index:0!important;
+  background:
+    linear-gradient(180deg,rgba(5,6,7,.08) 0%,rgba(5,6,7,.1) 36%,rgba(5,6,7,.72) 61%,rgba(5,6,7,.98) 82%,#050607 100%)!important;
+}
+.dashboard-card-topline{
+  position:absolute!important;z-index:2!important;top:30%!important;left:50%!important;
+  width:auto!important;transform:translate(-50%,-50%)!important;justify-content:center!important;
+}
+.dashboard-shortcut-icon{
+  width:47px!important;height:47px!important;flex:0 0 47px!important;
+  background:#0a0b0c!important;border:1.5px solid rgba(245,211,145,.96)!important;
+  color:#f5d89d!important;box-shadow:0 0 0 5px rgba(8,9,10,.34),0 7px 20px rgba(0,0,0,.55),0 0 17px rgba(221,173,91,.2)!important;
+}
+.dashboard-card-spark{display:none!important}
+.dashboard-shortcut-copy,.dashboard-shortcut-cta{position:relative;z-index:2!important}
+.dashboard-shortcut-copy{margin-top:auto!important;padding-top:80px!important}
+.dashboard-shortcut-copy strong{color:#fff7e8!important;text-shadow:0 2px 12px #000!important}
+.dashboard-shortcut-copy small{color:#e5d8c1!important;text-shadow:0 2px 9px #000!important}
+.dashboard-shortcut-cta{
+  color:#17120b!important;background:linear-gradient(135deg,#f6e6c4,#e4bd7c 62%,#c89148)!important;
+  border:1px solid rgba(255,239,206,.88)!important;box-shadow:0 7px 20px rgba(0,0,0,.5),0 0 15px rgba(226,180,103,.15)!important;
+}
+@media(max-width:760px){
+ .dashboard-shortcut{min-height:198px!important}
+ .dashboard-shortcut:before{background:linear-gradient(180deg,rgba(5,6,7,.04) 0%,rgba(5,6,7,.1) 38%,rgba(5,6,7,.76) 62%,rgba(5,6,7,.99) 82%,#050607 100%)!important}
+ .dashboard-card-topline{top:29%!important}
+ .dashboard-shortcut-icon{width:43px!important;height:43px!important;flex-basis:43px!important}
+ .dashboard-shortcut-copy{padding-top:72px!important}
+}
