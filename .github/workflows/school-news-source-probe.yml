@@ -37,7 +37,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_WORKFLOW_REF: ${{ github.workflow_ref }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
-          DRY_RUN: ${{ github.event_name == 'pull_request' && 'false' || github.event.inputs.dry_run || 'false' }}
+          DRY_RUN: ${{ github.event_name == 'pull_request' && 'true' || github.event.inputs.dry_run || 'false' }}
         shell: bash
         run: |
           python - <<'PY'
