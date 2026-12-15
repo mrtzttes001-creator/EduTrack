@@ -11,6 +11,7 @@ create table if not exists public.school_news (
   title text not null check (char_length(title) between 5 and 240),
   excerpt text not null default '' check (char_length(excerpt) <= 500),
   published_at timestamptz not null,
+  published_precision text not null default 'minute' check (published_precision in ('date', 'minute', 'second')),
   fetched_at timestamptz not null default now(),
   expires_at timestamptz not null,
   created_at timestamptz not null default now(),
