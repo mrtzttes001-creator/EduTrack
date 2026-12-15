@@ -117,7 +117,7 @@ export default function SchoolNewsCenter({ user, isPage, onOpenNews }: Props) {
 
     setLoading(true);
     void load(false);
-    timer = window.setInterval(() => void load(true), 30_000);
+    timer = window.setInterval(() => void load(true), 60_000);
     const onVisibility = () => {
       if (document.visibilityState === 'visible') void load(true);
     };
