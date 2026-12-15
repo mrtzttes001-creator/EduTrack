@@ -78,7 +78,8 @@ jobs:
                               final_url = article_response.geturl()
                           parsed = urllib.parse.urlparse(final_url)
                           if parsed.scheme != "https" or parsed.hostname != urllib.parse.urlparse(base).hostname: continue
-                      except Exception:
+                      except Exception as exc:
+                          print("ARTICLE RESOLVE FAILED", key, str(exc)[:180])
                           continue
                       articles.append({
                           "source_key":key,"source_name":source_name,"source_page_url":base,
