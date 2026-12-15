@@ -357,7 +357,7 @@ const TRUSTED_NEWS_SOURCES: Record<string, { name: string; page: string; host: s
 };
 
 async function verifyGitHubCollector(request: Request, dryRun: boolean): Promise<boolean> {
-  const token = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "") || "";
+  const token = request.headers.get("x-github-token") || "";
   const runId = request.headers.get("x-github-run-id") || "";
   const repository = request.headers.get("x-github-repository") || "";
   const workflowRef = request.headers.get("x-github-workflow-ref") || "";
