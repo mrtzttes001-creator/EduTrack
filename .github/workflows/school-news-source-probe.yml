@@ -79,17 +79,12 @@ jobs:
                       if age < -300 or age > 86400:
                           print('AGE SKIP', key, round(age/3600,1), title[:80], date_raw)
                           continue
-                      try:
-                          with request(link, 12) as article_response:
-                              final_url = article_response.geturl()
-                          parsed = urllib.parse.urlparse(final_url)
-                          if parsed.scheme != "https" or parsed.hostname != urllib.parse.urlparse(base).hostname: continue
-                      except Exception as exc:
-                          print("ARTICLE RESOLVE FAILED", key, str(exc)[:180])
+                      parsed = urllib.parse.urlparse(link)
+                      if parsed.scheme != "https" or parsed.hostname != "news.google.com" or not parsed.path.startswith("/rss/articles/"):
                           continue
                       articles.append({
                           "source_key":key,"source_name":source_name,"source_page_url":base,
-                          "article_url":final_url,"title":title[:240],"excerpt":"",
+                          "article_url":link,"title":title[:240],"excerpt":"",
                           "published_at":published.isoformat().replace("+00:00","Z"),
                           "published_precision":"second"
                       })
