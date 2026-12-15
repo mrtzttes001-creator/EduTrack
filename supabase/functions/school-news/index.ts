@@ -92,8 +92,8 @@ function decodeHtml(value: string): string {
 }
 
 function cleanText(value: string, max = 500): string {
-  return decodeHtml(value.replace(/<script\b[\s\S]*?<\/script\s*>/gi, " ")
-    .replace(/<style\b[\s\S]*?<\/style\s*>/gi, " ").replace(/<[^>]+>/g, " "))
+  return decodeHtml(value.replace(/<script\b[\s\S]*?<\\/script[^>]*>/gi, " ")
+    .replace(/<style\b[\s\S]*?<\\/style[^>]*>/gi, " ").replace(/<[^>]+>/g, " "))
     .replace(/\s+/g, " ").trim().slice(0, max);
 }
 
