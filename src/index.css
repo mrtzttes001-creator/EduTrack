@@ -376,3 +376,30 @@ button{cursor:pointer}
 .pdf-reader-search input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .pdf-reader-page-indicator{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;color:#c5b695;font-size:10px}
 .pdf-reader-page-indicator strong{color:#f0d8ab;font:700 13px Manrope,sans-serif;direction:ltr;font-variant-numeric:tabular-nums}
+
+
+/* Keep PDF page navigation visible beside the compact page-number field. */
+.pdf-reader-controls{
+  display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-width:0
+}
+.pdf-reader-controls .pdf-reader-search{
+  flex:0 1 190px;width:190px;min-width:112px;margin:0;min-height:36px;
+  padding:2px 4px 2px 8px;gap:5px;border-radius:10px
+}
+.pdf-reader-controls .pdf-reader-search input{
+  flex:1 1 auto;width:70px;min-width:0;height:29px;text-align:center;direction:ltr;font-size:12px
+}
+.pdf-reader-controls .pdf-reader-search>button[type=submit]{
+  flex:0 0 auto;min-width:48px;height:29px;padding:0 8px;font-size:10px;border-radius:8px
+}
+.pdf-reader-top-page-button{min-width:66px;min-height:36px;padding:0 10px}
+.pdf-reader-bottom-indicator{display:flex;justify-content:center;min-height:34px;padding:5px 12px}
+.pdf-reader-search-icon{display:none!important}
+@media(max-width:600px){
+  .pdf-reader-controls{gap:6px}
+  .pdf-reader-controls .pdf-reader-search{flex:0 1 142px;width:142px;min-width:105px;min-height:35px;padding:2px 3px}
+  .pdf-reader-controls .pdf-reader-search input{height:28px;font-size:11px}
+  .pdf-reader-controls .pdf-reader-search>button[type=submit]{min-width:43px;height:28px;padding:0 6px;font-size:9px}
+  .pdf-reader-top-page-button{min-width:54px;min-height:35px;padding:0 6px;font-size:9px}
+  .pdf-reader-bottom-indicator{min-height:29px;padding:3px 8px}
+}

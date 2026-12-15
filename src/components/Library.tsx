@@ -363,22 +363,25 @@ function PdfReader({
             <small>{pdfDocument ? 'كتاب PDF · ' + pdfDocument.numPages + ' صفحة' : 'عارض الكتب'}</small>
           </div>
         </div>
-        <form className="pdf-reader-search" onSubmit={submitPageSearch}>
-          <span className="pdf-reader-search-icon" aria-hidden="true">#</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min="1"
-            max={pdfDocument?.numPages || 1}
-            step="1"
-            value={pageInput}
-            onChange={event => setPageInput(event.target.value)}
-            placeholder="رقم الصفحة"
-            aria-label="ابحث برقم الصفحة فقط"
-            disabled={!pdfDocument}
-          />
-          <button type="submit" disabled={!pdfDocument || !pageInput.trim()}>انتقال</button>
-        </form>
+        <div className="pdf-reader-controls">
+          <button type="button" className="pdf-reader-page-button pdf-reader-top-page-button" disabled={!pdfDocument || page <= 1} onClick={() => changePage(page - 1)}>السابق</button>
+          <form className="pdf-reader-search" onSubmit={submitPageSearch}>
+            <input
+              type="number"
+              inputMode="numeric"
+              min="1"
+              max={pdfDocument?.numPages || 1}
+              step="1"
+              value={pageInput}
+              onChange={event => setPageInput(event.target.value)}
+              placeholder="رقم الصفحة"
+              aria-label="انتقل إلى رقم الصفحة"
+              disabled={!pdfDocument}
+            />
+            <button type="submit" disabled={!pdfDocument || !pageInput.trim()}>انتقال</button>
+          </form>
+          <button type="button" className="pdf-reader-page-button pdf-reader-top-page-button" disabled={!pdfDocument || page >= pdfDocument.numPages} onClick={() => changePage(page + 1)}>التالي</button>
+        </div>
         <div className="pdf-reader-search-status" aria-live="polite">{pageSearchMessage}</div>
       </header>
 
@@ -390,14 +393,12 @@ function PdfReader({
         </div>
       </main>
 
-      <footer className="pdf-reader-bottom-bar">
-        <button type="button" className="pdf-reader-page-button" disabled={!pdfDocument || page <= 1} onClick={() => changePage(page - 1)}>السابق</button>
+      <div className="pdf-reader-bottom-bar pdf-reader-bottom-indicator">
         <div className="pdf-reader-page-indicator" aria-live="polite">
           <span>الصفحة الحالية</span>
           <strong>{page} / {pdfDocument?.numPages || '—'}</strong>
         </div>
-        <button type="button" className="pdf-reader-page-button" disabled={!pdfDocument || page >= pdfDocument.numPages} onClick={() => changePage(page + 1)}>التالي</button>
-      </footer>
+      </div>
     </div>
   );
 }
