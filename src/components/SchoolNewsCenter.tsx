@@ -190,7 +190,7 @@ export default function SchoolNewsCenter({ user, isPage, onOpenNews }: Props) {
               <h1>الأخبار التعليمية الرسمية</h1>
               <p>تحديثات من وزارة التربية والتعليم والجهات الإخبارية الرسمية. يعرض كل خبر لمدة 24 ساعة من تاريخ نشره.</p>
             </div>
-            <div className="school-news-live-indicator"><span /> تحديث تلقائي كل دقيقة</div>
+            <div className="school-news-live-indicator"><span /> تحديث تلقائي كل 5 دقائق</div>
           </div>
 
           <div className="school-news-summary">
@@ -228,7 +228,7 @@ export default function SchoolNewsCenter({ user, isPage, onOpenNews }: Props) {
                   {state?.dismissedAt && <small className="school-news-precision">أُخفي هذا الخبر من التنبيه على حسابك، ويمكنك فتحه من هنا.</small>}
                   <div className="school-news-actions">
                     <button type="button" className="school-news-primary" onClick={() => void openArticle(item)}>قراءة الخبر <span>←</span></button>
-                    <a href={item.articleUrl} target="_blank" rel="noopener noreferrer">المصدر الأصلي <span>↗</span></a>
+                    <a href={item.articleUrl} target="_blank" rel="noopener noreferrer">فتح الخبر <span>↗</span></a>
                     {!state?.dismissedAt && <button type="button" className="school-news-dismiss" onClick={() => void dismissBanner(item)} disabled={busyId === item.id}>إخفاء</button>}
                   </div>
                 </article>
@@ -267,14 +267,14 @@ export default function SchoolNewsCenter({ user, isPage, onOpenNews }: Props) {
               <span>تاريخ النشر: {formatDate(selected.publishedAt, selected.publishedPrecision)}</span>
               <span>{timeRemaining(selected.expiresAt)}</span>
             </div>
-            <p>{selected.excerpt || 'لا يتوفر ملخص من المصدر. افتح الرابط الأصلي للاطلاع على التفاصيل.'}</p>
+            <p>{selected.excerpt || 'لا يتوفر ملخص من المصدر. افتح رابط الخبر للاطلاع على التفاصيل.'}</p>
             <div className="school-news-source-reference">
               <span>المصدر المعتمد</span>
               <b>{selected.sourceName}</b>
-              <a href={selected.sourcePageUrl} target="_blank" rel="noopener noreferrer">صفحة الأخبار الرسمية ↗</a>
+              <a href={selected.sourcePageUrl} target="_blank" rel="noopener noreferrer">الموقع الرسمي للمصدر ↗</a>
             </div>
             <div className="school-news-modal-actions">
-              <a href={selected.articleUrl} target="_blank" rel="noopener noreferrer">اقرأ المزيد في الموقع الأصلي <span>↗</span></a>
+              <a href={selected.articleUrl} target="_blank" rel="noopener noreferrer">متابعة الخبر <span>↗</span></a>
               <button type="button" onClick={() => setSelected(null)}>إغلاق الخبر</button>
             </div>
           </section>
