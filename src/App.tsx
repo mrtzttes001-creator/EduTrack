@@ -34,6 +34,7 @@ const StudentBusinessUnits = lazy(() => import('./components/StudentPublishedCon
 const StudentFinalExams = lazy(() => import('./components/StudentPublishedContent').then(module => ({ default: module.StudentFinalExams })));
 import './components/alarm.css';
 import './home-experience.css';
+import './app-photographic-shell.css';
 
 const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;
@@ -250,7 +251,7 @@ export default function App({ user }: { user: User }) {
     if (!Capacitor.isNativePlatform()) return;
 
     void StatusBar.setStyle({ style: Style.Light });
-    void StatusBar.setBackgroundColor({ color: '#09151d' });
+    void StatusBar.setBackgroundColor({ color: '#070809' });
 
     const homePage: Page = isAdmin ? 'admin' : 'dashboard';
     const backButtonListener = CapacitorApp.addListener('backButton', () => {
