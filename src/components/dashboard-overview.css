@@ -273,3 +273,97 @@
   .dashboard-card-topline{top:26%!important}
   .dashboard-shortcut-copy{padding-top:70px!important;gap:5px!important}
 }
+
+
+/* Stable grid sizing: keep each photographic card in its own grid cell.
+   Explicit stretch sizing and auto rows avoid the former min-height/aspect-ratio
+   conflict on narrow Android WebViews, where cards could visually collide. */
+.dashboard-shortcut-grid{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(222px,auto)!important;
+  align-items:stretch!important;
+  justify-items:stretch!important;
+  gap:15px!important;
+  min-width:0!important;
+}
+.dashboard-shortcut{
+  display:flex!important;
+  position:relative!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  align-self:stretch!important;
+  justify-self:stretch!important;
+  aspect-ratio:auto!important;
+  margin:0!important;
+  transform:none;
+}
+.dashboard-shortcut-copy{
+  min-width:0!important;
+  overflow-wrap:anywhere!important;
+}
+.dashboard-shortcut-cta{
+  max-width:100%!important;
+  flex:0 0 auto!important;
+}
+@media(max-width:1000px){
+  .dashboard-shortcut-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-rows:minmax(210px,auto)!important;
+    gap:13px!important;
+  }
+}
+@media(max-width:760px){
+  .dashboard-shortcut-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-rows:minmax(204px,auto)!important;
+    gap:12px!important;
+  }
+  .dashboard-shortcut{
+    width:100%!important;
+    height:100%!important;
+    min-height:204px!important;
+    aspect-ratio:auto!important;
+    padding:12px!important;
+    border-radius:17px!important;
+    transform:none!important;
+  }
+  .dashboard-shortcut:hover,
+  .dashboard-shortcut:active{
+    transform:none!important;
+  }
+  .dashboard-shortcut-copy{
+    padding-top:70px!important;
+    gap:5px!important;
+  }
+  .dashboard-shortcut-copy strong{
+    font-size:13px!important;
+    line-height:1.5!important;
+  }
+  .dashboard-shortcut-copy small{
+    font-size:10px!important;
+    line-height:1.6!important;
+  }
+  .dashboard-shortcut-cta{
+    min-width:0!important;
+    width:max-content!important;
+    max-width:100%!important;
+    margin-top:9px!important;
+    padding:9px 12px!important;
+    white-space:normal!important;
+  }
+}
+@media(max-width:370px){
+  .dashboard-shortcut-grid{
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-auto-rows:minmax(190px,auto)!important;
+    gap:12px!important;
+  }
+  .dashboard-shortcut{
+    min-height:190px!important;
+  }
+}
