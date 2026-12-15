@@ -35,3 +35,25 @@ The normal website and Android release workflows read these two values from GitH
 ## Rollback
 
 Remove the two GitHub Actions Variables and redeploy the Pages workflow. The client automatically returns to the existing Firebase callable function and Firestore admin listener. The Supabase table and Edge Function can remain in place during rollback; do not delete historical data.
+
+## Official education news
+
+The official-news service reads only these allowlisted Jordanian publishers:
+
+- Ministry of Education and Human Resources Development: \`https://moehrd.gov.jo/ar/news\`
+- Ministry directorates news: \`https://moehrd.gov.jo/directories-news\`
+- Petra's education and higher-learning category: \`https://petra.gov.jo/ar/news/search/category/education-higher-learning\`
+
+The collector runs through Supabase Cron once every minute. It follows links only on the allowlisted official domains, extracts the article's published date from the source page, and skips an item if no trustworthy publication date is available. It stores the title, a short excerpt, publication date, source name, and original article link; it does not republish full articles. Petra is filtered to education-related stories.
+
+Each item expires exactly 24 hours after its recorded publication timestamp. A date-only source is marked as date-only in the UI; EduTrack does not invent an exact publication time. Expired items are removed by the scheduled collector. Students read and dismiss news independently using their Firebase account ID; dismissing a story hides its alert only for that student and does not hide it from other students.
+
+### Deployment
+
+1. Apply \`migrations/202612150001_school_news.sql\` to the existing Supabase project. It creates the news and per-student read tables, enables RLS, revokes direct browser table access, stores the scheduler URL/key/token in Supabase Vault, and schedules the minute collector.
+2. Deploy \`functions/school-news/index.ts\` as the Supabase Edge Function \`school-news\` with JWT verification disabled. The function verifies student Firebase ID tokens itself; the scheduled collector uses a separate Vault-backed token that is never placed in the browser or repository.
+3. The website and Android workflows already inject \`VITE_SUPABASE_URL\` and \`VITE_SUPABASE_ANON_KEY\` from GitHub Actions Variables. Redeploy both web and Android bundles after merging the UI changes.
+4. Verify \`cron.job\` contains \`edutrack-school-news-every-minute\`, inspect \`net._http_response\` for the latest function response, and confirm active records have \`expires_at = published_at + interval '24 hours'\`.
+
+The public browser key is not a service-role key. News table access is only performed inside the Edge Function using Supabase's server-side secret key. Never add the ingestion token or server key to Vite variables, GitHub source, or client code.
+
