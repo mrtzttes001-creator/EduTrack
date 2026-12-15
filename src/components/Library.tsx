@@ -208,9 +208,9 @@ function requestPersistentLocalStorage(): void {
 }
 
 function PdfReader({
-  src, title, initialPage, onPageChange,
+  file, title, initialPage, onPageChange,
 }: {
-  src: string; title: string; initialPage: number; onPageChange: (page: number) => void;
+  file: Blob; title: string; initialPage: number; onPageChange: (page: number) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pageContainerRef = useRef<HTMLDivElement>(null);
@@ -223,24 +223,39 @@ function PdfReader({
 
   useEffect(() => {
     let active = true;
+    let loadingTask: any = null;
     setLoading(true);
     setError('');
     setPdfDocument(null);
-    const task = pdfjsLib.getDocument({ url: src, rangeChunkSize: 65536, disableAutoFetch: false, disableStream: false });
-    task.promise.then((pdf: any) => {
-      if (!active) { void pdf.destroy(); return; }
-      const startPage = Math.min(Math.max(1, initialPage || 1), pdf.numPages);
-      setPdfDocument(pdf);
-      setPage(startPage);
-      setPageInput(String(startPage));
-      setLoading(false);
-      onPageChange(startPage);
-    }).catch((reason: unknown) => {
-      console.error('EduTrack local PDF reader failed:', reason);
-      if (active) { setError('تعذّرت قراءة هذا الملف. تأكد أنه ملف PDF سليم ثم أعد إضافته.'); setLoading(false); }
-    });
-    return () => { active = false; void task.destroy(); };
-  }, [src]);
+
+    async function loadPdfFromLocalBlob() {
+      try {
+        if (!(file instanceof Blob) || file.size < 8) throw new Error('LOCAL_PDF_BLOB_INVALID');
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        if (!active) return;
+        const header = new TextDecoder().decode(bytes.subarray(0, Math.min(bytes.length, 1024)));
+        if (!header.includes('%PDF-')) throw new Error('LOCAL_PDF_HEADER_INVALID');
+        loadingTask = pdfjsLib.getDocument({ data: bytes, isEvalSupported: false, useSystemFonts: true });
+        const pdf = await loadingTask.promise;
+        if (!active) { await pdf.destroy(); return; }
+        if (!pdf.numPages) throw new Error('LOCAL_PDF_HAS_NO_PAGES');
+        const startPage = Math.min(Math.max(1, initialPage || 1), pdf.numPages);
+        setPdfDocument(pdf);
+        setPage(startPage);
+        setPageInput(String(startPage));
+        setLoading(false);
+        onPageChange(startPage);
+      } catch (reason) {
+        console.error('EduTrack local PDF reader failed:', reason);
+        if (active) {
+          setError('تعذّر فتح نسخة الكتاب المحفوظة. قد تكون النسخة المحلية تالفة أو لم تكتمل مزامنتها. يمكنك إعادة إضافة الملف الأصلي دون حذف النسخة الحالية.');
+          setLoading(false);
+        }
+      }
+    }
+    void loadPdfFromLocalBlob();
+    return () => { active = false; if (loadingTask) void loadingTask.destroy(); };
+  }, [file, initialPage, onPageChange]);
 
   useEffect(() => {
     const element = pageContainerRef.current;
@@ -355,7 +370,7 @@ export default function Library({ userId, initialSubject = null }: { userId: str
   const [selectedSubject, setSelectedSubject] = useState<string | null>(() =>
     initialSubject && subjects.some(subject => subject.name === initialSubject) ? initialSubject : null,
   );
-  const [opened, setOpened] = useState<{ id: string; title: string; url: string; lastPage: number } | null>(null);
+  const [opened, setOpened] = useState<{ id: string; title: string; blob: Blob; lastPage: number } | null>(null);
 
   useEffect(() => {
     setSelectedSubject(initialSubject && subjects.some(subject => subject.name === initialSubject) ? initialSubject : null);
@@ -464,14 +479,6 @@ export default function Library({ userId, initialSubject = null }: { userId: str
 
     return () => { active = false; unsubscribe(); window.removeEventListener('online', retryWhenOnline); };
   }, [userId]);
-
-  // Revoke temporary PDF URLs whenever the reader closes or the component unmounts.
-  useEffect(() => {
-    const currentUrl = opened?.url;
-    return () => {
-      if (currentUrl?.startsWith('blob:')) URL.revokeObjectURL(currentUrl);
-    };
-  }, [opened?.url]);
 
   async function refreshBooks() {
     setBooks(await getLocalBooks(userId));
@@ -586,8 +593,11 @@ export default function Library({ userId, initialSubject = null }: { userId: str
   }
 
   function openBook(book: LocalBook) {
-    const url = URL.createObjectURL(book.blob);
-    setOpened({ id: book.id, title: book.title, url, lastPage: book.lastPage || 1 });
+    if (!(book.blob instanceof Blob) || book.blob.size < 8) {
+      setMessage('تعذّر فتح النسخة المحلية لهذا الكتاب لأنها فارغة أو غير مكتملة. أعد إضافة ملف PDF الأصلي.');
+      return;
+    }
+    setOpened({ id: book.id, title: book.title, blob: book.blob, lastPage: book.lastPage || 1 });
   }
 
   const selectedSubjectDetails = subjects.find(subject => subject.name === selectedSubject) || null;
@@ -709,7 +719,7 @@ export default function Library({ userId, initialSubject = null }: { userId: str
                 <button className="outline-btn" onClick={() => setOpened(null)}>إغلاق ✕</button>
               </div>
             </div>
-            <PdfReader key={opened.id} src={opened.url} title={opened.title} initialPage={opened.lastPage}
+            <PdfReader key={opened.id} file={opened.blob} title={opened.title} initialPage={opened.lastPage}
               onPageChange={nextPage => {
                 setOpened(current => current?.id === opened.id ? { ...current, lastPage: nextPage } : current);
                 setBooks(current => current.map(book => book.id === opened.id ? { ...book, lastPage: nextPage } : book));
