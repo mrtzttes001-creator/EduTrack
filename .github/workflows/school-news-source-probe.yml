@@ -37,7 +37,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_WORKFLOW_REF: ${{ github.workflow_ref }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
-          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          DRY_RUN: ${{ github.event_name == 'pull_request' && 'true' || github.event.inputs.dry_run || 'false' }}
         shell: bash
         run: |
           python - <<'PY'
@@ -93,8 +93,6 @@ jobs:
           unique = {a["article_url"]:a for a in articles}
           articles = list(unique.values())[:40]
           print(json.dumps({"rss_sources_read":len(feeds)-len(failures),"articles_validated":len(articles),"failures":failures},ensure_ascii=False))
-          if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
-              sys.exit(0)
           if not os.environ.get("SUPABASE_ANON_KEY"):
               raise SystemExit("Missing repository secret EDUTRACK_SUPABASE_ANON_KEY")
           payload = json.dumps({"action":"ingest-external","articles":articles,"dryRun":os.environ.get("DRY_RUN")=="true"}).encode()
