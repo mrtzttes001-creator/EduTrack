@@ -76,7 +76,9 @@ jobs:
                       except Exception:
                           continue
                       age = (now-published).total_seconds()
-                      if age < -300 or age > 86400: continue
+                      if age < -300 or age > 86400:
+                          print('AGE SKIP', key, round(age/3600,1), title[:80], date_raw)
+                          continue
                       try:
                           with request(link, 12) as article_response:
                               final_url = article_response.geturl()
