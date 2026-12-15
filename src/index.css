@@ -368,3 +368,11 @@ button{cursor:pointer}
  .pdf-reader-go{min-height:33px;padding:0 8px;font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){.pdf-reader-fullscreen *{scroll-behavior:auto!important}}
+
+
+/* PDF reader page-only navigation: no text-in-document search controls. */
+.pdf-reader-search input[type="number"]{-moz-appearance:textfield;text-align:center;direction:ltr;font-variant-numeric:tabular-nums}
+.pdf-reader-search input[type="number"]::-webkit-inner-spin-button,
+.pdf-reader-search input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.pdf-reader-page-indicator{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;color:#c5b695;font-size:10px}
+.pdf-reader-page-indicator strong{color:#f0d8ab;font:700 13px Manrope,sans-serif;direction:ltr;font-variant-numeric:tabular-nums}
