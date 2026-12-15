@@ -224,11 +224,7 @@ function PdfReader({
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchPages, setSearchPages] = useState<number[]>([]);
-  const [searchIndex, setSearchIndex] = useState(-1);
-  const [searchBusy, setSearchBusy] = useState(false);
-  const [searchMessage, setSearchMessage] = useState('');
+  const [pageSearchMessage, setPageSearchMessage] = useState('');
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -342,65 +338,17 @@ function PdfReader({
     onPageChange(safePage);
   }
 
-  function submitPage(event: FormEvent<HTMLFormElement>) {
+  function submitPageSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const requestedPage = Number(pageInput.trim());
-    if (!Number.isInteger(requestedPage) || requestedPage < 1 || requestedPage > (pdfDocument?.numPages || 0)) {
+    const totalPages = pdfDocument?.numPages || 0;
+    if (!Number.isInteger(requestedPage) || requestedPage < 1 || requestedPage > totalPages) {
       setPageInput(String(page));
+      setPageSearchMessage('أدخل رقم صفحة من 1 إلى ' + (totalPages || 'عدد صفحات الكتاب') + '.');
       return;
     }
+    setPageSearchMessage('');
     changePage(requestedPage);
-  }
-
-  async function searchBook(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const term = searchQuery.trim().normalize('NFC').toLocaleLowerCase();
-    if (!pdfDocument || !term || searchBusy) return;
-    setSearchBusy(true);
-    setSearchPages([]);
-    setSearchIndex(-1);
-    setSearchMessage('جارٍ البحث داخل الكتاب…');
-    const matches: number[] = [];
-    try {
-      for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber += 1) {
-        try {
-          const pdfPage = await pdfDocument.getPage(pageNumber);
-          const textContent = await pdfPage.getTextContent();
-          const pageText = textContent.items
-            .map((item: any) => typeof item.str === 'string' ? item.str : '')
-            .join(' ')
-            .normalize('NFC')
-            .toLocaleLowerCase();
-          if (pageText.includes(term)) matches.push(pageNumber);
-        } catch (pageError) {
-          console.warn('EduTrack could not search PDF page:', pageNumber, pageError);
-        }
-        if (pageNumber % 12 === 0) {
-          setSearchMessage('جارٍ فحص الصفحة ' + pageNumber + ' من ' + pdfDocument.numPages + '…');
-          await new Promise(resolve => window.setTimeout(resolve, 0));
-        }
-      }
-      setSearchPages(matches);
-      if (matches.length) {
-        setSearchIndex(0);
-        changePage(matches[0]);
-        setSearchMessage('وُجد النص في ' + matches.length + ' صفحة.');
-      } else {
-        setSearchMessage('لم يتم العثور على هذا النص في الكتاب.');
-      }
-    } catch (searchError) {
-      console.error('EduTrack PDF text search failed:', searchError);
-      setSearchMessage('تعذّر البحث في هذا الملف.');
-    } finally {
-      setSearchBusy(false);
-    }
-  }
-
-  function moveSearchResult(direction: number) {
-    if (!searchPages.length) return;
-    const nextIndex = (searchIndex + direction + searchPages.length) % searchPages.length;
-    setSearchIndex(nextIndex);
-    changePage(searchPages[nextIndex]);
   }
 
   return (
@@ -415,26 +363,23 @@ function PdfReader({
             <small>{pdfDocument ? 'كتاب PDF · ' + pdfDocument.numPages + ' صفحة' : 'عارض الكتب'}</small>
           </div>
         </div>
-        <form className="pdf-reader-search" onSubmit={searchBook}>
-          <span className="pdf-reader-search-icon" aria-hidden="true">⌕</span>
+        <form className="pdf-reader-search" onSubmit={submitPageSearch}>
+          <span className="pdf-reader-search-icon" aria-hidden="true">#</span>
           <input
-            type="search"
-            value={searchQuery}
-            onChange={event => setSearchQuery(event.target.value)}
-            placeholder="ابحث داخل الكتاب…"
-            aria-label="ابحث داخل الكتاب"
-            disabled={!pdfDocument || searchBusy}
+            type="number"
+            inputMode="numeric"
+            min="1"
+            max={pdfDocument?.numPages || 1}
+            step="1"
+            value={pageInput}
+            onChange={event => setPageInput(event.target.value)}
+            placeholder="رقم الصفحة"
+            aria-label="ابحث برقم الصفحة فقط"
+            disabled={!pdfDocument}
           />
-          <button type="submit" disabled={!pdfDocument || searchBusy || !searchQuery.trim()}>
-            {searchBusy ? '…' : 'بحث'}
-          </button>
-          <div className="pdf-reader-search-results">
-            <button type="button" onClick={() => moveSearchResult(-1)} disabled={!searchPages.length || searchBusy} aria-label="نتيجة البحث السابقة">↑</button>
-            <span>{searchIndex >= 0 ? (searchIndex + 1) + '/' + searchPages.length : '—'}</span>
-            <button type="button" onClick={() => moveSearchResult(1)} disabled={!searchPages.length || searchBusy} aria-label="نتيجة البحث التالية">↓</button>
-          </div>
+          <button type="submit" disabled={!pdfDocument || !pageInput.trim()}>انتقال</button>
         </form>
-        <div className="pdf-reader-search-status" aria-live="polite">{searchMessage}</div>
+        <div className="pdf-reader-search-status" aria-live="polite">{pageSearchMessage}</div>
       </header>
 
       <main className="pdf-reader-stage-wrap">
@@ -447,15 +392,10 @@ function PdfReader({
 
       <footer className="pdf-reader-bottom-bar">
         <button type="button" className="pdf-reader-page-button" disabled={!pdfDocument || page <= 1} onClick={() => changePage(page - 1)}>السابق</button>
-        <form className="pdfjs-page-jump pdf-reader-page-jump" onSubmit={submitPage}>
-          <label htmlFor="edutrack-page-number">الصفحة</label>
-          <input id="edutrack-page-number" type="number" inputMode="numeric" min="1" max={pdfDocument?.numPages || 1}
-            value={pageInput} onChange={event => setPageInput(event.target.value)}
-            onBlur={() => { if (!pageInput.trim()) setPageInput(String(page)); }}
-            aria-label="اكتب رقم الصفحة للانتقال إليها" />
-          <span>من {pdfDocument?.numPages || '—'}</span>
-          <button className="pdf-reader-go" type="submit" disabled={!pdfDocument}>اذهب</button>
-        </form>
+        <div className="pdf-reader-page-indicator" aria-live="polite">
+          <span>الصفحة الحالية</span>
+          <strong>{page} / {pdfDocument?.numPages || '—'}</strong>
+        </div>
         <button type="button" className="pdf-reader-page-button" disabled={!pdfDocument || page >= pdfDocument.numPages} onClick={() => changePage(page + 1)}>التالي</button>
       </footer>
     </div>
