@@ -182,3 +182,94 @@
   .dashboard-shortcut-copy small{font-size:9px!important}
   .dashboard-shortcut-cta{min-width:112px!important;margin-top:9px!important;padding:8px 11px!important;font-size:9px!important}
 }
+
+
+/* High-resolution photographic home cards.
+   All photographs are direct Unsplash CDN assets, not illustrations or text-baked tiles:
+   Library — Fer Troulik; Jerash — Hongbin; Islamic architecture — Mario La Pergola;
+   Arabic manuscript — The Cleveland Museum of Art (public-domain manuscript);
+   London — Muhammed Fardeen Finos; Business skyline — NIR HIMI.
+*/
+.dashboard-shortcut{
+  background-color:#08090a!important;
+  background-image:var(--dashboard-photo)!important;
+  background-size:cover!important;
+  background-repeat:no-repeat!important;
+  background-attachment:scroll!important;
+  background-position:center center!important;
+  filter:none!important;
+}
+.dashboard-shortcut--library{
+  --dashboard-photo:url("https://images.unsplash.com/photo-1760166699654-5d0e10f51994?auto=format&fit=crop&w=1600&q=85");
+  background-position:center 44%!important;
+}
+.dashboard-shortcut--history{
+  --dashboard-photo:url("https://images.unsplash.com/photo-1706847139278-1cb6c848e617?auto=format&fit=crop&w=1600&q=85");
+  background-position:center 48%!important;
+}
+.dashboard-shortcut--islamic{
+  --dashboard-photo:url("https://images.unsplash.com/photo-1621419202928-c6b8c1493043?auto=format&fit=crop&w=1600&q=85");
+  background-position:center 46%!important;
+}
+.dashboard-shortcut--arabic{
+  --dashboard-photo:url("https://images.unsplash.com/photo-1720701575651-3d84bb362cf1?auto=format&fit=crop&w=1600&q=85");
+  background-position:center 52%!important;
+}
+.dashboard-shortcut--english{
+  --dashboard-photo:url("https://images.unsplash.com/photo-1790877362226-5f69eb0bee75?auto=format&fit=crop&w=1600&q=85");
+  background-position:center 48%!important;
+}
+.dashboard-shortcut--business{
+  --dashboard-photo:url("https://images.unsplash.com/photo-1774112168746-8e9ab237c4d7?auto=format&fit=crop&w=1600&q=85");
+  background-position:center 50%!important;
+}
+.dashboard-shortcut:before{
+  z-index:0!important;
+  background:linear-gradient(180deg,
+    rgba(4,5,7,.04) 0%,
+    rgba(4,5,7,.08) 27%,
+    rgba(4,5,7,.28) 47%,
+    rgba(4,5,7,.78) 70%,
+    rgba(4,5,7,.97) 100%)!important;
+}
+.dashboard-card-topline{
+  top:27%!important;
+  left:50%!important;
+  z-index:2!important;
+}
+.dashboard-shortcut-copy{
+  z-index:2!important;
+  padding-top:72px!important;
+}
+.dashboard-shortcut-copy strong{
+  font-size:clamp(14px,1.35vw,18px)!important;
+  text-shadow:0 2px 12px rgba(0,0,0,.96)!important;
+}
+.dashboard-shortcut-copy small{
+  font-size:11px!important;
+  text-shadow:0 2px 10px rgba(0,0,0,.98)!important;
+}
+.dashboard-shortcut-cta{
+  z-index:2!important;
+  border:1px solid rgba(255,239,209,.8)!important;
+  background:linear-gradient(135deg,#f7e8ca 0%,#e5c184 62%,#c18b48 100%)!important;
+  color:#21170d!important;
+  box-shadow:0 7px 19px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.45)!important;
+}
+@media(max-width:760px){
+  .dashboard-shortcut{
+    min-height:204px!important;
+    aspect-ratio:.88/1!important;
+    background-size:cover!important;
+  }
+  .dashboard-shortcut:before{
+    background:linear-gradient(180deg,
+      rgba(4,5,7,.03) 0%,
+      rgba(4,5,7,.1) 27%,
+      rgba(4,5,7,.34) 47%,
+      rgba(4,5,7,.82) 70%,
+      rgba(4,5,7,.98) 100%)!important;
+  }
+  .dashboard-card-topline{top:26%!important}
+  .dashboard-shortcut-copy{padding-top:70px!important;gap:5px!important}
+}
