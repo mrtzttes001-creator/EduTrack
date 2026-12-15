@@ -405,7 +405,7 @@ async function ingestExternalNews(supabaseUrl: string, body: Record<string, unkn
     const source = typeof article.source_key === "string" ? TRUSTED_NEWS_SOURCES[article.source_key] : undefined;
     const title = typeof article.title === "string" ? article.title.trim().slice(0, 240) : "";
     const articleUrl = typeof article.article_url === "string" ? article.article_url : "";
-    const sourcePageUrl = typeof article.source_page_url === "string" ? article.source_page_url : "";
+    const sourcePageUrl = typeof article.source_page_url === "string" ? article.source_page_url.replace(/\/?$/, "/") : "";
     const publishedAt = typeof article.published_at === "string" ? article.published_at : "";
     const publishedMs = Date.parse(publishedAt);
     let parsedUrl: URL | null = null;
