@@ -83,8 +83,8 @@ export default class AppStartupBoundary extends React.Component<Props, State> {
               border: 0,
               borderRadius: '12px',
               padding: '14px 20px',
-              background: '#e8ca88',
-              color: '#10232b',
+              background: '#d9b477',
+              color: '#21180e',
               font: 'inherit',
               fontWeight: 700,
             }}
