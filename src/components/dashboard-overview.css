@@ -106,3 +106,79 @@
  .dashboard-shortcut-icon{width:43px!important;height:43px!important;flex-basis:43px!important}
  .dashboard-shortcut-copy{padding-top:72px!important}
 }
+
+
+/* Home cards: use only the photographic portion of each artwork tile.
+   The source sprite contains its own emblem, title and CTA; cropping to the
+   clean photo band prevents those baked-in elements from duplicating the
+   real, accessible HTML content rendered over the card. */
+.dashboard-shortcut{
+  background-image:url('../assets/subjects-sprite.webp')!important;
+  background-size:200% 1300%!important;
+  background-repeat:no-repeat!important;
+  background-color:#090a0b!important;
+}
+.dashboard-shortcut--library{background-position:0% 0%!important}
+.dashboard-shortcut--history{background-position:100% 0%!important}
+.dashboard-shortcut--islamic{background-position:0% 38.46%!important}
+.dashboard-shortcut--arabic{background-position:100% 38.46%!important}
+.dashboard-shortcut--english{background-position:0% 76.92%!important}
+.dashboard-shortcut--business{background-position:100% 76.92%!important}
+.dashboard-shortcut:before{
+  z-index:0!important;
+  background:linear-gradient(180deg,
+    rgba(5,6,7,.02) 0%,
+    rgba(5,6,7,.12) 22%,
+    rgba(5,6,7,.48) 43%,
+    rgba(5,6,7,.88) 68%,
+    #070808 100%)!important;
+}
+.dashboard-shortcut:after{
+  z-index:1!important;inset:6px!important;
+  border:1px solid rgba(235,198,132,.28)!important;
+  border-radius:15px!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.09)!important;
+}
+.dashboard-card-topline{
+  top:32%!important;left:50%!important;z-index:2!important;
+}
+.dashboard-shortcut-icon{
+  width:48px!important;height:48px!important;flex-basis:48px!important;
+  background:rgba(8,9,9,.88)!important;
+  border:1px solid rgba(242,211,153,.9)!important;
+  color:#f3d69e!important;
+  box-shadow:0 5px 18px rgba(0,0,0,.52),0 0 13px rgba(218,174,101,.16)!important;
+  backdrop-filter:blur(5px)!important;
+}
+.dashboard-shortcut-copy{
+  z-index:2!important;padding-top:82px!important;
+}
+.dashboard-shortcut-copy strong{
+  color:#fff8eb!important;font-size:clamp(15px,1.35vw,18px)!important;
+  text-shadow:0 2px 12px rgba(0,0,0,.95)!important;
+}
+.dashboard-shortcut-copy small{
+  color:#e6d9c3!important;font-size:11px!important;
+  text-shadow:0 2px 9px rgba(0,0,0,.98)!important;
+}
+.dashboard-shortcut-cta{
+  z-index:2!important;min-width:124px!important;
+  padding:10px 14px!important;margin-top:12px!important;
+  border:1px solid rgba(255,239,209,.78)!important;
+  background:linear-gradient(135deg,#f7e8ca 0%,#e5c184 62%,#c18b48 100%)!important;
+  color:#21170d!important;font-size:11px!important;font-weight:800!important;
+  box-shadow:0 7px 19px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.45)!important;
+}
+.dashboard-shortcut-cta b{font-size:15px!important}
+@media(max-width:760px){
+  .dashboard-shortcut{min-height:204px!important;aspect-ratio:.88/1!important;padding:12px!important}
+  .dashboard-shortcut:before{background:linear-gradient(180deg,
+    rgba(5,6,7,.01) 0%,rgba(5,6,7,.13) 22%,rgba(5,6,7,.52) 44%,
+    rgba(5,6,7,.91) 69%,#070808 100%)!important}
+  .dashboard-card-topline{top:31%!important}
+  .dashboard-shortcut-icon{width:43px!important;height:43px!important;flex-basis:43px!important}
+  .dashboard-shortcut-copy{padding-top:75px!important;gap:5px!important}
+  .dashboard-shortcut-copy strong{font-size:13px!important}
+  .dashboard-shortcut-copy small{font-size:9px!important}
+  .dashboard-shortcut-cta{min-width:112px!important;margin-top:9px!important;padding:8px 11px!important;font-size:9px!important}
+}
