@@ -208,18 +208,35 @@ function requestPersistentLocalStorage(): void {
 }
 
 function PdfReader({
-  file, title, initialPage, onPageChange,
+  file, title, initialPage, onPageChange, onClose,
 }: {
-  file: Blob; title: string; initialPage: number; onPageChange: (page: number) => void;
+  file: Blob;
+  title: string;
+  initialPage: number;
+  onPageChange: (page: number) => void;
+  onClose: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pageContainerRef = useRef<HTMLDivElement>(null);
   const [pdfDocument, setPdfDocument] = useState<any>(null);
   const [page, setPage] = useState(Math.max(1, initialPage || 1));
   const [pageInput, setPageInput] = useState(String(Math.max(1, initialPage || 1)));
-  const [containerWidth, setContainerWidth] = useState(0);
+  const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchPages, setSearchPages] = useState<number[]>([]);
+  const [searchIndex, setSearchIndex] = useState(-1);
+  const [searchBusy, setSearchBusy] = useState(false);
+  const [searchMessage, setSearchMessage] = useState('');
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   useEffect(() => {
     let active = true;
@@ -260,15 +277,15 @@ function PdfReader({
   useEffect(() => {
     const element = pageContainerRef.current;
     if (!element) return;
-    const updateWidth = () => setContainerWidth(element.clientWidth);
-    updateWidth();
+    const updateSize = () => setContainerSize({ width: element.clientWidth, height: element.clientHeight });
+    updateSize();
     if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(updateWidth);
+      const observer = new ResizeObserver(updateSize);
       observer.observe(element);
       return () => observer.disconnect();
     }
-    window.addEventListener('resize', updateWidth);
-    return () => window.removeEventListener('resize', updateWidth);
+    window.addEventListener('resize', updateSize);
+    return () => window.removeEventListener('resize', updateSize);
   }, []);
 
   useEffect(() => {
@@ -279,17 +296,19 @@ function PdfReader({
       try {
         const pdfPage = await pdfDocument.getPage(page);
         if (!active || !canvasRef.current || !pageContainerRef.current) return;
-        // Respect each PDF page's embedded rotation and its own page dimensions.
         const rotation = Number(pdfPage.rotate) || 0;
         const naturalViewport = pdfPage.getViewport({ scale: 1, rotation });
-        const availableWidth = Math.max(180, (containerWidth || pageContainerRef.current.clientWidth || 720) - 28);
-        const scale = availableWidth / naturalViewport.width;
-        const viewport = pdfPage.getViewport({ scale, rotation });
+        // Fit the complete page inside the available reader area (width AND height).
+        const availableWidth = Math.max(180, (containerSize.width || pageContainerRef.current.clientWidth || 720) - 32);
+        const availableHeight = Math.max(180, (containerSize.height || pageContainerRef.current.clientHeight || 720) - 32);
+        const fitScale = Math.min(
+          availableWidth / naturalViewport.width,
+          availableHeight / naturalViewport.height,
+        );
+        const viewport = pdfPage.getViewport({ scale: Math.max(0.1, fitScale), rotation });
         const canvas = canvasRef.current;
         const context = canvas.getContext('2d', { alpha: false });
         if (!context) return;
-        // Cap device pixel ratio and canvas area to avoid excessive WebView memory use.
-        // Large or malformed PDF pages must not allocate unbounded backing canvases.
         const requestedRatio = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
         const viewportPixels = Math.max(1, viewport.width * viewport.height);
         const pixelRatio = Math.min(requestedRatio, Math.sqrt(MAX_PDF_CANVAS_PIXELS / viewportPixels));
@@ -313,7 +332,7 @@ function PdfReader({
     setError('');
     void renderPage();
     return () => { active = false; if (renderTask) renderTask.cancel(); };
-  }, [pdfDocument, page, containerWidth]);
+  }, [pdfDocument, page, containerSize]);
 
   function changePage(nextPage: number) {
     if (!pdfDocument || !Number.isFinite(nextPage)) return;
@@ -333,28 +352,112 @@ function PdfReader({
     changePage(requestedPage);
   }
 
+  async function searchBook(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const term = searchQuery.trim().normalize('NFC').toLocaleLowerCase();
+    if (!pdfDocument || !term || searchBusy) return;
+    setSearchBusy(true);
+    setSearchPages([]);
+    setSearchIndex(-1);
+    setSearchMessage('جارٍ البحث داخل الكتاب…');
+    const matches: number[] = [];
+    try {
+      for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber += 1) {
+        try {
+          const pdfPage = await pdfDocument.getPage(pageNumber);
+          const textContent = await pdfPage.getTextContent();
+          const pageText = textContent.items
+            .map((item: any) => typeof item.str === 'string' ? item.str : '')
+            .join(' ')
+            .normalize('NFC')
+            .toLocaleLowerCase();
+          if (pageText.includes(term)) matches.push(pageNumber);
+        } catch (pageError) {
+          console.warn('EduTrack could not search PDF page:', pageNumber, pageError);
+        }
+        if (pageNumber % 12 === 0) {
+          setSearchMessage('جارٍ فحص الصفحة ' + pageNumber + ' من ' + pdfDocument.numPages + '…');
+          await new Promise(resolve => window.setTimeout(resolve, 0));
+        }
+      }
+      setSearchPages(matches);
+      if (matches.length) {
+        setSearchIndex(0);
+        changePage(matches[0]);
+        setSearchMessage('وُجد النص في ' + matches.length + ' صفحة.');
+      } else {
+        setSearchMessage('لم يتم العثور على هذا النص في الكتاب.');
+      }
+    } catch (searchError) {
+      console.error('EduTrack PDF text search failed:', searchError);
+      setSearchMessage('تعذّر البحث في هذا الملف.');
+    } finally {
+      setSearchBusy(false);
+    }
+  }
+
+  function moveSearchResult(direction: number) {
+    if (!searchPages.length) return;
+    const nextIndex = (searchIndex + direction + searchPages.length) % searchPages.length;
+    setSearchIndex(nextIndex);
+    changePage(searchPages[nextIndex]);
+  }
+
   return (
-    <div className="pdfjs-reader">
-      {loading && <p className="library-message">جارٍ فتح {title} من ذاكرة الجهاز…</p>}
-      {error && <div className="library-message pdfjs-error" role="alert">{error}</div>}
-      {pdfDocument && (
-        <div className="pdfjs-toolbar">
-          <button className="outline-btn" disabled={page <= 1} onClick={() => changePage(page - 1)}>السابق</button>
-          <form className="pdfjs-page-jump" onSubmit={submitPage}>
-            <label htmlFor="edutrack-page-number">رقم الصفحة</label>
-            <input id="edutrack-page-number" type="number" inputMode="numeric" min="1" max={pdfDocument.numPages}
-              value={pageInput} onChange={event => setPageInput(event.target.value)}
-              onBlur={() => { if (!pageInput.trim()) setPageInput(String(page)); }}
-              aria-label="اكتب رقم الصفحة للانتقال إليها" />
-            <span>من {pdfDocument.numPages}</span>
-            <button className="primary-btn pdfjs-go-button" type="submit">اذهب</button>
-          </form>
-          <button className="outline-btn" disabled={page >= pdfDocument.numPages} onClick={() => changePage(page + 1)}>التالي</button>
+    <div className="pdf-reader-fullscreen">
+      <header className="pdf-reader-topbar">
+        <div className="pdf-reader-heading">
+          <button type="button" className="pdf-reader-back" onClick={onClose} aria-label="العودة إلى المكتبة">
+            <span aria-hidden="true">‹</span><b>رجوع</b>
+          </button>
+          <div className="pdf-reader-book-title">
+            <strong>{title}</strong>
+            <small>{pdfDocument ? 'كتاب PDF · ' + pdfDocument.numPages + ' صفحة' : 'عارض الكتب'}</small>
+          </div>
         </div>
-      )}
-      <div className="pdfjs-page" ref={pageContainerRef}>
-        <canvas ref={canvasRef} aria-label={'صفحة ' + page + ' من ' + title} />
-      </div>
+        <form className="pdf-reader-search" onSubmit={searchBook}>
+          <span className="pdf-reader-search-icon" aria-hidden="true">⌕</span>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={event => setSearchQuery(event.target.value)}
+            placeholder="ابحث داخل الكتاب…"
+            aria-label="ابحث داخل الكتاب"
+            disabled={!pdfDocument || searchBusy}
+          />
+          <button type="submit" disabled={!pdfDocument || searchBusy || !searchQuery.trim()}>
+            {searchBusy ? '…' : 'بحث'}
+          </button>
+          <div className="pdf-reader-search-results">
+            <button type="button" onClick={() => moveSearchResult(-1)} disabled={!searchPages.length || searchBusy} aria-label="نتيجة البحث السابقة">↑</button>
+            <span>{searchIndex >= 0 ? (searchIndex + 1) + '/' + searchPages.length : '—'}</span>
+            <button type="button" onClick={() => moveSearchResult(1)} disabled={!searchPages.length || searchBusy} aria-label="نتيجة البحث التالية">↓</button>
+          </div>
+        </form>
+        <div className="pdf-reader-search-status" aria-live="polite">{searchMessage}</div>
+      </header>
+
+      <main className="pdf-reader-stage-wrap">
+        {loading && <p className="pdf-reader-state">جارٍ فتح {title}…</p>}
+        {error && <div className="pdf-reader-state pdfjs-error" role="alert">{error}</div>}
+        <div className="pdfjs-page pdf-reader-stage" ref={pageContainerRef}>
+          <canvas ref={canvasRef} aria-label={'صفحة ' + page + ' من ' + title} />
+        </div>
+      </main>
+
+      <footer className="pdf-reader-bottom-bar">
+        <button type="button" className="pdf-reader-page-button" disabled={!pdfDocument || page <= 1} onClick={() => changePage(page - 1)}>السابق</button>
+        <form className="pdfjs-page-jump pdf-reader-page-jump" onSubmit={submitPage}>
+          <label htmlFor="edutrack-page-number">الصفحة</label>
+          <input id="edutrack-page-number" type="number" inputMode="numeric" min="1" max={pdfDocument?.numPages || 1}
+            value={pageInput} onChange={event => setPageInput(event.target.value)}
+            onBlur={() => { if (!pageInput.trim()) setPageInput(String(page)); }}
+            aria-label="اكتب رقم الصفحة للانتقال إليها" />
+          <span>من {pdfDocument?.numPages || '—'}</span>
+          <button className="pdf-reader-go" type="submit" disabled={!pdfDocument}>اذهب</button>
+        </form>
+        <button type="button" className="pdf-reader-page-button" disabled={!pdfDocument || page >= pdfDocument.numPages} onClick={() => changePage(page + 1)}>التالي</button>
+      </footer>
     </div>
   );
 }
@@ -709,23 +812,13 @@ export default function Library({ userId, initialSubject = null }: { userId: str
 
       {opened && (
         <div className="pdf-viewer-overlay" role="dialog" aria-modal="true" aria-label={opened.title}>
-          <div className="pdf-viewer-panel">
-            <div className="pdf-viewer-head">
-              <div>
-                <b>{opened.title}</b>
-                <small>ملف محلي · عارض PDF داخل EduTrack</small>
-              </div>
-              <div className="pdf-viewer-tools">
-                <button className="outline-btn" onClick={() => setOpened(null)}>إغلاق ✕</button>
-              </div>
-            </div>
-            <PdfReader key={opened.id} file={opened.blob} title={opened.title} initialPage={opened.lastPage}
-              onPageChange={nextPage => {
-                setOpened(current => current?.id === opened.id ? { ...current, lastPage: nextPage } : current);
-                setBooks(current => current.map(book => book.id === opened.id ? { ...book, lastPage: nextPage } : book));
-                void saveBookLastPage(opened.id, nextPage, userId).catch(error => console.error('EduTrack last-page bookmark save failed:', error));
-              }} />
-          </div>
+          <PdfReader key={opened.id} file={opened.blob} title={opened.title} initialPage={opened.lastPage}
+            onClose={() => setOpened(null)}
+            onPageChange={nextPage => {
+              setOpened(current => current?.id === opened.id ? { ...current, lastPage: nextPage } : current);
+              setBooks(current => current.map(book => book.id === opened.id ? { ...book, lastPage: nextPage } : book));
+              void saveBookLastPage(opened.id, nextPage, userId).catch(error => console.error('EduTrack last-page bookmark save failed:', error));
+            }} />
         </div>
       )}
     </section>
