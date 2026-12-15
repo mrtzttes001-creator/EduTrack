@@ -72,10 +72,10 @@ const nav: { id: Page; label: string; short: string }[] = [
   { id: 'performance', label: 'التحصيل', short: '05' },
   { id: 'teachers', label: 'المعلمون', short: '06' },
   { id: 'news', label: 'الأخبار التعليمية', short: '07' },
-  { id: 'library', label: 'المكتبة', short: '07' },
-  { id: 'alarm', label: 'المنبّه الدراسي', short: '08' },
-  { id: 'final-exams', label: 'الامتحانات النهائية', short: '09' },
-  { id: 'feedback', label: 'التقييم والملاحظات', short: '10' },
+  { id: 'library', label: 'المكتبة', short: '08' },
+  { id: 'alarm', label: 'المنبّه الدراسي', short: '09' },
+  { id: 'final-exams', label: 'الامتحانات النهائية', short: '10' },
+  { id: 'feedback', label: 'التقييم والملاحظات', short: '11' },
 ];
 
 const timetable = [
