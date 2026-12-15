@@ -352,8 +352,8 @@ async function ingestOfficialNews(supabaseUrl: string) {
 }
 
 const TRUSTED_NEWS_SOURCES: Record<string, { name: string; page: string; host: string }> = {
-  moehrd: { name: "وزارة التربية والتعليم وتنمية الموارد البشرية", page: "https://moehrd.gov.jo", host: "moehrd.gov.jo" },
-  petra_education: { name: "وكالة الأنباء الأردنية - بترا", page: "https://petra.gov.jo", host: "petra.gov.jo" },
+  moehrd: { name: "وزارة التربية والتعليم وتنمية الموارد البشرية", page: "https://moehrd.gov.jo/", host: "moehrd.gov.jo" },
+  petra_education: { name: "وكالة الأنباء الأردنية - بترا", page: "https://petra.gov.jo/", host: "petra.gov.jo" },
 };
 
 async function verifyGitHubCollector(request: Request, dryRun: boolean): Promise<boolean> {
