@@ -403,7 +403,9 @@ async function ingestExternalNews(supabaseUrl: string, body: Record<string, unkn
     const publishedMs = Date.parse(publishedAt);
     let parsedUrl: URL | null = null;
     try { parsedUrl = new URL(articleUrl); } catch { parsedUrl = null; }
-    if (!source || !parsedUrl || parsedUrl.protocol !== "https:" || parsedUrl.hostname !== source.host
+    const trustedArticleHost = parsedUrl?.hostname === source?.host
+      || (parsedUrl?.hostname === "news.google.com" && parsedUrl.pathname.startsWith("/rss/articles/"));
+    if (!source || !parsedUrl || parsedUrl.protocol !== "https:" || !trustedArticleHost
       || sourcePageUrl !== source.page || title.length < 5 || !Number.isFinite(publishedMs)
       || publishedMs > now + 5 * 60 * 1000 || now - publishedMs > 24 * 60 * 60 * 1000) {
       rejected++;
