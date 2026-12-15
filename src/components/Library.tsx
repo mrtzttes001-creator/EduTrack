@@ -255,7 +255,7 @@ function PdfReader({
     }
     void loadPdfFromLocalBlob();
     return () => { active = false; if (loadingTask) void loadingTask.destroy(); };
-  }, [file, initialPage, onPageChange]);
+  }, [file]);
 
   useEffect(() => {
     const element = pageContainerRef.current;
