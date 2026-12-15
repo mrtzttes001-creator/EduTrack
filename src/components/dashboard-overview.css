@@ -182,3 +182,188 @@
   .dashboard-shortcut-copy small{font-size:9px!important}
   .dashboard-shortcut-cta{min-width:112px!important;margin-top:9px!important;padding:8px 11px!important;font-size:9px!important}
 }
+
+
+/* High-resolution photographic home cards.
+   All photographs are direct Unsplash CDN assets, not illustrations or text-baked tiles:
+   Library — Fer Troulik; Jerash — Hongbin; Islamic architecture — Mario La Pergola;
+   Arabic manuscript — The Cleveland Museum of Art (public-domain manuscript);
+   London — Muhammed Fardeen Finos; Business skyline — NIR HIMI.
+*/
+.dashboard-shortcut{
+  background-color:#08090a!important;
+  background-image:var(--dashboard-photo)!important;
+  background-size:cover!important;
+  background-repeat:no-repeat!important;
+  background-attachment:scroll!important;
+  background-position:center center!important;
+  filter:none!important;
+}
+.dashboard-shortcut--library{
+  --dashboard-photo:url("https://images.unsplash.com/photo-1760166699654-5d0e10f51994?auto=format&fit=crop&w=1600&q=85");
+  background-position:center 44%!important;
+}
+.dashboard-shortcut--history{
+  --dashboard-photo:url("https://images.unsplash.com/photo-1706847139278-1cb6c848e617?auto=format&fit=crop&w=1600&q=85");
+  background-position:center 48%!important;
+}
+.dashboard-shortcut--islamic{
+  --dashboard-photo:url("https://images.unsplash.com/photo-1621419202928-c6b8c1493043?auto=format&fit=crop&w=1600&q=85");
+  background-position:center 46%!important;
+}
+.dashboard-shortcut--arabic{
+  --dashboard-photo:url("https://images.unsplash.com/photo-1720701575651-3d84bb362cf1?auto=format&fit=crop&w=1600&q=85");
+  background-position:center 52%!important;
+}
+.dashboard-shortcut--english{
+  --dashboard-photo:url("https://images.unsplash.com/photo-1790877362226-5f69eb0bee75?auto=format&fit=crop&w=1600&q=85");
+  background-position:center 48%!important;
+}
+.dashboard-shortcut--business{
+  --dashboard-photo:url("https://images.unsplash.com/photo-1774112168746-8e9ab237c4d7?auto=format&fit=crop&w=1600&q=85");
+  background-position:center 50%!important;
+}
+.dashboard-shortcut:before{
+  z-index:0!important;
+  background:linear-gradient(180deg,
+    rgba(4,5,7,.04) 0%,
+    rgba(4,5,7,.08) 27%,
+    rgba(4,5,7,.28) 47%,
+    rgba(4,5,7,.78) 70%,
+    rgba(4,5,7,.97) 100%)!important;
+}
+.dashboard-card-topline{
+  top:27%!important;
+  left:50%!important;
+  z-index:2!important;
+}
+.dashboard-shortcut-copy{
+  z-index:2!important;
+  padding-top:72px!important;
+}
+.dashboard-shortcut-copy strong{
+  font-size:clamp(14px,1.35vw,18px)!important;
+  text-shadow:0 2px 12px rgba(0,0,0,.96)!important;
+}
+.dashboard-shortcut-copy small{
+  font-size:11px!important;
+  text-shadow:0 2px 10px rgba(0,0,0,.98)!important;
+}
+.dashboard-shortcut-cta{
+  z-index:2!important;
+  border:1px solid rgba(255,239,209,.8)!important;
+  background:linear-gradient(135deg,#f7e8ca 0%,#e5c184 62%,#c18b48 100%)!important;
+  color:#21170d!important;
+  box-shadow:0 7px 19px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.45)!important;
+}
+@media(max-width:760px){
+  .dashboard-shortcut{
+    min-height:204px!important;
+    aspect-ratio:.88/1!important;
+    background-size:cover!important;
+  }
+  .dashboard-shortcut:before{
+    background:linear-gradient(180deg,
+      rgba(4,5,7,.03) 0%,
+      rgba(4,5,7,.1) 27%,
+      rgba(4,5,7,.34) 47%,
+      rgba(4,5,7,.82) 70%,
+      rgba(4,5,7,.98) 100%)!important;
+  }
+  .dashboard-card-topline{top:26%!important}
+  .dashboard-shortcut-copy{padding-top:70px!important;gap:5px!important}
+}
+
+
+/* Stable grid sizing: keep each photographic card in its own grid cell.
+   Explicit stretch sizing and auto rows avoid the former min-height/aspect-ratio
+   conflict on narrow Android WebViews, where cards could visually collide. */
+.dashboard-shortcut-grid{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(222px,auto)!important;
+  align-items:stretch!important;
+  justify-items:stretch!important;
+  gap:15px!important;
+  min-width:0!important;
+}
+.dashboard-shortcut{
+  display:flex!important;
+  position:relative!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  align-self:stretch!important;
+  justify-self:stretch!important;
+  aspect-ratio:auto!important;
+  margin:0!important;
+  transform:none;
+}
+.dashboard-shortcut-copy{
+  min-width:0!important;
+  overflow-wrap:anywhere!important;
+}
+.dashboard-shortcut-cta{
+  max-width:100%!important;
+  flex:0 0 auto!important;
+}
+@media(max-width:1000px){
+  .dashboard-shortcut-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-rows:minmax(210px,auto)!important;
+    gap:13px!important;
+  }
+}
+@media(max-width:760px){
+  .dashboard-shortcut-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-rows:minmax(204px,auto)!important;
+    gap:12px!important;
+  }
+  .dashboard-shortcut{
+    width:100%!important;
+    height:100%!important;
+    min-height:204px!important;
+    aspect-ratio:auto!important;
+    padding:12px!important;
+    border-radius:17px!important;
+    transform:none!important;
+  }
+  .dashboard-shortcut:hover,
+  .dashboard-shortcut:active{
+    transform:none!important;
+  }
+  .dashboard-shortcut-copy{
+    padding-top:70px!important;
+    gap:5px!important;
+  }
+  .dashboard-shortcut-copy strong{
+    font-size:13px!important;
+    line-height:1.5!important;
+  }
+  .dashboard-shortcut-copy small{
+    font-size:10px!important;
+    line-height:1.6!important;
+  }
+  .dashboard-shortcut-cta{
+    min-width:0!important;
+    width:max-content!important;
+    max-width:100%!important;
+    margin-top:9px!important;
+    padding:9px 12px!important;
+    white-space:normal!important;
+  }
+}
+@media(max-width:340px){
+  .dashboard-shortcut-grid{
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-auto-rows:minmax(190px,auto)!important;
+    gap:12px!important;
+  }
+  .dashboard-shortcut{
+    min-height:190px!important;
+  }
+}
