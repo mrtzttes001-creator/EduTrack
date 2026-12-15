@@ -7,7 +7,7 @@ const FIREBASE_JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/ser
 const SOURCES = [
   { key: "moehrd", name: "وزارة التربية والتعليم وتنمية الموارد البشرية", page: "https://moehrd.gov.jo/ar/news", host: "moehrd.gov.jo" },
   { key: "moehrd_directorates", name: "وزارة التربية والتعليم – أخبار المديريات", page: "https://moehrd.gov.jo/directories-news", host: "moehrd.gov.jo" },
-  { key: "petra_education", name: "وكالة الأنباء الأردنية – بترا", page: "https://petra.gov.jo/ar/news/search/category/education-higher-learning", host: "petra.gov.jo" },
+  { key: "petra_education", name: "وكالة الأنباء الأردنية – بترا", page: "https://petra.gov.jo/en/news/search/title/education", host: "petra.gov.jo" },
 ] as const;
 
 const EDUCATION_KEYWORDS = [
