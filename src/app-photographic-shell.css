@@ -126,3 +126,25 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .page-content{padding:22px 15px calc(104px + env(safe-area-inset-bottom))!important}
   .topbar{background:rgba(9,9,9,.97)!important}
 }
+
+
+/* Six compact items fit the mobile navigation while preserving the new News entry. */
+@media(max-width:760px){
+  .mobile-bottom-nav{
+    display:grid!important;
+    grid-template-columns:repeat(6,minmax(0,1fr))!important;
+    gap:2px!important;
+  }
+  .mobile-bottom-nav button{
+    min-width:0!important;
+    padding-inline:2px!important;
+    gap:3px!important;
+  }
+  .mobile-bottom-nav button small{
+    max-width:100%!important;
+    overflow:hidden!important;
+    font-size:8px!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+  }
+}
