@@ -76,16 +76,24 @@ async function verifyIngestRequest(request: Request, supabaseUrl: string): Promi
 }
 
 function decodeHtml(value: string): string {
-  return value
-    .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
-    .replace(/&#(\d+);/g, (_match, number) => String.fromCodePoint(Number(number)))
-    .replace(/&#x([0-9a-f]+);/gi, (_match, number) => String.fromCodePoint(parseInt(number, 16)));
+  const named: Record<string, string> = {
+    nbsp: " ", amp: "&", quot: '"', apos: "'", "#39": "'", lt: "<", gt: ">",
+  };
+  return value.replace(/&(?:nbsp|amp|quot|apos|#39|lt|gt|#\d{1,7}|#x[0-9a-f]{1,6});/gi, entity => {
+    const key = entity.slice(1, -1).toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(named, key)) return named[key];
+    const codePoint = key.startsWith("#x")
+      ? Number.parseInt(key.slice(2), 16)
+      : Number.parseInt(key.slice(1), 10);
+    if (!Number.isInteger(codePoint) || codePoint < 0 || codePoint > 0x10ffff
+      || (codePoint >= 0xd800 && codePoint <= 0xdfff)) return " ";
+    return String.fromCodePoint(codePoint);
+  });
 }
 
 function cleanText(value: string, max = 500): string {
-  return decodeHtml(value.replace(/<script\b[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style\b[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " "))
+  return decodeHtml(value.replace(/<script\b[\s\S]*?<\/script\s*>/gi, " ")
+    .replace(/<style\b[\s\S]*?<\/style\s*>/gi, " ").replace(/<[^>]+>/g, " "))
     .replace(/\s+/g, " ").trim().slice(0, max);
 }
 
