@@ -160,7 +160,7 @@ function isAllowedArticleUrl(rawUrl: string, expectedHost: string, baseUrl: stri
   try {
     const url = new URL(rawUrl, baseUrl);
     if (url.protocol !== "https:" || url.hostname !== expectedHost) return null;
-    if (url.pathname === "/" || url.pathname === "/ar/news" || url.pathname === "/ar/news/"
+    if (url.pathname === new URL(baseUrl).pathname || url.pathname === "/" || url.pathname === "/ar/news" || url.pathname === "/ar/news/"
       || url.pathname.endsWith("/directories-news")) return null;
     if (url.pathname.includes("/search/category/") || url.searchParams.has("page")) return null;
     url.hash = "";
@@ -244,11 +244,12 @@ async function fetchText(url: string): Promise<string | null> {
   try {
     const response = await fetch(url, {
       headers: {
-        "User-Agent": "EduTrackOfficialNewsBot/1.0 (+https://mrtzttes001-creator.github.io/EduTrack/)",
-        "Accept": "text/html,application/xhtml+xml",
-        "Accept-Language": "ar,en;q=0.8",
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+        "Accept-Language": "ar-JO,ar;q=0.9,en-US;q=0.8,en;q=0.7",
+        "Cache-Control": "no-cache",
       },
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) {
       console.warn("Official news source returned HTTP", response.status, url);
