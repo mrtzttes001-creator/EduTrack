@@ -147,8 +147,8 @@ function AppBootstrap() {
             border: 0,
             borderRadius: '12px',
             padding: '13px 22px',
-            background: '#e8ca88',
-            color: '#10232b',
+            background: '#d9b477',
+            color: '#21180e',
             font: 'inherit',
             fontWeight: 700,
           }}
@@ -176,7 +176,7 @@ function AppBootstrap() {
       }}
     >
       <strong style={{ color: '#d9b477', letterSpacing: '.12em' }}>EduTrack</strong>
-      <p style={{ color: '#b7c4c9' }}>يتم تجهيز المنصة...</p>
+      <p style={{ color: '#b8ad9a' }}>يتم تجهيز المنصة...</p>
     </main>
   );
 }
