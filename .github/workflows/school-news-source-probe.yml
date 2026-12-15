@@ -1,0 +1,44 @@
+name: School news source connectivity probe
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/school-news-source-probe.yml"
+  schedule:
+    - cron: "*/5 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: school-news-source-probe
+  cancel-in-progress: true
+
+jobs:
+  probe-official-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Probe official Jordanian education sources
+        shell: bash
+        run: |
+          set +e
+          failed=0
+          probe() {
+            label="$1"
+            url="$2"
+            result="$(curl --location --silent --show-error --max-time 18 --output /tmp/source.html --write-out '%{http_code} %{url_effective}' "$url" 2>&1)"
+            code="$(printf '%s' "$result" | awk '{print $1}')"
+            bytes="$(wc -c < /tmp/source.html 2>/dev/null || echo 0)"
+            if [ "$code" = "200" ] && [ "$bytes" -gt 1000 ]; then
+              echo "PASS | $label | HTTP $code | $bytes bytes | $result"
+            else
+              echo "FAIL | $label | $result | $bytes bytes"
+              failed=1
+            fi
+          }
+          probe "Jordan Ministry news" "https://moehrd.gov.jo/ar/news"
+          probe "Jordan education directorates" "https://moehrd.gov.jo/directories-news"
+          probe "Petra education news" "https://petra.gov.jo/en/news/search/title/education"
+          exit "$failed"
