@@ -59,7 +59,7 @@ jobs:
                       root = ET.fromstring(response.read())
                   items = root.findall(".//item")
                   print("RSS", key, "items", len(items))
-                  for item in items:
+                  for item in items[:25]:
                       title = (item.findtext("title") or "").strip()
                       link = (item.findtext("link") or "").strip()
                       date_raw = (item.findtext("pubDate") or "").strip()
