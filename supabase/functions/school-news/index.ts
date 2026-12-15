@@ -351,6 +351,84 @@ async function ingestOfficialNews(supabaseUrl: string) {
   return { sourcesRead, articlesAdded, articlesSkipped, sourceErrors, checkedAt: nowIso };
 }
 
+const TRUSTED_NEWS_SOURCES: Record<string, { name: string; page: string; host: string }> = {
+  moehrd: { name: "وزارة التربية والتعليم وتنمية الموارد البشرية", page: "https://moehrd.gov.jo", host: "moehrd.gov.jo" },
+  petra_education: { name: "وكالة الأنباء الأردنية - بترا", page: "https://petra.gov.jo", host: "petra.gov.jo" },
+};
+
+async function verifyGitHubCollector(request: Request): Promise<boolean> {
+  const token = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "") || "";
+  const runId = request.headers.get("x-github-run-id") || "";
+  const repository = request.headers.get("x-github-repository") || "";
+  const workflowRef = request.headers.get("x-github-workflow-ref") || "";
+  const event = request.headers.get("x-github-event") || "";
+  if (!token || !/^\\d{5,}$/.test(runId) || repository !== "mrtzttes001-creator/EduTrack") return false;
+  if (!workflowRef.includes(".github/workflows/school-news-source-probe.yml@")) return false;
+  if (event !== "schedule" && event !== "workflow_dispatch") return false;
+
+  try {
+    const response = await fetch("https://api.github.com/repos/" + repository + "/actions/runs/" + runId, {
+      headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return false;
+    const run = await response.json();
+    if (run.repository?.full_name !== repository || run.workflow_id !== 455109068 || run.status !== "in_progress") return false;
+    if (run.event !== event || run.head_branch !== workflowRef.split("@").pop()) return false;
+    if (event === "schedule" && run.head_branch !== "main") return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function ingestExternalNews(supabaseUrl: string, body: Record<string, unknown>) {
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  const input = Array.isArray(body.articles) ? body.articles.slice(0, 40) : [];
+  const dryRun = body.dryRun === true;
+  let accepted = 0;
+  let rejected = 0;
+  const prepared: Array<Record<string, unknown>> = [];
+
+  for (const item of input) {
+    if (!item || typeof item !== "object") { rejected++; continue; }
+    const article = item as Record<string, unknown>;
+    const source = typeof article.source_key === "string" ? TRUSTED_NEWS_SOURCES[article.source_key] : undefined;
+    const title = typeof article.title === "string" ? article.title.trim().slice(0, 240) : "";
+    const articleUrl = typeof article.article_url === "string" ? article.article_url : "";
+    const sourcePageUrl = typeof article.source_page_url === "string" ? article.source_page_url : "";
+    const publishedAt = typeof article.published_at === "string" ? article.published_at : "";
+    const publishedMs = Date.parse(publishedAt);
+    let parsedUrl: URL | null = null;
+    try { parsedUrl = new URL(articleUrl); } catch { parsedUrl = null; }
+    if (!source || !parsedUrl || parsedUrl.protocol !== "https:" || parsedUrl.hostname !== source.host
+      || sourcePageUrl !== source.page || title.length < 5 || !Number.isFinite(publishedMs)
+      || publishedMs > now + 5 * 60 * 1000 || now - publishedMs > 24 * 60 * 60 * 1000) {
+      rejected++;
+      continue;
+    }
+    const precision = article.published_precision === "date" || article.published_precision === "minute"
+      ? article.published_precision : "second";
+    prepared.push({
+      source_key: article.source_key, source_name: source.name, source_page_url: source.page,
+      article_url: parsedUrl.toString(), title, excerpt: typeof article.excerpt === "string" ? article.excerpt.slice(0, 360) : "",
+      published_at: new Date(publishedMs).toISOString(), published_precision: precision,
+      fetched_at: nowIso, expires_at: new Date(publishedMs + 24 * 60 * 60 * 1000).toISOString(),
+    });
+    accepted++;
+  }
+
+  if (!dryRun) {
+    await postgrest(supabaseUrl, "school_news?expires_at=lte." + encodeURIComponent(nowIso), "DELETE", undefined, "return=minimal");
+    if (prepared.length) {
+      await postgrest(supabaseUrl, "school_news?on_conflict=article_url", "POST", prepared,
+        "resolution=ignore-duplicates,return=minimal");
+    }
+  }
+  return { received: input.length, accepted, rejected, saved: dryRun ? 0 : prepared.length, dryRun, checkedAt: nowIso };
+}
+
 async function listNews(supabaseUrl: string, uid: string) {
   const query = new URLSearchParams({
     select: "id,source_key,source_name,source_page_url,article_url,title,excerpt,published_at,published_precision,expires_at",
@@ -404,6 +482,10 @@ Deno.serve(async (request: Request) => {
     if (!supabaseUrl || !getServerKey()) return respond(503, { error: "SUPABASE_SERVER_CONFIG_MISSING" });
     const body = await request.json().catch(() => ({}));
 
+    if (body?.action === "ingest-external") {
+      if (!await verifyGitHubCollector(request)) return respond(401, { error: "GITHUB_COLLECTOR_AUTH_FAILED" });
+      return respond(200, await ingestExternalNews(supabaseUrl, body));
+    }
     if (body?.action === "ingest") {
       if (!await verifyIngestRequest(request, supabaseUrl)) return respond(401, { error: "INGEST_AUTH_FAILED" });
       return respond(200, await ingestOfficialNews(supabaseUrl));
