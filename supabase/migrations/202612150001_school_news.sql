@@ -2,6 +2,9 @@
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net;
 
+grant usage on schema cron to postgres;
+grant all privileges on all tables in schema cron to postgres;
+
 create table if not exists public.school_news (
   id uuid primary key default gen_random_uuid(),
   source_key text not null check (source_key in ('moehrd', 'moehrd_directorates', 'petra_education')),
