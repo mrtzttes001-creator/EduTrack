@@ -96,9 +96,15 @@ jobs:
           if not os.environ.get("SUPABASE_ANON_KEY"):
               raise SystemExit("Missing repository secret EDUTRACK_SUPABASE_ANON_KEY")
           payload = json.dumps({"action":"ingest-external","articles":articles,"dryRun":os.environ.get("DRY_RUN")=="true"}).encode()
+          gh_req=urllib.request.Request("https://api.github.com/repos/"+os.environ["GITHUB_REPOSITORY"]+"/actions/runs/"+os.environ["GITHUB_RUN_ID"],headers={
+              "Authorization":"Bearer "+os.environ["GITHUB_TOKEN"],"Accept":"application/vnd.github+json"
+          })
+          with urllib.request.urlopen(gh_req,timeout=10) as gh_response:
+              gh_run=json.loads(gh_response.read().decode())
+          print("GitHub run verification metadata:",json.dumps({"workflow_id":gh_run.get("workflow_id"),"status":gh_run.get("status"),"event":gh_run.get("event"),"branch":gh_run.get("head_branch"),"pull_requests":[p.get("number") for p in gh_run.get("pull_requests",[])]}))
           req=urllib.request.Request(os.environ["SUPABASE_URL"]+"/functions/v1/school-news",data=payload,method="POST",headers={
               "Content-Type":"application/json","apikey":os.environ["SUPABASE_ANON_KEY"],
-              "Authorization":"Bearer "+os.environ["GITHUB_TOKEN"],
+              "x-github-token":os.environ["GITHUB_TOKEN"],
               "x-github-run-id":os.environ["GITHUB_RUN_ID"],
               "x-github-repository":os.environ["GITHUB_REPOSITORY"],
               "x-github-workflow-ref":os.environ["GITHUB_WORKFLOW_REF"],
