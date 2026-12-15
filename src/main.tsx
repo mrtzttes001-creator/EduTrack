@@ -112,15 +112,15 @@ function AppBootstrap() {
           justifyItems: 'center',
           gap: '14px',
           padding: '28px',
-          background: '#09151d',
+          background: '#070809',
           color: '#f4f7f8',
           fontFamily: '"IBM Plex Sans Arabic", sans-serif',
           textAlign: 'center',
         }}
       >
-        <strong style={{ color: '#e8ca88', letterSpacing: '.12em' }}>EduTrack</strong>
+        <strong style={{ color: '#d9b477', letterSpacing: '.12em' }}>EduTrack</strong>
         <h1 style={{ margin: 0, fontSize: '23px' }}>تعذّر تحميل المنصة</h1>
-        <p style={{ maxWidth: '520px', margin: 0, color: '#b7c4c9', lineHeight: 1.8 }}>
+        <p style={{ maxWidth: '520px', margin: 0, color: '#b8ad9a', lineHeight: 1.8 }}>
           لم نتمكن من تحميل أحد ملفات التشغيل. تحقق من اتصال الإنترنت ثم أعد المحاولة.
         </p>
         <pre
@@ -131,7 +131,7 @@ function AppBootstrap() {
             whiteSpace: 'pre-wrap',
             direction: 'ltr',
             color: '#f0b8ae',
-            background: '#142630',
+            background: '#15130f',
             borderRadius: '12px',
             padding: '12px',
             fontSize: '12px',
@@ -147,8 +147,8 @@ function AppBootstrap() {
             border: 0,
             borderRadius: '12px',
             padding: '13px 22px',
-            background: '#e8ca88',
-            color: '#10232b',
+            background: '#d9b477',
+            color: '#21180e',
             font: 'inherit',
             fontWeight: 700,
           }}
@@ -170,13 +170,13 @@ function AppBootstrap() {
         alignContent: 'center',
         justifyItems: 'center',
         gap: '12px',
-        background: '#09151d',
+        background: '#070809',
         color: '#f4f7f8',
         fontFamily: '"IBM Plex Sans Arabic", sans-serif',
       }}
     >
-      <strong style={{ color: '#e8ca88', letterSpacing: '.12em' }}>EduTrack</strong>
-      <p style={{ color: '#b7c4c9' }}>يتم تجهيز المنصة...</p>
+      <strong style={{ color: '#d9b477', letterSpacing: '.12em' }}>EduTrack</strong>
+      <p style={{ color: '#b8ad9a' }}>يتم تجهيز المنصة...</p>
     </main>
   );
 }

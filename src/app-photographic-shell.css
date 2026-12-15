@@ -1,0 +1,128 @@
+/* Final application shell theme. Imported after the App component's CSS modules so
+   all routes keep the same charcoal / antique-gold identity after navigation. */
+:root{
+  color-scheme:dark;
+  --et-bg:#070809;
+  --et-surface:#11110f;
+  --et-surface-raised:#191713;
+  --et-gold:#d9b477;
+  --et-gold-bright:#f1d7a2;
+  --et-text:#f3ecdf;
+  --et-muted:#b8ad9a;
+  --et-border:rgba(222,181,111,.22);
+}
+html,body{
+  color:#f3ecdf!important;
+  background:#070809!important;
+}
+body{
+  background-image:radial-gradient(ellipse at 50% -10%,rgba(124,86,42,.14),transparent 42%),linear-gradient(180deg,#08090b,#050607 75%)!important;
+}
+.app-shell{
+  color:#f3ecdf!important;
+  background:radial-gradient(ellipse at 55% -12%,rgba(134,91,42,.12),transparent 38%),#070809!important;
+}
+.main-area,.page-content{background:transparent!important;color:#f3ecdf!important}
+.sidebar{
+  color:#f3ecdf!important;
+  background:linear-gradient(165deg,#121211 0%,#0c0c0c 60%,#070708 100%)!important;
+  border-left:1px solid rgba(223,185,119,.2)!important;
+  box-shadow:-18px 0 56px rgba(0,0,0,.5)!important;
+}
+.sidebar .brand strong,.sidebar .nav-item.selected{color:#fff1d2!important}
+.sidebar .brand small,.sidebar .side-caption{color:#c0b29b!important}
+.sidebar .nav-item{color:#b9b2a6!important;background:rgba(255,255,255,.018)!important}
+.sidebar .nav-item:hover{color:#fff4df!important;background:rgba(216,174,109,.09)!important;border-color:rgba(216,174,109,.18)!important}
+.sidebar .nav-item.selected{
+  background:linear-gradient(100deg,rgba(166,119,54,.25),rgba(74,56,35,.22))!important;
+  border-color:rgba(223,185,119,.34)!important;
+  box-shadow:inset -3px 0 #e2bd7c,0 8px 22px rgba(0,0,0,.18)!important;
+}
+.topbar{
+  color:#f3ecdf!important;
+  background:rgba(9,9,9,.96)!important;
+  border-bottom:1px solid rgba(223,185,119,.2)!important;
+  box-shadow:0 8px 25px rgba(0,0,0,.22)!important;
+  backdrop-filter:blur(14px)!important;
+}
+.breadcrumb b,.topbar-right{color:#ead6b4!important}
+.page-intro h1,.section-heading h2,.card-heading h3,.content-card h3{color:#f4ead8!important}
+.page-intro p,.muted-date,.card-desc,.muted{color:#b8ad9a!important}
+.section-kicker,.eyebrow{color:#dfb878!important}
+.app-shell :where(.content-card,.stat-card,.day-card,.teacher-card,.criteria-card,.records-card,.grade-summary,.grade-readonly-note,.full-task,.subject-progress,.settings-tile,.feedback-card,.feedback-panel,.admin-card,.admin-panel){
+  color:#f3ecdf!important;
+  background:linear-gradient(145deg,#191713 0%,#11110f 68%,#0b0c0c 100%)!important;
+  border:1px solid rgba(222,181,111,.22)!important;
+  border-radius:18px!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.app-shell :where(.content-card,.stat-card,.day-card,.teacher-card,.settings-tile):hover{
+  border-color:rgba(232,195,132,.4)!important;
+  box-shadow:0 17px 38px rgba(0,0,0,.4),0 0 18px rgba(213,171,102,.055)!important;
+}
+.app-shell :where(button.primary-btn,.primary-btn,.settings-save,.feedback-submit,.admin-primary-action,.update-install-btn){
+  color:#21180e!important;
+  background:linear-gradient(135deg,#f8e8c8 0%,#e5c184 58%,#bf8c4c 100%)!important;
+  border:1px solid rgba(255,238,202,.72)!important;
+  box-shadow:0 8px 22px rgba(169,119,53,.2),inset 0 1px rgba(255,255,255,.38)!important;
+  font-weight:800!important;
+}
+.app-shell :where(button.outline-btn,.outline-btn,.secondary-btn,.tab-button,.filter-button){
+  color:#e9d6b5!important;
+  background:linear-gradient(145deg,#1a1814,#11110f)!important;
+  border:1px solid rgba(218,174,103,.3)!important;
+  border-radius:11px!important;
+}
+.app-shell :where(input,select,textarea){
+  color:#f2e9d9!important;
+  background:#10100f!important;
+  border:1px solid rgba(222,181,111,.25)!important;
+  caret-color:#f1d7a2!important;
+  color-scheme:dark!important;
+}
+.app-shell :where(input,select,textarea)::placeholder{color:#918674!important}
+.app-shell :where(input,select,textarea):focus{
+  border-color:#d8b477!important;
+  box-shadow:0 0 0 3px rgba(225,185,117,.18)!important;
+  outline:0!important;
+}
+.app-shell :where(table th){background:#211b13!important;color:#ead4aa!important;border-color:rgba(222,181,111,.2)!important}
+.app-shell :where(table td){color:#e8dece!important;border-color:rgba(222,181,111,.14)!important}
+.app-shell :where(tr:hover td){background:rgba(220,178,109,.045)!important}
+.app-shell :where(.tab-button.active,.filter-button.active,[aria-selected="true"]){
+  color:#f7dfa9!important;
+  background:rgba(198,151,81,.16)!important;
+  border-color:rgba(225,185,117,.48)!important;
+  box-shadow:inset 0 -2px #dcb477,0 5px 15px #0004!important;
+}
+.app-shell :where(.mobile-bottom-nav){
+  color:#f3ecdf!important;
+  background:linear-gradient(145deg,rgba(22,20,17,.99),rgba(7,8,8,.99))!important;
+  border-color:rgba(223,185,119,.42)!important;
+}
+.app-shell :where(.mobile-bottom-nav button){color:#c5b9a5!important}
+.app-shell :where(.mobile-bottom-nav button.active){
+  color:#f5d99e!important;
+  background:linear-gradient(145deg,rgba(218,174,103,.18),rgba(100,68,31,.12))!important;
+  border-color:rgba(229,190,125,.3)!important;
+}
+.app-shell :where(.info-note,.settings-notice,.feedback-notice){
+  color:#e6d4b4!important;
+  background:rgba(173,125,59,.1)!important;
+  border:1px solid rgba(222,181,111,.22)!important;
+}
+.app-shell :where(.empty-state,.empty-state p,.record-count){color:#b8ad9a!important}
+.app-shell :where(.modal,.dialog,.popover,.dropdown-menu,.settings-modal,.feedback-modal,.admin-modal){
+  color:#f3ecdf!important;
+  background:linear-gradient(155deg,#1a1814,#0c0d0d)!important;
+  border:1px solid rgba(222,181,111,.3)!important;
+  box-shadow:0 24px 70px #000c!important;
+}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid #f1d7a2!important;
+  outline-offset:2px!important;
+}
+@media(max-width:760px){
+  .page-content{padding:22px 15px calc(104px + env(safe-area-inset-bottom))!important}
+  .topbar{background:rgba(9,9,9,.97)!important}
+}

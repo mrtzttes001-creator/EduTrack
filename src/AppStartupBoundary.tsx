@@ -49,15 +49,15 @@ export default class AppStartupBoundary extends React.Component<Props, State> {
             placeContent: 'center',
             gap: '16px',
             padding: '28px',
-            background: '#09151d',
+            background: '#070809',
             color: '#f4f7f8',
             fontFamily: '"IBM Plex Sans Arabic", sans-serif',
             textAlign: 'center',
           }}
         >
-          <div style={{ color: '#e8ca88', fontSize: '13px', letterSpacing: '0.12em' }}>EDUTRACK</div>
+          <div style={{ color: '#d9b477', fontSize: '13px', letterSpacing: '0.12em' }}>EDUTRACK</div>
           <h1 style={{ margin: 0, fontSize: '24px' }}>تعذّر تشغيل المنصة</h1>
-          <p style={{ margin: 0, color: '#b7c4c9', lineHeight: 1.8 }}>
+          <p style={{ margin: 0, color: '#b8ad9a', lineHeight: 1.8 }}>
             حدث خطأ أثناء تجهيز الواجهة. لم يتم تأكيد سلامة حزمة التحديث الحالية.
           </p>
           <pre
@@ -67,7 +67,7 @@ export default class AppStartupBoundary extends React.Component<Props, State> {
               whiteSpace: 'pre-wrap',
               direction: 'ltr',
               color: '#f0b8ae',
-              background: '#142630',
+              background: '#15130f',
               borderRadius: '12px',
               padding: '12px',
               fontSize: '12px',
@@ -83,8 +83,8 @@ export default class AppStartupBoundary extends React.Component<Props, State> {
               border: 0,
               borderRadius: '12px',
               padding: '14px 20px',
-              background: '#e8ca88',
-              color: '#10232b',
+              background: '#d9b477',
+              color: '#21180e',
               font: 'inherit',
               fontWeight: 700,
             }}

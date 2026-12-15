@@ -4,6 +4,7 @@ import { deleteObject, getBytes, getStorage, ref, uploadBytes } from 'firebase/s
 import { db } from '../firebase';
 import * as pdfjsLib from 'pdfjs-dist';
 import './library-covers.css';
+import './library-visual-theme.css';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
