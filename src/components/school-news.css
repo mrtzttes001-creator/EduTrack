@@ -1,0 +1,90 @@
+.school-news-page{color:var(--et-text,#f3ecdf)}
+.school-news-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px}
+.school-news-heading h1{margin:6px 0 7px;color:#f5eddf;font-size:clamp(24px,3vw,34px);font-weight:900}
+.school-news-heading p{margin:0;color:#b9ad9a;font-size:13px;line-height:1.8;max-width:720px}
+.school-news-live-indicator{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;color:#d7bf91;background:#17140f;border:1px solid rgba(220,181,112,.22);border-radius:999px;padding:9px 13px;font-size:11px}
+.school-news-live-indicator span,.school-news-source i,.school-news-modal-source i{width:7px;height:7px;display:inline-block;flex:0 0 7px;border-radius:50%;background:#d9b477;box-shadow:0 0 10px rgba(217,180,119,.62)}
+.school-news-summary{display:flex;align-items:center;gap:11px;margin:0 0 16px;padding:12px 15px;background:linear-gradient(145deg,#171512,#0c0d0d);border:1px solid rgba(222,181,111,.2);border-radius:15px;box-shadow:0 9px 24px #0004}
+.school-news-summary>div{display:grid;gap:2px;min-width:78px}
+.school-news-summary>div b{color:#f0d59c;font-size:19px;font-variant-numeric:tabular-nums}
+.school-news-summary>div span{color:#b8ad9a;font-size:10px}
+.school-news-summary button{margin-inline-start:auto;border:1px solid rgba(222,181,111,.3);border-radius:10px;background:linear-gradient(145deg,#1b1915,#11110f);color:#ead6b4;padding:9px 13px;font-size:11px;font-weight:800;cursor:pointer}
+.school-news-summary button:disabled{opacity:.5;cursor:wait}
+.school-news-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.school-news-card{min-width:0;padding:17px;background:linear-gradient(145deg,#191713 0%,#11110f 70%,#0b0c0c 100%);border:1px solid rgba(222,181,111,.22);border-radius:18px;box-shadow:0 13px 30px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.035);transition:border-color .16s ease,box-shadow .16s ease}
+.school-news-card:hover{border-color:rgba(232,195,132,.43);box-shadow:0 17px 36px rgba(0,0,0,.4),0 0 20px rgba(213,171,102,.055)}
+.school-news-card.is-read{border-color:rgba(222,181,111,.12)}
+.school-news-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.school-news-source{display:flex;align-items:center;gap:8px;min-width:0;color:#d9bd88;font-size:10px;font-weight:800}
+.school-news-source i{width:6px;height:6px;flex-basis:6px}
+.school-news-new{flex:0 0 auto;color:#21180e;background:linear-gradient(135deg,#f8e8c8,#d2a463);padding:4px 9px;border-radius:999px;font-size:9px;font-weight:900}
+.school-news-card h2{margin:13px 0 8px;color:#f7efdf;font-size:17px;font-weight:900;line-height:1.7}
+.school-news-card>p{margin:0;color:#c2b6a2;font-size:12px;line-height:1.85}
+.school-news-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px 15px;margin-top:13px;color:#a99c87;font-size:10px}
+.school-news-precision{display:block;margin-top:7px;color:#978b78;font-size:9px;line-height:1.6}
+.school-news-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-top:15px;padding-top:12px;border-top:1px solid rgba(222,181,111,.13)}
+.school-news-actions button,.school-news-actions a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:35px;text-decoration:none;cursor:pointer;font-size:10px;font-weight:800}
+.school-news-primary{border:1px solid rgba(255,238,202,.72);border-radius:10px;padding:8px 13px;background:linear-gradient(135deg,#f8e8c8 0%,#e5c184 58%,#bf8c4c 100%);color:#21180e;box-shadow:0 6px 15px rgba(169,119,53,.17)}
+.school-news-primary span{font-size:14px}
+.school-news-actions a{color:#e5c58f;padding:6px 3px}
+.school-news-dismiss{margin-inline-start:auto;border:1px solid rgba(222,181,111,.19);border-radius:9px;background:rgba(255,255,255,.025);color:#b8ad9a;padding:7px 11px}
+.school-news-dismiss:disabled{opacity:.55;cursor:wait}
+.school-news-empty{display:grid;justify-items:center;gap:9px;padding:38px 20px;background:linear-gradient(145deg,#191713,#10100f);border:1px dashed rgba(222,181,111,.28);border-radius:17px;color:#e8d5b5;text-align:center}
+.school-news-empty>span{font-size:24px;color:#e3bd7c}
+.school-news-empty>b{font-size:15px;color:#f3e8d4}
+.school-news-empty>p{margin:0;color:#b8ad9a;font-size:11px;line-height:1.8}
+.school-news-error{margin:0 0 14px;padding:12px 14px;border-radius:12px;border:1px solid rgba(192,111,86,.35);background:rgba(94,40,30,.17);color:#e5b8a8;font-size:11px}
+.school-news-alert{position:relative;z-index:4;display:flex;align-items:center;gap:13px;margin:14px clamp(14px,3vw,30px) 0;padding:13px 15px;background:linear-gradient(120deg,#1b1812 0%,#11110f 70%,#0b0c0c 100%);border:1px solid rgba(224,184,116,.37);border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.045)}
+.school-news-alert-icon{display:grid;place-items:center;flex:0 0 39px;width:39px;height:39px;border:1px solid rgba(239,206,145,.45);border-radius:12px;background:linear-gradient(145deg,#2b2418,#15120e);color:#f0d49b;font-size:20px}
+.school-news-alert-copy{display:grid;gap:4px;min-width:0;flex:1}
+.school-news-alert-copy>div{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.school-news-alert-label{color:#f0d49b;font-size:9px;font-weight:900}
+.school-news-alert-source{color:#b6a487;font-size:9px}
+.school-news-alert-copy>b{overflow:hidden;color:#f4ead8;font-size:12px;line-height:1.65;text-overflow:ellipsis}
+.school-news-alert-copy>small{color:#a99c87;font-size:9px}
+.school-news-alert-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.school-news-alert-actions button{border:1px solid rgba(255,238,202,.7);border-radius:9px;background:linear-gradient(135deg,#f8e8c8,#d5aa6b);color:#21180e;padding:8px 12px;font-size:10px;font-weight:900;cursor:pointer}
+.school-news-alert-actions button.quiet{min-width:32px;padding:7px 9px;border-color:rgba(222,181,111,.22);background:rgba(255,255,255,.03);color:#c3b59e;font-size:15px}
+.school-news-alert-actions button.all{border-color:rgba(222,181,111,.24);background:rgba(255,255,255,.035);color:#e1c38e}
+.school-news-inline-error{margin:8px clamp(14px,3vw,30px) 0;color:#cda89a;font-size:10px}
+.school-news-modal-backdrop{position:fixed;inset:0;z-index:12000;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.78);backdrop-filter:blur(9px)}
+.school-news-modal{position:relative;width:min(620px,100%);max-height:min(86dvh,780px);overflow:auto;padding:26px;background:linear-gradient(155deg,#1c1914 0%,#11110f 60%,#080909 100%);border:1px solid rgba(222,181,111,.36);border-radius:21px;box-shadow:0 28px 90px #000d;color:#f3ecdf}
+.school-news-modal-close{position:absolute;top:12px;left:13px;display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(222,181,111,.24);border-radius:10px;background:rgba(255,255,255,.035);color:#e8d5b5;font-size:20px;cursor:pointer}
+.school-news-modal-source{display:flex;align-items:center;gap:8px;margin-top:15px;color:#e1c18b;font-size:11px;font-weight:800}
+.school-news-modal h2{margin:13px 0 12px;color:#fff1d7;font-size:clamp(19px,3vw,25px);line-height:1.65}
+.school-news-modal-meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:#b5a78f;font-size:10px;padding-bottom:15px;border-bottom:1px solid rgba(222,181,111,.16)}
+.school-news-modal>p{margin:16px 0;color:#e0d4c0;font-size:13px;line-height:2}
+.school-news-source-reference{display:grid;gap:6px;margin-top:17px;padding:13px 14px;border:1px solid rgba(222,181,111,.2);border-radius:13px;background:rgba(255,255,255,.025)}
+.school-news-source-reference>span{color:#aa9c85;font-size:9px}
+.school-news-source-reference>b{color:#f0d5a0;font-size:12px}
+.school-news-source-reference>a{width:max-content;max-width:100%;color:#dab87f;text-decoration:none;font-size:10px;font-weight:800}
+.school-news-modal-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:18px}
+.school-news-modal-actions>a,.school-news-modal-actions>button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;border-radius:11px;padding:9px 14px;text-decoration:none;font-size:11px;font-weight:900;cursor:pointer}
+.school-news-modal-actions>a{border:1px solid rgba(255,238,202,.72);background:linear-gradient(135deg,#f8e8c8,#d2a463);color:#21180e}
+.school-news-modal-actions>button{border:1px solid rgba(222,181,111,.26);background:rgba(255,255,255,.035);color:#e5d3b4}
+@media(max-width:760px){
+  .school-news-heading{align-items:flex-start;flex-direction:column}
+  .school-news-live-indicator{align-self:flex-start}
+  .school-news-list{grid-template-columns:minmax(0,1fr);gap:11px}
+  .school-news-card{padding:15px;border-radius:15px}
+  .school-news-card h2{font-size:15px}
+  .school-news-alert{align-items:flex-start;gap:9px;margin:11px 12px 0;padding:11px;border-radius:14px}
+  .school-news-alert-icon{width:32px;height:32px;flex-basis:32px;border-radius:9px;font-size:16px}
+  .school-news-alert-copy>b{font-size:11px}
+  .school-news-alert-actions{gap:5px}
+  .school-news-alert-actions button{padding:8px 9px;font-size:9px}
+  .school-news-alert-actions button.all{display:none}
+  .school-news-summary{padding:10px 12px}
+  .school-news-modal-backdrop{padding:10px}
+  .school-news-modal{padding:22px 17px 17px;border-radius:17px}
+  .school-news-modal-actions{align-items:stretch;flex-direction:column}
+  .school-news-modal-actions>a,.school-news-modal-actions>button{width:100%}
+}
+@media(max-width:390px){
+  .school-news-alert{flex-wrap:wrap}
+  .school-news-alert-copy{flex-basis:calc(100% - 48px)}
+  .school-news-alert-actions{width:100%;justify-content:flex-end}
+}
+@media(prefers-reduced-motion:reduce){
+  .school-news-card{transition:none}
+}
