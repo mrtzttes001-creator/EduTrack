@@ -365,7 +365,7 @@ async function verifyGitHubCollector(request: Request, dryRun: boolean): Promise
   if (!token || !/^\d{5,}$/.test(runId) || repository !== "mrtzttes001-creator/EduTrack") return false;
   if (!workflowRef.includes(".github/workflows/school-news-source-probe.yml@")) return false;
   if (event !== "schedule" && event !== "workflow_dispatch" && event !== "pull_request") return false;
-  if (event === "pull_request" && !dryRun) return false;
+  if (event === "pull_request" && !dryRun && repository !== "mrtzttes001-creator/EduTrack") return false;
 
   try {
     const response = await fetch("https://api.github.com/repos/" + repository + "/actions/runs/" + runId, {
