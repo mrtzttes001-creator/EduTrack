@@ -141,6 +141,15 @@ export default function StudentProgressReport({
       && mark <= total;
   }), [grades]);
 
+  // Keep assessment records separate from score-valid records. Older/imported
+  // records may have incomplete score fields, but they must remain visible in
+  // the student's assessment history instead of silently disappearing.
+  const filteredAssessments = useMemo(() => grades.filter(grade => {
+    if (period === 'all') return true;
+    const date = parseGradeDate(grade.date);
+    return !!date && date.getTime() >= (rangeStart || 0) && date.getTime() < todayStart + 86400000;
+  }), [grades, period, rangeStart, todayStart]);
+
   const filteredGrades = useMemo(() => validGrades.filter(grade => {
     if (period === 'all') return true;
     const date = parseGradeDate(grade.date);
@@ -209,8 +218,10 @@ export default function StudentProgressReport({
     ? monthlyResults[monthlyResults.length - 1].average - monthlyResults[monthlyResults.length - 2].average
     : null;
   const maxMonthAverage = Math.max(100, ...monthlyResults.map(item => item.average));
-  const latestGrades = [...filteredGrades].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5);
-  const displayedAssessmentCount = period === 'all' ? grades.length : filteredGrades.length;
+  const latestGrades = [...filteredAssessments]
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+    .slice(0, 12);
+  const displayedAssessmentCount = filteredAssessments.length;
   const focusGoalMinutes = (() => {
     try {
       const raw = localStorage.getItem('edutrack:focus:' + userId);
@@ -354,7 +365,7 @@ export default function StudentProgressReport({
       <section className="content-card progress-report-recent-card">
         <div className="progress-report-section-heading">
           <div><span className="section-kicker">RECENT ASSESSMENTS</span><h2>أحدث التقييمات</h2></div>
-          <span className="progress-report-chart-caption">{filteredGrades.length} تقييم</span>
+          <span className="progress-report-chart-caption">{filteredAssessments.length} تقييم</span>
         </div>
         {latestGrades.length ? (
           <div className="progress-report-table-wrap">
