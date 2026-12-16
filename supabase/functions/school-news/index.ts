@@ -502,7 +502,7 @@ async function ingestExternalNews(supabaseUrl: string, body: Record<string, unkn
     const source = typeof article.source_key === "string" ? TRUSTED_NEWS_SOURCES[article.source_key] : undefined;
     const incomingTitle = typeof article.title === "string" ? article.title.trim().slice(0, 240) : "";
     const articleUrl = typeof article.article_url === "string" ? article.article_url : "";
-    const sourcePageUrl = typeof article.source_page_url === "string" ? article.source_page_url.replace(/\\/?$/, "/") : "";
+    const sourcePageUrl = typeof article.source_page_url === "string" ? article.source_page_url.trim().replace(/\/+$/, "") + "/" : "";
     const feedPublishedAt = typeof article.published_at === "string" ? article.published_at : "";
     const feedPublishedMs = Date.parse(feedPublishedAt);
     let parsedUrl: URL | null = null;
