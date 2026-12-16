@@ -271,4 +271,3 @@ export default function SchoolNewsCenter({ user, isPage, onOpenNews }: Props) {
     </>
   );
 }
-}
