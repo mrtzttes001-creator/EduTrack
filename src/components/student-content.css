@@ -45,3 +45,16 @@
 .sc-criterion-row{display:flex;align-items:flex-start;gap:10px;padding:9px 11px;border-radius:9px;background:var(--surface,#fff);border:1px solid var(--border,#d9e3df)}
 .sc-criterion-row>strong{flex:0 0 auto;min-width:34px;padding:3px 7px;border-radius:6px;background:var(--accent-soft,#e7f2ed);color:var(--accent,#34745e);font-size:11px;text-align:center;direction:ltr}
 .sc-criterion-row>p{margin:0;color:var(--text,#344740);font-size:12px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+
+
+/* Keep long supplementary exercise sections compact and prevent repeated copies
+   in older published records from overwhelming the student view. */
+.sc-section-list{display:grid;gap:8px}
+.sc-section-detail{overflow:hidden;border:1px solid #29434a;border-radius:10px;background:#0c1c23}
+.sc-section-detail>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;cursor:pointer;list-style:none;white-space:normal}
+.sc-section-detail>summary::-webkit-details-marker{display:none}
+.sc-section-detail>summary>span{min-width:0;color:#e1ebe5;font-size:11px;font-weight:700;line-height:1.8}
+.sc-section-detail>summary>strong{flex:0 0 auto;color:#e3c274;font-size:9px;font-weight:600}
+.sc-section-detail[open]>summary{border-bottom:1px solid #29434a;background:#102832}
+.sc-section-detail-content{padding:11px 13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.sc-section-detail-content p{margin:0;color:#d0dfd8;font-size:11px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere}

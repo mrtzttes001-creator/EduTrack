@@ -113,7 +113,7 @@ export default function StudentProgressReport({
   userId: string;
   grades: Grade[];
 }) {
-  const [period, setPeriod] = useState<Period>('90');
+  const [period, setPeriod] = useState<Period>('all');
   const [focusSessions, setFocusSessions] = useState<FocusSession[]>(() => readFocusSessions(userId));
   const [now, setNow] = useState(() => Date.now());
 
@@ -210,6 +210,7 @@ export default function StudentProgressReport({
     : null;
   const maxMonthAverage = Math.max(100, ...monthlyResults.map(item => item.average));
   const latestGrades = [...filteredGrades].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5);
+  const displayedAssessmentCount = period === 'all' ? grades.length : filteredGrades.length;
   const focusGoalMinutes = (() => {
     try {
       const raw = localStorage.getItem('edutrack:focus:' + userId);
@@ -253,7 +254,7 @@ export default function StudentProgressReport({
           <span className="progress-report-metric-icon">٪</span>
           <small>المعدّل الموزون</small>
           <strong>{average === null ? '—' : formatPercent(average)}</strong>
-          <span>{filteredGrades.length} تقييم {period === 'all' ? 'في السجل' : 'خلال الفترة'}</span>
+          <span>{displayedAssessmentCount} تقييم {period === 'all' ? 'في السجل' : 'خلال الفترة'}</span>
         </article>
         <article className="content-card progress-report-metric">
           <span className="progress-report-metric-icon">▤</span>
