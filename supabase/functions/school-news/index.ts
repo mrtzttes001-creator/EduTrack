@@ -398,12 +398,18 @@ async function ingestOfficialNews(supabaseUrl: string) {
     const candidates = extractCandidates(listingHtml, source).filter(candidate => !known.has(candidate.articleUrl)).slice(0, 10);
 
     for (const candidate of candidates) {
-      const articleHtml = await fetchText(candidate.articleUrl);
-      if (!articleHtml) {
+      const articlePage = await fetchVerifiedOfficialArticle(candidate.articleUrl, source.host);
+      if (!articlePage) {
         articlesSkipped += 1;
         continue;
       }
-      const article = parseArticle(articleHtml, candidate);
+      const verifiedCandidate: Candidate = {
+        ...candidate,
+        articleUrl: articlePage.url,
+        // Never trust a list-card date when verifying the actual article.
+        cardPublished: null,
+      };
+      const article = parseArticle(articlePage.html, verifiedCandidate);
       if (!article) {
         articlesSkipped += 1;
         continue;
@@ -427,7 +433,7 @@ async function ingestOfficialNews(supabaseUrl: string) {
           source_key: candidate.sourceKey,
           source_name: candidate.sourceName,
           source_page_url: candidate.sourcePageUrl,
-          article_url: candidate.articleUrl,
+          article_url: articlePage.url,
           title: article.title,
           excerpt: article.excerpt,
           published_at: article.published.iso,
