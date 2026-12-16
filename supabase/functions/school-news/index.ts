@@ -463,7 +463,7 @@ async function verifyGitHubCollector(request: Request, dryRun: boolean): Promise
   const event = request.headers.get("x-github-event") || "";
   if (!token || !/^\d{5,}$/.test(runId) || repository !== "mrtzttes001-creator/EduTrack") return false;
   if (!workflowRef.includes(".github/workflows/school-news-source-probe.yml@")) return false;
-  if (event !== "schedule" && event !== "workflow_dispatch" && event !== "pull_request") return false;
+  if (event !== "schedule" && event !== "workflow_dispatch" && event !== "pull_request" && event !== "push") return false;
   if (event === "pull_request" && !dryRun) return false;
 
   try {
@@ -476,7 +476,7 @@ async function verifyGitHubCollector(request: Request, dryRun: boolean): Promise
     if (run.repository?.full_name !== repository || run.workflow_id !== 455109068 || run.status !== "in_progress") return false;
     const workflowBranch = workflowRef.split("@").pop()?.replace(/^refs\/heads\//, "") || "";
     if (run.event !== event) return false;
-    if (event === "schedule" && (run.head_branch !== "main" || workflowBranch !== "main")) return false;
+    if ((event === "schedule" || event === "push") && (run.head_branch !== "main" || workflowBranch !== "main")) return false;
     if (event === "workflow_dispatch" && (run.head_branch !== "main" || workflowBranch !== "main")) return false;
     if (event === "pull_request") {
       const approvedTestPr = Array.isArray(run.pull_requests)
