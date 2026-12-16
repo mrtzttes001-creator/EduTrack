@@ -538,7 +538,7 @@ export default function App({ user }: { user: User }) {
           <div className="topbar-right"><span className="live-dot" /><span className="account-email">{isAdmin ? 'مدير الحسابات' : studentName || 'اسم الطالب'}</span><span className="sync-label">{syncStatus}</span><div className="avatar">{(isAdmin ? 'م' : studentName || user.email || 'ط').slice(0, 1).toUpperCase()}</div></div>
         </header>
 
-        <SchoolNewsCenter user={user} isPage={page === 'news'} onOpenNews={() => go('news')} />
+        <SchoolNewsCenter user={user} isPage={page === 'news'} />
 
         {isAdmin && page === 'admin' && <AdminGrades adminUid={user.uid} />}
         {isAdmin && page === 'admin' && <section className="page-content"><AdminFeedbackCenter /></section>}
