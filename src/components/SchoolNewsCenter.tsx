@@ -43,6 +43,28 @@ function timeRemaining(value: string) {
   return 'متبقٍ ' + Math.max(1, minutes) + ' دقيقة';
 }
 
+function isFreshNewsItem(item: NewsItem): boolean {
+  const now = Date.now();
+  const publishedAt = Date.parse(item.publishedAt);
+  const expiresAt = Date.parse(item.expiresAt);
+  if (!Number.isFinite(publishedAt) || !Number.isFinite(expiresAt)) return false;
+  if (publishedAt < now - 24 * 60 * 60 * 1000 || publishedAt > now + 5 * 60 * 1000) return false;
+  if (expiresAt <= now || expiresAt > publishedAt + 24 * 60 * 60 * 1000) return false;
+
+  try {
+    const url = new URL(item.articleUrl);
+    if (url.protocol !== 'https:') return false;
+    const expectedHosts = item.sourceKey === 'petra_education'
+      ? ['petra.gov.jo', 'www.petra.gov.jo']
+      : item.sourceKey === 'moehrd' || item.sourceKey === 'moehrd_directorates'
+        ? ['moehrd.gov.jo', 'www.moehrd.gov.jo']
+        : [];
+    return expectedHosts.includes(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export default function SchoolNewsCenter({ user, isPage }: Props) {
   const [news, setNews] = useState<NewsItem[]>([]);
   const [reads, setReads] = useState<NewsRead[]>([]);
@@ -79,7 +101,7 @@ export default function SchoolNewsCenter({ user, isPage }: Props) {
     if (!quiet) setLoading(true);
     try {
       const body = await request('list') as NewsPayload;
-      setNews(Array.isArray(body.news) ? body.news : []);
+      setNews(Array.isArray(body.news) ? body.news.filter(isFreshNewsItem) : []);
       setReads(Array.isArray(body.reads) ? body.reads : []);
       setError('');
     } catch (reason) {
@@ -107,11 +129,13 @@ export default function SchoolNewsCenter({ user, isPage }: Props) {
 
     const load = async (quiet: boolean) => {
       if (!active || running || document.visibilityState === 'hidden') return;
+      // Expire client-cached articles even when the next server request fails.
+      setNews(previous => previous.filter(isFreshNewsItem));
       running = true;
       try {
         const body = await request('list') as NewsPayload;
         if (!active) return;
-        setNews(Array.isArray(body.news) ? body.news : []);
+        setNews(Array.isArray(body.news) ? body.news.filter(isFreshNewsItem) : []);
         setReads(Array.isArray(body.reads) ? body.reads : []);
         setError('');
       } catch (reason) {
