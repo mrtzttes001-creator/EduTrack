@@ -124,11 +124,9 @@ function makeSession(subject: string, seconds: number): FocusSession {
 export default function FocusCenter({
   userId,
   subjects,
-  visible,
 }: {
   userId: string;
   subjects: string[];
-  visible: boolean;
 }) {
   const storageKey = 'edutrack:focus:' + userId;
   const [data, setData] = useState<FocusData>(() => loadFocusData(storageKey));
@@ -283,7 +281,7 @@ export default function FocusCenter({
   const isBreak = active?.mode === 'break';
 
   return (
-    <section className="page-content focus-page" aria-hidden={!visible} hidden={!visible}>
+    <section className="page-content focus-page">
       <div className="page-intro focus-intro">
         <span className="section-kicker">FOCUS · STUDY ROUTINE</span>
         <h1>وضع التركيز</h1>
