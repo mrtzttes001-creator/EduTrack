@@ -9,6 +9,7 @@ export default defineConfig({
   // native Capacitor plugins during the production bundle.
   build: {
     target: 'es2022',
+    manifest: 'edutrack-manifest.json',
   },
   server: { host: '0.0.0.0' },
 });

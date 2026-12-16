@@ -196,3 +196,31 @@ ReactDOM.createRoot(rootElement).render(
 // AppBootstrap's own timeout handles application chunks that fail to load.
 window.__EDUTRACK_BOOTSTRAPPED__ = true;
 
+
+
+/**
+ * Install a web-only offline shell. Registration and cache priming are
+ * deliberately asynchronous; they never gate React startup or native Android.
+ */
+function registerWebOfflineSupport(): void {
+  if (
+    !import.meta.env.PROD ||
+    Capacitor.isNativePlatform() ||
+    typeof navigator === 'undefined' ||
+    !('serviceWorker' in navigator) ||
+    !navigator.onLine
+  ) return;
+
+  void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
+    scope: import.meta.env.BASE_URL,
+  }).then(async registration => {
+    const readyRegistration = await navigator.serviceWorker.ready;
+    (readyRegistration.active || registration.active)?.postMessage({
+      type: 'PRECACHE_EDUTRACK_SHELL',
+    });
+  }).catch(error => {
+    console.warn('[EduTrack] Web offline shell registration failed:', error);
+  });
+}
+
+registerWebOfflineSupport();

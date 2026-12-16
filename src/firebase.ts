@@ -8,7 +8,12 @@ import {
   signInWithEmailAndPassword,
 } from 'firebase/auth';
 import type { User } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+} from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyA9Y40VJnA28o_2fJPIdDppYYyz6bsx7kY',
@@ -50,10 +55,24 @@ function appForName(name: string): FirebaseApp {
     || initializeApp(firebaseConfig, name);
 }
 
+function createOfflineCapableFirestore(app: FirebaseApp) {
+  try {
+    return initializeFirestore(app, {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    });
+  } catch (error) {
+    // Existing instances and WebViews without durable IndexedDB use the SDK fallback.
+    console.warn('[EduTrack] Persistent Firestore cache unavailable; using the SDK fallback:', error);
+    return getFirestore(app);
+  }
+}
+
 let activeAppName = readActiveAppName();
 const initialApp = appForName(activeAppName);
 export let auth = getAuth(initialApp);
-export let db = getFirestore(initialApp);
+export let db = createOfflineCapableFirestore(initialApp);
 let authReady: Promise<void> = setPersistence(auth, browserLocalPersistence).catch(() => undefined);
 const activeAuthListeners = new Set<() => void>();
 
@@ -127,7 +146,7 @@ async function activateApp(name: string, refreshSession = false, expectedUid?: s
 
   activeAppName = name;
   auth = nextAuth;
-  db = getFirestore(nextApp);
+  db = createOfflineCapableFirestore(nextApp);
   authReady = Promise.resolve();
   try { localStorage.setItem(ACTIVE_APP_KEY, name); } catch { /* Firebase still persists its session. */ }
   notifyActiveAuthChanged();

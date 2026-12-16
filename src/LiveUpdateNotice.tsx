@@ -14,9 +14,18 @@ async function readManifest(): Promise<Manifest> {
     if (response.status < 200 || response.status >= 300) throw new Error('HTTP ' + response.status);
     return (typeof response.data === 'string' ? JSON.parse(response.data) : response.data) as Manifest;
   }
-  const response = await fetch(MANIFEST_URL + '?check=' + Date.now(), { cache: 'no-store' });
-  if (!response.ok) throw new Error('HTTP ' + response.status);
-  return await response.json() as Manifest;
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(MANIFEST_URL + '?check=' + Date.now(), {
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return await response.json() as Manifest;
+  } finally {
+    window.clearTimeout(timeout);
+  }
 }
 
 export default function LiveUpdateNotice() {
@@ -31,7 +40,7 @@ export default function LiveUpdateNotice() {
       }
     };
     const check = async () => {
-      if (!active || checking) return;
+      if (!active || checking || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
       checking = true;
       try {
         const manifest = await readManifest();
