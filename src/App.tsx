@@ -23,7 +23,6 @@ import { StudentFeedbackPanel, AdminFeedbackCenter } from './components/Feedback
 import TomorrowSchedule from './components/TomorrowSchedule';
 const UpdateCenter = lazy(() => import('./components/UpdateCenter'));
 import LiveUpdateNotice from './LiveUpdateNotice';
-import SchoolNewsCenter from './components/SchoolNewsCenter';
 const Library = lazy(() => import('./components/Library'));
 const SettingsCenter = lazy(() => import('./components/SettingsCenter'));
 const AlarmCenter = lazy(() => import('./components/AlarmCenter'));
@@ -41,7 +40,7 @@ const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;
 }>('UpdateCheckNative');
 
-type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'admin-teachers' | 'settings' | 'feedback' | 'news';
+type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'admin-teachers' | 'settings' | 'feedback';
 type Grade = { id: string; subject: string; title: string; date: string; mark: number; total: number; note: string; type: string };
 
 const ADMIN_EMAIL = 'hsamalsmwr0@gmail.com';
@@ -71,7 +70,6 @@ const nav: { id: Page; label: string; short: string }[] = [
   { id: 'grades', label: 'العلامات', short: '04' },
   { id: 'performance', label: 'التحصيل', short: '05' },
   { id: 'teachers', label: 'المعلمون', short: '06' },
-  { id: 'news', label: 'الأخبار التعليمية', short: '07' },
   { id: 'library', label: 'المكتبة', short: '08' },
   { id: 'alarm', label: 'المنبّه الدراسي', short: '09' },
   { id: 'final-exams', label: 'الامتحانات النهائية', short: '10' },
@@ -108,7 +106,6 @@ function Icon({ name }: { name: string }) {
     refresh: 'M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3',
     alarm: 'M12 8v4l2.5 2.5M5.6 3.8 3 6.5M18.4 3.8 21 6.5M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0',
     message: 'M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4zM8 9h8M8 13h5',
-    newspaper: 'M4 5h16v14H4zM8 9h8M8 13h5M7 3v2M17 3v2M2 8v11a2 2 0 0 0 2 2h16',
     settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.02a1.7 1.7 0 0 0-1.78.55l-.05.07h-3.4l-.04-.08a1.7 1.7 0 0 0-1.55-1.03h-.1l-2.95-1.7.02-.08a1.7 1.7 0 0 0-.55-1.78l-.07-.05v-3.4l.08-.04a1.7 1.7 0 0 0 1.03-1.55v-.1l1.7-2.95.08.02a1.7 1.7 0 0 0 1.78-.55l.05-.07h3.4l.04.08a1.7 1.7 0 0 0 1.55 1.03h.1l2.95 1.7-.02.08a1.7 1.7 0 0 0 .55 1.78l.07.05v3.4z',
   };
   return <svg viewBox="0 0 24 24" aria-hidden="true" className="nav-icon"><path d={paths[name] || paths.home} /></svg>;
@@ -443,7 +440,6 @@ export default function App({ user }: { user: User }) {
     { id: 'admin-units' as Page, label: 'إدارة وحدات الأعمال', short: '02' },
     { id: 'admin-exams' as Page, label: 'الامتحانات النهائية', short: '03' },
     { id: 'admin-teachers' as Page, label: 'المعلمون والمواد', short: '04' },
-    { id: 'news' as Page, label: 'الأخبار التعليمية', short: '05' },
   ] : nav;
   const title = (isAdmin ? visibleNav.find(item => item.id === page)?.label : nav.find(item => item.id === page)?.label) || (page === 'settings' ? 'الإعدادات' : page === 'updates' ? 'التحديثات' : 'الرئيسية');
   const mobileNav = isAdmin ? [
@@ -451,12 +447,10 @@ export default function App({ user }: { user: User }) {
     { id: 'admin-units' as Page, label: 'الوحدات', icon: 'bookOpen' },
     { id: 'admin-exams' as Page, label: 'الامتحانات', icon: 'calendar' },
     { id: 'admin-teachers' as Page, label: 'المعلمون', icon: 'users' },
-    { id: 'news' as Page, label: 'الأخبار', icon: 'newspaper' },
     { id: 'settings' as Page, label: 'المزيد', icon: 'award' },
   ] : [
     { id: 'dashboard' as Page, label: 'الرئيسية', icon: 'home' },
     { id: 'library' as Page, label: 'المكتبة', icon: 'bookOpen' },
-    { id: 'news' as Page, label: 'الأخبار', icon: 'newspaper' },
     { id: 'timetable' as Page, label: 'الجدول', icon: 'calendar' },
     { id: 'performance' as Page, label: 'إحصائياتي', icon: 'chart' },
     { id: 'settings' as Page, label: 'الإعدادات', icon: 'settings' },
@@ -520,7 +514,6 @@ export default function App({ user }: { user: User }) {
                 : item.id === 'teachers' || item.id === 'admin' ? 'users'
                 : item.id === 'updates' ? 'refresh'
                 : item.id === 'alarm' ? 'alarm'
-                : item.id === 'news' ? 'newspaper'
                 : item.id === 'library' ? 'bookOpen' : 'book'
             } /></span>
             <span className="nav-item-label">{item.label}</span>
@@ -537,8 +530,6 @@ export default function App({ user }: { user: User }) {
           <div className="breadcrumb"><span>EduTrack</span><i>/</i><b>{title}</b></div>
           <div className="topbar-right"><span className="live-dot" /><span className="account-email">{isAdmin ? 'مدير الحسابات' : studentName || 'اسم الطالب'}</span><span className="sync-label">{syncStatus}</span><div className="avatar">{(isAdmin ? 'م' : studentName || user.email || 'ط').slice(0, 1).toUpperCase()}</div></div>
         </header>
-
-        <SchoolNewsCenter user={user} isPage={page === 'news'} />
 
         {isAdmin && page === 'admin' && <AdminGrades adminUid={user.uid} />}
         {isAdmin && page === 'admin' && <section className="page-content"><AdminFeedbackCenter /></section>}
