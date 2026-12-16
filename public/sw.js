@@ -11,20 +11,39 @@ async function cacheAppShell() {
   const html = await response.clone().text();
   await cache.put(APP_SHELL_URL, response);
 
+  // Vite's manifest contains entry points and lazy-loaded chunks, so offline
+  // navigation can open sections that were not visited before the connection dropped.
+  const assets = new Set();
+  try {
+    const manifestResponse = await fetch(new URL('edutrack-manifest.json', APP_SHELL_URL), { cache: 'reload' });
+    if (manifestResponse.ok) {
+      const manifest = await manifestResponse.json();
+      for (const entry of Object.values(manifest)) {
+        if (entry && typeof entry.file === 'string') assets.add(entry.file);
+        for (const file of [...(entry?.css || []), ...(entry?.assets || [])]) {
+          if (typeof file === 'string') assets.add(file);
+        }
+      }
+    }
+  } catch {
+    // Fall back to the initial HTML references if the build manifest is unavailable.
+  }
+
   const candidates = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)]
     .map(match => match[1])
     .filter(value => /\.(?:js|mjs|css)(?:[?#].*)?$/i.test(value));
+  for (const value of candidates) assets.add(value);
 
-  const assets = new Set();
-  for (const value of candidates) {
+  const resolvedAssets = new Set();
+  for (const value of assets) {
     const url = new URL(value, APP_SHELL_URL);
     if (url.origin === APP_SCOPE_URL.origin && url.pathname.startsWith(APP_SCOPE_URL.pathname)) {
-      assets.add(url.href);
+      resolvedAssets.add(url.href);
     }
   }
 
   const assetCache = await caches.open(ASSET_CACHE);
-  await Promise.all([...assets].map(async url => {
+  await Promise.all([...resolvedAssets].map(async url => {
     try {
       const assetResponse = await fetch(url, { cache: 'reload' });
       if (assetResponse.ok) await assetCache.put(url, assetResponse);
