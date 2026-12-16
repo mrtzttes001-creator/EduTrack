@@ -148,3 +148,50 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     white-space:nowrap!important;
   }
 }
+
+
+/* Final mobile performance guard.
+   This stylesheet loads after the shared theme, so these rules prevent later
+   theme layers from re-enabling expensive blur and decorative repaint work. */
+@media (max-width:760px), (hover:none) and (pointer:coarse) {
+  html,body {
+    scroll-behavior:auto!important;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-y:contain;
+  }
+  .topbar,.sidebar,.mobile-bottom-nav,.mobile-scrim,
+  .app-shell :where(.content-card,.stat-card,.day-card,.teacher-card,.settings-tile,.settings-detail,.float-card,.sidebar-bottom,.modal-backdrop,.dialog-backdrop) {
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+  .topbar {
+    background:#0b0c0d!important;
+    box-shadow:0 1px 0 rgba(255,255,255,.06)!important;
+  }
+  .app-shell,.main-area {
+    background-image:none!important;
+  }
+  .app-shell::before,.app-shell::after,
+  .main-area::before,.main-area::after {
+    content:none!important;
+    display:none!important;
+    animation:none!important;
+    filter:none!important;
+  }
+  .sidebar-ambient,.sidebar-cloud-visual {
+    display:none!important;
+    animation:none!important;
+  }
+  .brand-mark::after,.auth-brand-mark::after {
+    animation:none!important;
+  }
+  .sidebar {
+    box-shadow:-8px 0 22px rgba(0,0,0,.22)!important;
+  }
+  .app-shell :where(.content-card,.stat-card,.day-card,.teacher-card,.settings-tile,.settings-detail,.library-book-card,.library-subject-tile) {
+    box-shadow:0 3px 12px rgba(0,0,0,.16)!important;
+  }
+  .app-shell :where(.content-card,.stat-card,.day-card,.teacher-card,.settings-tile,.book-card):hover {
+    transform:none!important;
+  }
+}

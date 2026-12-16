@@ -54,7 +54,12 @@ export default function DayInfoPanel() {
   }, []);
 
   useEffect(() => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setWeatherError(true);
+      return;
+    }
     const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 6000);
     const url = 'https://api.open-meteo.com/v1/forecast?latitude=31.9539&longitude=35.9106&current=temperature_2m,apparent_temperature,weather_code&timezone=Asia%2FAmman';
     fetch(url, { signal: controller.signal })
       .then(response => {
@@ -70,10 +75,12 @@ export default function DayInfoPanel() {
           code: current.weather_code,
         });
       })
-      .catch(error => {
-        if (error.name !== 'AbortError') setWeatherError(true);
-      });
-    return () => controller.abort();
+      .catch(() => setWeatherError(true))
+      .finally(() => window.clearTimeout(timeout));
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
   }, []);
 
   const day = weekdayFormatter.format(now);

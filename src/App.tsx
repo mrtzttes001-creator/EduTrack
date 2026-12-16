@@ -280,7 +280,8 @@ export default function App({ user }: { user: User }) {
     const profileRef = doc(db, 'studentProfiles', user.uid);
     const pendingNameKey = `edutrack:pending-name:${user.uid}`;
     const fallbackName = user.displayName?.trim() || localStorage.getItem(pendingNameKey)?.trim() || '';
-    const unsubscribe = onSnapshot(profileRef, snapshot => {
+    const unsubscribe = onSnapshot(profileRef, { includeMetadataChanges: true }, snapshot => {
+      const serverConfirmed = !snapshot.metadata.fromCache;
       const pendingKey = `edutrack:pending-username:${user.uid}`;
       const pendingUsername = localStorage.getItem(pendingKey)?.trim().toLowerCase() || '';
       const legacyUsername = `student_${user.uid.slice(0, 12).toLowerCase()}`;
@@ -291,6 +292,10 @@ export default function App({ user }: { user: User }) {
         const isPlaceholderName = !storedName || storedName === 'غير محدد' || storedName === 'اسم غير محدد';
         const resolvedName = !isPlaceholderName ? storedName : (fallbackName || storedName);
         setStudentName(resolvedName);
+
+        // Cached profile data can be displayed offline, but migrations must wait
+        // until Firestore confirms that this snapshot came from the server.
+        if (!serverConfirmed) return;
 
         const username = typeof profile.username === 'string' && profile.username
           ? profile.username
@@ -337,6 +342,10 @@ export default function App({ user }: { user: User }) {
         }
         return;
       }
+
+      // A cache miss is not proof that the account has no profile.
+      // Wait for the server-confirmed snapshot before creating one.
+      if (!serverConfirmed) return;
 
       const username = pendingUsername || legacyUsername;
       const batch = writeBatch(db);

@@ -56,6 +56,7 @@ function openBookDatabase(): Promise<IDBDatabase> {
 
 async function uploadBookToCloud(userId: string, book: LocalBook): Promise<LocalBook> {
   if (book.ownerUid !== userId) throw new Error('BOOK_OWNER_MISMATCH');
+  if (typeof navigator !== 'undefined' && !navigator.onLine) throw new Error('OFFLINE_CLOUD_SYNC');
   const storagePath = 'studentLibraries/' + userId + '/' + book.id + '.pdf';
   const storageRef = ref(getStorage(db.app), storagePath);
   try {
@@ -161,7 +162,9 @@ async function saveBookLastPage(id: string, lastPage: number, userId?: string): 
     transaction.onabort = () => { const error = transaction.error || new Error('LOCAL_BOOK_PAGE_SAVE_ABORTED'); database.close(); reject(error); };
   });
   if (userId && storagePath) {
-    await updateDoc(doc(db, 'studentWorkspace', userId, 'libraryBooks', id), {
+    // The local bookmark is already safely stored in IndexedDB. Do not make
+    // PDF navigation wait for the remote acknowledgement while offline.
+    void updateDoc(doc(db, 'studentWorkspace', userId, 'libraryBooks', id), {
       lastPage,
       updatedAt: serverTimestamp(),
     }).catch(error => console.warn('[EduTrack] Cloud bookmark update failed:', error));
@@ -410,7 +413,11 @@ export default function Library({ userId, initialSubject = null }: { userId: str
   const [saveProgress, setSaveProgress] = useState(0);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
-  const [cloudSyncStatus, setCloudSyncStatus] = useState('جارٍ فحص المكتبة السحابية...');
+  const [cloudSyncStatus, setCloudSyncStatus] = useState(() =>
+    typeof navigator !== 'undefined' && !navigator.onLine
+      ? 'أنت دون اتصال؛ ستظهر الكتب المحفوظة على هذا الجهاز.'
+      : 'جارٍ فحص المكتبة السحابية...'
+  );
   const cloudSyncBusyRef = useRef(false);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(() =>
     initialSubject && subjects.some(subject => subject.name === initialSubject) ? initialSubject : null,
@@ -428,6 +435,10 @@ export default function Library({ userId, initialSubject = null }: { userId: str
     let pendingSync = false;
 
     async function synchronizeCloudBooks(docs: Array<{ id: string; data: Record<string, unknown> }>) {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        if (active) setCloudSyncStatus('أنت دون اتصال؛ النسخ المحلية متاحة، والمزامنة مؤجلة.');
+        return;
+      }
       if (cloudSyncBusyRef.current) { pendingSync = true; return; }
       cloudSyncBusyRef.current = true;
       try {
@@ -437,6 +448,10 @@ export default function Library({ userId, initialSubject = null }: { userId: str
         let syncFailures = 0;
         const cloudIds = new Set(docs.map(item => item.id));
         for (const remote of docs) {
+          if (typeof navigator !== 'undefined' && !navigator.onLine) {
+            syncFailures += 1;
+            break;
+          }
           try {
           const data = remote.data;
           const storagePath = typeof data.storagePath === 'string' ? data.storagePath : '';
@@ -471,6 +486,10 @@ export default function Library({ userId, initialSubject = null }: { userId: str
         }
 
         for (const book of localBooks) {
+          if (typeof navigator !== 'undefined' && !navigator.onLine) {
+            syncFailures += 1;
+            break;
+          }
           if (book.ownerUid !== userId) continue; // Pre-cloud local books remain device-only until explicitly re-added.
           if (cloudIds.has(book.id)) continue;
           if (book.storagePath) {
@@ -505,15 +524,24 @@ export default function Library({ userId, initialSubject = null }: { userId: str
       }
     }
 
-    const unsubscribe = onSnapshot(collection(db, 'studentWorkspace', userId, 'libraryBooks'), snapshot => {
-      latestDocs = snapshot.docs.map(item => ({ id: item.id, data: item.data() }));
-      void synchronizeCloudBooks(latestDocs);
-    }, error => {
-      console.error('[EduTrack] Cloud library listener failed:', error);
-      if (active) setCloudSyncStatus('تعذّر الاتصال بالمكتبة السحابية؛ يمكنك استخدام النسخ المحلية.');
-    });
-    const retryWhenOnline = () => { void synchronizeCloudBooks(latestDocs); };
-    window.addEventListener('online', retryWhenOnline);
+    const unsubscribe = onSnapshot(
+      collection(db, 'studentWorkspace', userId, 'libraryBooks'),
+      { includeMetadataChanges: true },
+      snapshot => {
+        latestDocs = snapshot.docs.map(item => ({ id: item.id, data: item.data() }));
+        // A cached empty query is not an authoritative deletion list. Only a
+        // server-confirmed snapshot may trigger downloads, uploads or deletions.
+        if (snapshot.metadata.fromCache || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+          if (active) setCloudSyncStatus('عرض النسخ المحلية؛ انتظار اتصال موثوق للمزامنة السحابية.');
+          return;
+        }
+        void synchronizeCloudBooks(latestDocs);
+      },
+      error => {
+        console.error('[EduTrack] Cloud library listener failed:', error);
+        if (active) setCloudSyncStatus('تعذّر الاتصال بالمكتبة السحابية؛ يمكنك استخدام النسخ المحلية.');
+      }
+    );
 
     getLocalBooks(userId).then(saved => {
       if (active) setBooks(saved);
@@ -522,7 +550,7 @@ export default function Library({ userId, initialSubject = null }: { userId: str
       if (active) setMessage('تعذّر فتح مساحة الكتب المحلية. أغلق التطبيق وافتحه مجدداً، ثم حاول مرة أخرى.');
     }).finally(() => { if (active) setLoading(false); });
 
-    return () => { active = false; unsubscribe(); window.removeEventListener('online', retryWhenOnline); };
+    return () => { active = false; unsubscribe(); };
   }, [userId]);
 
   async function refreshBooks() {
@@ -570,12 +598,16 @@ export default function Library({ userId, initialSubject = null }: { userId: str
             savedAt: Date.now(),
           };
           await saveLocalBook(newBook);
-          try {
-            const cloudBook = await uploadBookToCloud(userId, newBook);
-            await saveLocalBook(cloudBook);
-          } catch (cloudError) {
-            console.warn('[EduTrack] PDF saved locally but cloud upload failed:', cloudError);
-            setCloudSyncStatus('تم حفظ بعض الكتب على الجهاز فقط؛ لم تكتمل المزامنة السحابية.');
+          if (typeof navigator !== 'undefined' && navigator.onLine) {
+            try {
+              const cloudBook = await uploadBookToCloud(userId, newBook);
+              await saveLocalBook(cloudBook);
+            } catch (cloudError) {
+              console.warn('[EduTrack] PDF saved locally but cloud upload failed:', cloudError);
+              setCloudSyncStatus('تم حفظ بعض الكتب على الجهاز فقط؛ لم تكتمل المزامنة السحابية.');
+            }
+          } else {
+            setCloudSyncStatus('تم الحفظ على الجهاز؛ ستتم المزامنة السحابية عند عودة الاتصال.');
           }
           savedCount += 1;
         } catch (error) {
@@ -624,6 +656,10 @@ export default function Library({ userId, initialSubject = null }: { userId: str
     try {
       if (book.ownerUid && book.ownerUid !== userId) throw new Error('BOOK_OWNER_MISMATCH');
       if (book.storagePath) {
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+          setMessage('يلزم الاتصال بالإنترنت لحذف الكتاب من جميع الأجهزة. لم يتم حذف أي نسخة.');
+          return;
+        }
         await deleteObject(ref(getStorage(db.app), book.storagePath));
         await deleteDoc(doc(db, 'studentWorkspace', userId, 'libraryBooks', book.id));
       }
