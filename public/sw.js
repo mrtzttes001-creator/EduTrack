@@ -68,6 +68,8 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('message', event => {
+  // Only accept cache-priming requests from pages on this app's own origin.
+  if (event.origin !== APP_SCOPE_URL.origin) return;
   if (event.data?.type !== 'PRECACHE_EDUTRACK_SHELL') return;
   event.waitUntil(cacheAppShell().catch(error => {
     console.warn('[EduTrack] Could not prime offline shell:', error);
