@@ -22,6 +22,7 @@ import DashboardOverview from './components/DashboardOverview';
 import { StudentFeedbackPanel, AdminFeedbackCenter } from './components/FeedbackCenter';
 import TomorrowSchedule from './components/TomorrowSchedule';
 const UpdateCenter = lazy(() => import('./components/UpdateCenter'));
+import FocusCenter from './components/FocusCenter';
 import LiveUpdateNotice from './LiveUpdateNotice';
 const Library = lazy(() => import('./components/Library'));
 const SettingsCenter = lazy(() => import('./components/SettingsCenter'));
@@ -40,7 +41,7 @@ const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;
 }>('UpdateCheckNative');
 
-type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'admin-teachers' | 'settings' | 'feedback';
+type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'focus' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'admin-teachers' | 'settings' | 'feedback';
 type Grade = { id: string; subject: string; title: string; date: string; mark: number; total: number; note: string; type: string };
 
 const ADMIN_EMAIL = 'hsamalsmwr0@gmail.com';
@@ -69,7 +70,8 @@ const nav: { id: Page; label: string; short: string }[] = [
   { id: 'btec', label: 'مسار الأعمال', short: '03' },
   { id: 'grades', label: 'العلامات', short: '04' },
   { id: 'performance', label: 'التحصيل', short: '05' },
-  { id: 'teachers', label: 'المعلمون', short: '06' },
+  { id: 'focus', label: 'وضع التركيز', short: '06' },
+  { id: 'teachers', label: 'المعلمون', short: '07' },
   { id: 'library', label: 'المكتبة', short: '08' },
   { id: 'alarm', label: 'المنبّه الدراسي', short: '09' },
   { id: 'final-exams', label: 'الامتحانات النهائية', short: '10' },
@@ -105,6 +107,7 @@ function Icon({ name }: { name: string }) {
     bookOpen: 'M3 5.5A2.5 2.5 0 0 1 5.5 3H12v17H5.5A2.5 2.5 0 0 0 3 22zM21 5.5A2.5 2.5 0 0 0 18.5 3H12v17h6.5a2.5 2.5 0 0 1 2.5 2z',
     refresh: 'M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3',
     alarm: 'M12 8v4l2.5 2.5M5.6 3.8 3 6.5M18.4 3.8 21 6.5M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0',
+    focus: 'M12 3v3m0 12v3M3 12h3m12 0h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
     message: 'M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4zM8 9h8M8 13h5',
     settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.02a1.7 1.7 0 0 0-1.78.55l-.05.07h-3.4l-.04-.08a1.7 1.7 0 0 0-1.55-1.03h-.1l-2.95-1.7.02-.08a1.7 1.7 0 0 0-.55-1.78l-.07-.05v-3.4l.08-.04a1.7 1.7 0 0 0 1.03-1.55v-.1l1.7-2.95.08.02a1.7 1.7 0 0 0 1.78-.55l.05-.07h3.4l.04.08a1.7 1.7 0 0 0 1.55 1.03h.1l2.95 1.7-.02.08a1.7 1.7 0 0 0 .55 1.78l.07.05v3.4z',
   };
@@ -452,6 +455,7 @@ export default function App({ user }: { user: User }) {
     { id: 'dashboard' as Page, label: 'الرئيسية', icon: 'home' },
     { id: 'library' as Page, label: 'المكتبة', icon: 'bookOpen' },
     { id: 'timetable' as Page, label: 'الجدول', icon: 'calendar' },
+    { id: 'focus' as Page, label: 'التركيز', icon: 'focus' },
     { id: 'performance' as Page, label: 'إحصائياتي', icon: 'chart' },
     { id: 'settings' as Page, label: 'الإعدادات', icon: 'settings' },
   ];
@@ -514,6 +518,7 @@ export default function App({ user }: { user: User }) {
                 : item.id === 'teachers' || item.id === 'admin' ? 'users'
                 : item.id === 'updates' ? 'refresh'
                 : item.id === 'alarm' ? 'alarm'
+                : item.id === 'focus' ? 'focus'
                 : item.id === 'library' ? 'bookOpen' : 'book'
             } /></span>
             <span className="nav-item-label">{item.label}</span>
@@ -666,6 +671,7 @@ export default function App({ user }: { user: User }) {
         {page === 'teachers' && <section className="page-content"><div className="page-intro"><span className="section-kicker">PEOPLE & SUBJECTS</span><h1>دليل المعلمين</h1><p>الأسماء والمواد المعتمدة من إدارة المنصة.</p></div>{schoolDirectoryError && <div className="content-card" role="alert"><b>تعذّر تحديث دليل المعلمين</b><p>{schoolDirectoryError}</p></div>}<div className="teacher-grid">{schoolDirectory.teachers.map((teacher, i) => <article className="content-card teacher-card" key={teacher.id}><div className={`teacher-avatar avatar-${i % 4}`}>{teacher.name.trim().split(/\s+/).filter(Boolean).slice(-2).map(word => word[0]).join('')}</div><div><h3>{teacher.name}</h3><p>{schoolDirectory.subjects.find(subject => subject.id === teacher.subjectId)?.name || 'بدون مادة'}</p></div><span className="teacher-index">{String(i + 1).padStart(2, '0')}</span></article>)}</div>{!schoolDirectory.teachers.length && <div className="content-card admin-empty">لم تتم إضافة معلمين بعد.</div>}</section>}
 
         <AlarmCenter key={user.uid} userId={user.uid} subjects={alarmSubjectsForUser} visible={page === 'alarm'} />
+        {!isAdmin && <FocusCenter key={user.uid} userId={user.uid} subjects={alarmSubjectsForUser} visible={page === 'focus'} />}
 
         {page === 'updates' && <section className="page-content"><UpdateCenter isAdmin={isAdmin} /></section>}
 
