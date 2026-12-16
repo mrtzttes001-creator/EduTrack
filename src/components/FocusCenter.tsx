@@ -235,21 +235,21 @@ export default function FocusCenter({
   }
 
   function togglePause() {
+    const actionAt = Date.now();
+    setNow(actionAt);
     setData(current => {
       if (!current.active) return current;
       if (current.active.paused) {
-        const resumedAt = Date.now();
-        setNow(resumedAt);
         return {
           ...current,
           active: {
             ...current.active,
-            endAt: resumedAt + current.active.remainingSeconds * 1000,
+            endAt: actionAt + current.active.remainingSeconds * 1000,
             paused: false,
           },
         };
       }
-      const remaining = Math.max(0, Math.ceil((current.active.endAt - Date.now()) / 1000));
+      const remaining = Math.max(0, Math.ceil((current.active.endAt - actionAt) / 1000));
       return {
         ...current,
         active: { ...current.active, remainingSeconds: remaining, endAt: 0, paused: true },
