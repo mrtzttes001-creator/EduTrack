@@ -43,7 +43,7 @@ function timeRemaining(value: string) {
   return 'متبقٍ ' + Math.max(1, minutes) + ' دقيقة';
 }
 
-export default function SchoolNewsCenter({ user, isPage, onOpenNews }: Props) {
+export default function SchoolNewsCenter({ user, isPage }: Props) {
   const [news, setNews] = useState<NewsItem[]>([]);
   const [reads, setReads] = useState<NewsRead[]>([]);
   const [loading, setLoading] = useState(false);
