@@ -386,7 +386,7 @@ async function verifyGitHubCollector(request: Request, dryRun: boolean): Promise
     const workflowBranch = workflowRef.split("@").pop()?.replace(/^refs\/heads\//, "") || "";
     if (run.event !== event) return false;
     if (event === "schedule" && (run.head_branch !== "main" || workflowBranch !== "main")) return false;
-    if (event === "workflow_dispatch" && run.head_branch !== workflowBranch) return false;
+    if (event === "workflow_dispatch" && (run.head_branch !== "main" || workflowBranch !== "main")) return false;
     if (event === "pull_request") {
       const approvedTestPr = Array.isArray(run.pull_requests)
         && run.pull_requests.some((pr: Record<string, unknown>) => pr.number === 49);
