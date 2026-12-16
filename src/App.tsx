@@ -429,15 +429,19 @@ export default function App({ user }: { user: User }) {
     if (next === 'library') setLibrarySubject(null);
     setPage(current => current === next ? current : next);
     setMobileMenu(false);
-    // Avoid long main-thread scroll animations when changing sections on mobile.
-    window.scrollTo({ top: 0, behavior: 'auto' });
+
   }
+
+  useEffect(() => {
+    // Reset the page scroll after the new route has replaced the previous view.
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [page]);
 
   function openLibrary(subject?: string) {
     setLibrarySubject(subject || null);
     setPage('library');
     setMobileMenu(false);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+
   }
   const visibleNav = isAdmin ? [
     { id: 'admin' as Page, label: 'الطلاب والعلامات', short: '01' },
@@ -530,13 +534,14 @@ export default function App({ user }: { user: User }) {
       </aside>
 
       <main className="main-area">
-        <Suspense fallback={<div className="page-loading" role="status">جارٍ تحميل القسم…</div>}>
         <header className="topbar">
           <button className="menu-toggle" onClick={() => setMobileMenu(v => !v)} aria-label="فتح القائمة">☰</button>
           <div className="breadcrumb"><span>EduTrack</span><i>/</i><b>{title}</b></div>
           <div className="topbar-right"><span className="live-dot" /><span className="account-email">{isAdmin ? 'مدير الحسابات' : studentName || 'اسم الطالب'}</span><span className="sync-label">{syncStatus}</span><div className="avatar">{(isAdmin ? 'م' : studentName || user.email || 'ط').slice(0, 1).toUpperCase()}</div></div>
         </header>
 
+        <Suspense fallback={<div className="page-loading" role="status">جارٍ تحميل القسم…</div>}>
+          <div className="route-content" key={user.uid + ':' + page} data-current-route={page}>
         {isAdmin && page === 'admin' && <AdminGrades adminUid={user.uid} />}
         {isAdmin && page === 'admin' && <section className="page-content"><AdminFeedbackCenter /></section>}
         {isAdmin && page === 'admin-units' && <AdminBusinessUnits adminUid={user.uid} />}
@@ -666,7 +671,7 @@ export default function App({ user }: { user: User }) {
 
         {page === 'teachers' && <section className="page-content"><div className="page-intro"><span className="section-kicker">PEOPLE & SUBJECTS</span><h1>دليل المعلمين</h1><p>الأسماء والمواد المعتمدة من إدارة المنصة.</p></div>{schoolDirectoryError && <div className="content-card" role="alert"><b>تعذّر تحديث دليل المعلمين</b><p>{schoolDirectoryError}</p></div>}<div className="teacher-grid">{schoolDirectory.teachers.map((teacher, i) => <article className="content-card teacher-card" key={teacher.id}><div className={`teacher-avatar avatar-${i % 4}`}>{teacher.name.trim().split(/\s+/).filter(Boolean).slice(-2).map(word => word[0]).join('')}</div><div><h3>{teacher.name}</h3><p>{schoolDirectory.subjects.find(subject => subject.id === teacher.subjectId)?.name || 'بدون مادة'}</p></div><span className="teacher-index">{String(i + 1).padStart(2, '0')}</span></article>)}</div>{!schoolDirectory.teachers.length && <div className="content-card admin-empty">لم تتم إضافة معلمين بعد.</div>}</section>}
 
-        <AlarmCenter key={user.uid} userId={user.uid} subjects={alarmSubjectsForUser} visible={page === 'alarm'} />
+        {page === 'alarm' && <AlarmCenter key={user.uid} userId={user.uid} subjects={alarmSubjectsForUser} visible />}
         {!isAdmin && page === 'focus' && <FocusCenter key={user.uid} userId={user.uid} subjects={alarmSubjectsForUser} />}
 
         {page === 'updates' && <section className="page-content"><UpdateCenter isAdmin={isAdmin} /></section>}
@@ -674,6 +679,7 @@ export default function App({ user }: { user: User }) {
         {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} />}
 
         {page === 'library' && <Library key={user.uid} userId={user.uid} initialSubject={librarySubject} />}
+          </div>
         </Suspense>
       </main>
       <nav className="mobile-bottom-nav" aria-label="التنقل الرئيسي">
