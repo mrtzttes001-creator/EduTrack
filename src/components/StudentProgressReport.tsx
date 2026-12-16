@@ -84,7 +84,7 @@ function formatDuration(seconds: number): string {
 
 function formatPercent(value: number): string {
   if (!Number.isFinite(value)) return '—';
-  return (Math.round(value * 10) / 10).toLocaleString('ar-JO') + ٪;
+  return (Math.round(value * 10) / 10).toLocaleString('ar-JO') + '٪';
 }
 
 function formatScore(value: number): string {
