@@ -5,7 +5,7 @@ import './student-content.css';
 
 type PublishedUnit = {
   id: string; subject: string; unitNumber: string; title: string; summary: string; content: string;
-  learningOutcomes?: unknown[]; assessmentCriteria?: unknown[]; sections?: { title: string; content: string }[];
+  learningOutcomes?: unknown[]; assessmentCriteria?: unknown[]; sections?: unknown[];
 };
 type StudentLearningOutcome = { id: string; title: string };
 type StudentAssessmentCriterion = { id: string; code: string; description: string; learningOutcomeId: string };
@@ -44,6 +44,24 @@ function normalizeStudentCriteria(value: unknown, defaultOutcomeId = ''): Studen
     };
   }).filter(item => item.code.trim() || item.description.trim());
 }
+type StudentUnitSection = { id: string; title: string; content: string };
+
+function normalizeStudentSections(value: unknown): StudentUnitSection[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  return value.flatMap((item, index) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+    const row = item as { title?: unknown; content?: unknown };
+    const title = typeof row.title === 'string' ? row.title.trim() : '';
+    const content = typeof row.content === 'string' ? row.content.trim() : '';
+    if (!title && !content) return [];
+    const signature = (title + '\n' + content).replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+    if (seen.has(signature)) return [];
+    seen.add(signature);
+    return [{ id: String(index) + '-' + signature, title: title || 'القسم ' + (index + 1), content }];
+  });
+}
+
 type PublishedExam = {
   id: string; subject: string; title: string; date: string; day?: string; time?: string;
   duration?: string; details?: string;
@@ -65,7 +83,19 @@ export function StudentBusinessUnits({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     const unsubscribe = onSnapshot(collection(db, 'studentUnits', userId, 'items'), snapshot => {
-      const rows = snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as PublishedUnit);
+      const seen = new Set<string>();
+      const rows = snapshot.docs.map(item => ({ ...item.data(), id: item.id }) as PublishedUnit)
+        .filter(unit => {
+          const signature = [
+            unit.subject, unit.unitNumber, unit.title, unit.summary, unit.content,
+            JSON.stringify(unit.learningOutcomes || []),
+            JSON.stringify(unit.assessmentCriteria || []),
+            JSON.stringify(normalizeStudentSections(unit.sections).map(section => [section.title, section.content])),
+          ].map(value => String(value || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase()).join('|');
+          if (seen.has(signature)) return false;
+          seen.add(signature);
+          return true;
+        });
       rows.sort((a, b) => (a.subject || '').localeCompare(b.subject || '', 'ar')
         || (a.unitNumber || '').localeCompare(b.unitNumber || '', 'ar'));
       setUnits(rows); setLoading(false); setError('');
@@ -88,6 +118,7 @@ export function StudentBusinessUnits({ userId }: { userId: string }) {
           const criteria = normalizeStudentCriteria(unit.assessmentCriteria, outcomes[0]?.id || '');
           const linkedIds = new Set(outcomes.map(outcome => outcome.id));
           const unassigned = criteria.filter(item => !linkedIds.has(item.learningOutcomeId));
+          const sections = normalizeStudentSections(unit.sections);
           return <details className="sc-unit" key={unit.id}>
             <summary><span><small>{unit.subject} {unit.unitNumber ? '· ' + unit.unitNumber : ''}</small><b>{unit.title}</b>
               {unit.summary && <em>{unit.summary}</em>}</span><strong>عرض المحتوى</strong></summary>
@@ -115,9 +146,15 @@ export function StudentBusinessUnits({ userId }: { userId: string }) {
                   </div>)}
                 </div>}
               </section>}
-              {!!unit.sections?.length && unit.sections.map((section, index) => <section className="sc-unit-block" key={index}>
-                <h4>{section.title}</h4><p>{section.content}</p>
-              </section>)}
+              {sections.length > 0 && <section className="sc-unit-block sc-sections-block">
+                <h4>الأقسام الإضافية ({sections.length})</h4>
+                <div className="sc-section-list">
+                  {sections.map(section => <details className="sc-section-detail" key={section.id}>
+                    <summary><span>{section.title}</span><strong>فتح القسم</strong></summary>
+                    <div className="sc-section-detail-content"><p>{section.content}</p></div>
+                  </details>)}
+                </div>
+              </section>}
             </div>
           </details>;
         })}</div>}
