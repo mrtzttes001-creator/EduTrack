@@ -281,7 +281,6 @@ export default function FocusCenter({
 
   const latestSessions = data.sessions.slice(0, 6);
   const isBreak = active?.mode === 'break';
-  const canStart = !active;
 
   return (
     <section className="page-content focus-page" aria-hidden={!visible} hidden={!visible}>
