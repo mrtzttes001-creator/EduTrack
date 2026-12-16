@@ -19,7 +19,7 @@ type NewsRead = { newsId: string; readAt: string | null; dismissedAt: string | n
 
 type NewsPayload = { news: NewsItem[]; reads: NewsRead[] };
 
-type Props = { user: User; isPage: boolean; onOpenNews: () => void };
+type Props = { user: User; isPage: boolean };
 
 const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
@@ -46,7 +46,7 @@ function timeRemaining(value: string) {
 export default function SchoolNewsCenter({ user, isPage, onOpenNews }: Props) {
   const [news, setNews] = useState<NewsItem[]>([]);
   const [reads, setReads] = useState<NewsRead[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<NewsItem | null>(null);
   const [busyId, setBusyId] = useState('');
@@ -75,6 +75,7 @@ export default function SchoolNewsCenter({ user, isPage, onOpenNews }: Props) {
   }, [user]);
 
   const refresh = useCallback(async (quiet = false) => {
+    if (!isPage) return;
     if (!quiet) setLoading(true);
     try {
       const body = await request('list') as NewsPayload;
@@ -88,12 +89,21 @@ export default function SchoolNewsCenter({ user, isPage, onOpenNews }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [news.length, request]);
+  }, [isPage, news.length, request]);
 
   useEffect(() => {
     let active = true;
     let running = false;
     let timer: number | undefined;
+
+    if (!isPage) {
+      setNews([]);
+      setReads([]);
+      setSelected(null);
+      setError('');
+      setLoading(false);
+      return () => { active = false; };
+    }
 
     const load = async (quiet: boolean) => {
       if (!active || running || document.visibilityState === 'hidden') return;
@@ -128,15 +138,9 @@ export default function SchoolNewsCenter({ user, isPage, onOpenNews }: Props) {
       if (timer !== undefined) window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [request]);
+  }, [isPage, request]);
 
   const readById = useMemo(() => new Map(reads.map(item => [item.newsId, item])), [reads]);
-  const unreadNews = useMemo(() => news.filter(item => {
-    const state = readById.get(item.id);
-    return !state?.readAt && !state?.dismissedAt;
-  }), [news, readById]);
-  const latestUnread = unreadNews[0] || null;
-
   async function updateRead(item: NewsItem, dismissed: boolean) {
     setBusyId(item.id);
     try {
@@ -167,92 +171,76 @@ export default function SchoolNewsCenter({ user, isPage, onOpenNews }: Props) {
     await updateRead(item, true);
   }
 
+  if (!isPage) return null;
+
   if (!apiUrl || !supabaseKey) {
-    return isPage ? (
+    return (
       <section className="page-content school-news-page">
         <div className="school-news-heading">
           <span className="section-kicker">OFFICIAL EDUCATION UPDATES</span>
           <h1>الأخبار التعليمية الرسمية</h1>
-          <p>تظهر هنا الأخبار المنشورة من وزارة التربية والتعليم والجهات الرسمية المعتمدة.</p>
+          <p>تظهر هنا الأخبار الحديثة بعد التحقق من المصدر وتاريخ النشر الفعلي.</p>
         </div>
         <div className="school-news-empty" role="status">لم تكتمل إعدادات خدمة الأخبار بعد.</div>
       </section>
-    ) : null;
+    );
   }
 
   return (
     <>
-      {isPage ? (
-        <section className="page-content school-news-page">
-          <div className="school-news-heading">
-            <div>
-              <span className="section-kicker">OFFICIAL EDUCATION UPDATES</span>
-              <h1>الأخبار التعليمية الرسمية</h1>
-              <p>تحديثات من وزارة التربية والتعليم والجهات الإخبارية الرسمية. يعرض كل خبر لمدة 24 ساعة من تاريخ نشره.</p>
-            </div>
-            <div className="school-news-live-indicator"><span /> تحديث تلقائي كل 5 دقائق</div>
+      <section className="page-content school-news-page">
+        <div className="school-news-heading">
+          <div>
+            <span className="section-kicker">OFFICIAL EDUCATION UPDATES</span>
+            <h1>الأخبار التعليمية الرسمية</h1>
+            <p>أخبار من الجهات الرسمية الأردنية، ولا يظهر الخبر إلا بعد التحقق من تاريخ نشره الفعلي، ولمدة لا تتجاوز 24 ساعة.</p>
           </div>
+          <div className="school-news-live-indicator"><span /> تحديث القائمة كل دقيقة</div>
+        </div>
 
-          <div className="school-news-summary">
-            <div><b>{news.length}</b><span>أخبار نشطة</span></div>
-            <div><b>{unreadNews.length}</b><span>غير مقروءة</span></div>
-            <button type="button" onClick={() => void refresh()} disabled={loading}>↻ تحديث الآن</button>
-          </div>
+        <div className="school-news-summary">
+          <div><b>{news.length}</b><span>أخبار حديثة</span></div>
+          <div><b>{news.filter(item => !readById.get(item.id)?.readAt).length}</b><span>غير مقروءة</span></div>
+          <button type="button" onClick={() => void refresh()} disabled={loading}>↻ تحديث الآن</button>
+        </div>
 
-          {error && <div className="school-news-error" role="alert">{error}</div>}
-          {loading && news.length === 0 && <div className="school-news-empty" role="status">جارٍ جلب الأخبار الرسمية…</div>}
-          {!loading && news.length === 0 && !error && (
-            <div className="school-news-empty">
-              <span aria-hidden="true">✦</span>
-              <b>لا توجد أخبار جديدة خلال آخر 24 ساعة</b>
-              <p>سيظهر الخبر هنا بعد التحقق من مصدره وتاريخ نشره.</p>
-            </div>
-          )}
+        {error && <div className="school-news-error" role="alert">{error}</div>}
+        {loading && news.length === 0 && <div className="school-news-empty" role="status">جارٍ التحقق من الأخبار الحديثة…</div>}
+        {!loading && news.length === 0 && !error && (
+          <div className="school-news-empty">
+            <span aria-hidden="true">✦</span>
+            <b>لا توجد أخبار موثّقة خلال آخر 24 ساعة</b>
+            <p>لن تظهر الأخبار القديمة أو التي لا يتوفر لها تاريخ نشر يمكن التحقق منه.</p>
+          </div>
+        )}
 
-          <div className="school-news-list">
-            {news.map(item => {
-              const state = readById.get(item.id);
-              return (
-                <article className={'school-news-card' + (state?.readAt ? ' is-read' : '')} key={item.id}>
-                  <div className="school-news-card-top">
-                    <span className="school-news-source"><i />{item.sourceName}</span>
-                    {!state?.readAt && <span className="school-news-new">جديد</span>}
-                  </div>
-                  <h2>{item.title}</h2>
-                  {item.excerpt && <p>{item.excerpt}</p>}
-                  <div className="school-news-meta">
-                    <span>نُشر: {formatDate(item.publishedAt, item.publishedPrecision)}</span>
-                    <span>{timeRemaining(item.expiresAt)}</span>
-                  </div>
-                  {item.publishedPrecision === 'date' && <small className="school-news-precision">المصدر يذكر تاريخ النشر دون وقت محدد.</small>}
-                  {state?.dismissedAt && <small className="school-news-precision">أُخفي هذا الخبر من التنبيه على حسابك، ويمكنك فتحه من هنا.</small>}
-                  <div className="school-news-actions">
-                    <button type="button" className="school-news-primary" onClick={() => void openArticle(item)}>قراءة الخبر <span>←</span></button>
-                    <a href={item.articleUrl} target="_blank" rel="noopener noreferrer">فتح الخبر <span>↗</span></a>
-                    {!state?.dismissedAt && <button type="button" className="school-news-dismiss" onClick={() => void dismissBanner(item)} disabled={busyId === item.id}>إخفاء</button>}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      ) : latestUnread ? (
-        <aside className="school-news-alert" aria-label="خبر تعليمي جديد">
-          <div className="school-news-alert-icon" aria-hidden="true">✦</div>
-          <div className="school-news-alert-copy">
-            <div><span className="school-news-alert-label">خبر رسمي جديد</span><span className="school-news-alert-source">{latestUnread.sourceName}</span></div>
-            <b>{latestUnread.title}</b>
-            <small>نُشر {formatDate(latestUnread.publishedAt, latestUnread.publishedPrecision)} · {timeRemaining(latestUnread.expiresAt)}</small>
-          </div>
-          <div className="school-news-alert-actions">
-            <button type="button" onClick={() => void openArticle(latestUnread)}>اقرأ</button>
-            <button type="button" className="quiet" onClick={() => void dismissBanner(latestUnread)} aria-label="إخفاء الخبر" disabled={busyId === latestUnread.id}>×</button>
-            <button type="button" className="all" onClick={onOpenNews}>كل الأخبار</button>
-          </div>
-        </aside>
-      ) : null}
-
-      {error && !isPage && latestUnread && <div className="school-news-inline-error" role="status">{error}</div>}
+        <div className="school-news-list">
+          {news.map(item => {
+            const state = readById.get(item.id);
+            return (
+              <article className={'school-news-card' + (state?.readAt ? ' is-read' : '')} key={item.id}>
+                <div className="school-news-card-top">
+                  <span className="school-news-source"><i />{item.sourceName}</span>
+                  {!state?.readAt && <span className="school-news-new">جديد</span>}
+                </div>
+                <h2>{item.title}</h2>
+                {item.excerpt && <p>{item.excerpt}</p>}
+                <div className="school-news-meta">
+                  <span>نُشر: {formatDate(item.publishedAt, item.publishedPrecision)}</span>
+                  <span>{timeRemaining(item.expiresAt)}</span>
+                </div>
+                {item.publishedPrecision === 'date' && <small className="school-news-precision">المصدر يذكر تاريخ النشر دون وقت محدد.</small>}
+                {state?.dismissedAt && <small className="school-news-precision">أُخفي هذا الخبر من التنبيه على حسابك، ويمكنك فتحه من هنا.</small>}
+                <div className="school-news-actions">
+                  <button type="button" className="school-news-primary" onClick={() => void openArticle(item)}>قراءة الخبر <span>←</span></button>
+                  <a href={item.articleUrl} target="_blank" rel="noopener noreferrer">فتح الخبر <span>↗</span></a>
+                  {!state?.dismissedAt && <button type="button" className="school-news-dismiss" onClick={() => void dismissBanner(item)} disabled={busyId === item.id}>إخفاء</button>}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
 
       {selected && (
         <div className="school-news-modal-backdrop" role="presentation" onMouseDown={event => {
@@ -282,4 +270,5 @@ export default function SchoolNewsCenter({ user, isPage, onOpenNews }: Props) {
       )}
     </>
   );
+}
 }
