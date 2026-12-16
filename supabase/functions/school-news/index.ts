@@ -227,6 +227,41 @@ function metaContent($: ReturnType<typeof load>, selectors: string[]): string {
   return "";
 }
 
+function findJsonLdPublishedAt(value: unknown): string {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = findJsonLdPublishedAt(item);
+      if (found) return found;
+    }
+    return "";
+  }
+  if (!value || typeof value !== "object") return "";
+  const record = value as Record<string, unknown>;
+  if (typeof record.datePublished === "string" && record.datePublished.trim()) {
+    return record.datePublished.trim();
+  }
+  for (const child of Object.values(record)) {
+    const found = findJsonLdPublishedAt(child);
+    if (found) return found;
+  }
+  return "";
+}
+
+function jsonLdPublishedAt($: ReturnType<typeof load>): string {
+  let published = "";
+  $("script[type='application/ld+json']").each((_index, element) => {
+    if (published) return;
+    const source = $(element).text().trim();
+    if (!source) return;
+    try {
+      published = findJsonLdPublishedAt(JSON.parse(source));
+    } catch {
+      // Ignore malformed JSON-LD and continue with other page metadata.
+    }
+  });
+  return published;
+}
+
 function parseArticle(html: string, candidate: Candidate) {
   const $ = load(html);
   const title = cleanText(
@@ -235,8 +270,9 @@ function parseArticle(html: string, candidate: Candidate) {
   );
   const rawDate = metaContent($, [
     "meta[property='article:published_time']", "meta[property='og:published_time']",
-    "meta[itemprop='datePublished']", "time[datetime]", "[itemprop='datePublished']",
-  ]);
+    "meta[itemprop='datePublished']", "time[itemprop='datePublished'][datetime]",
+    "[itemprop='datePublished']",
+  ]) || jsonLdPublishedAt($);
   const published = (rawDate ? parsePublishedAt(rawDate) : null) || candidate.cardPublished;
   if (!published) return null;
 
@@ -266,6 +302,55 @@ async function fetchText(url: string): Promise<string | null> {
     return await response.text();
   } catch (error) {
     console.warn("Official news source fetch failed", url, error);
+    return null;
+  }
+}
+
+async function fetchVerifiedOfficialArticle(
+  rawUrl: string,
+  expectedHost: string,
+): Promise<{ url: string; html: string } | null> {
+  let requested: URL;
+  try {
+    requested = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+
+  const trustedInput = requested.protocol === "https:" && (
+    requested.hostname === expectedHost
+    || (requested.hostname === "news.google.com" && requested.pathname.startsWith("/rss/articles/"))
+  );
+  if (!trustedInput) return null;
+
+  try {
+    const response = await fetch(requested.toString(), {
+      redirect: "follow",
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; EduTrackNewsVerifier/1.0)",
+        "Accept": "text/html,application/xhtml+xml",
+        "Accept-Language": "ar-JO,ar;q=0.9,en;q=0.8",
+        "Cache-Control": "no-cache",
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return null;
+
+    const finalUrl = new URL(response.url);
+    if (finalUrl.protocol !== "https:" || finalUrl.hostname !== expectedHost) {
+      console.warn("Rejected news redirect outside the verified official domain", finalUrl.hostname);
+      return null;
+    }
+    const articleUrl = isAllowedArticleUrl(finalUrl.toString(), expectedHost, "https://" + expectedHost + "/");
+    if (!articleUrl) return null;
+
+    const contentType = response.headers.get("content-type") || "";
+    if (contentType && !contentType.toLowerCase().includes("text/html")) return null;
+    const html = await response.text();
+    if (!html || html.length > 3_000_000) return null;
+    return { url: articleUrl, html };
+  } catch (error) {
+    console.warn("Could not verify official article destination", expectedHost, error);
     return null;
   }
 }
@@ -401,38 +486,85 @@ async function verifyGitHubCollector(request: Request, dryRun: boolean): Promise
 async function ingestExternalNews(supabaseUrl: string, body: Record<string, unknown>) {
   const now = Date.now();
   const nowIso = new Date(now).toISOString();
+  const minimumAge = now - 24 * 60 * 60 * 1000;
+  const maximumFuture = now + 5 * 60 * 1000;
   const input = Array.isArray(body.articles) ? body.articles.slice(0, 40) : [];
   const dryRun = body.dryRun === true;
   let accepted = 0;
   let rejected = 0;
+  let rejectedOldArticle = 0;
+  let rejectedUnverifiedDestination = 0;
   const prepared: Array<Record<string, unknown>> = [];
 
   for (const item of input) {
     if (!item || typeof item !== "object") { rejected++; continue; }
     const article = item as Record<string, unknown>;
     const source = typeof article.source_key === "string" ? TRUSTED_NEWS_SOURCES[article.source_key] : undefined;
-    const title = typeof article.title === "string" ? article.title.trim().slice(0, 240) : "";
+    const incomingTitle = typeof article.title === "string" ? article.title.trim().slice(0, 240) : "";
     const articleUrl = typeof article.article_url === "string" ? article.article_url : "";
-    const sourcePageUrl = typeof article.source_page_url === "string" ? article.source_page_url.replace(/\/?$/, "/") : "";
-    const publishedAt = typeof article.published_at === "string" ? article.published_at : "";
-    const publishedMs = Date.parse(publishedAt);
+    const sourcePageUrl = typeof article.source_page_url === "string" ? article.source_page_url.replace(/\\/?$/, "/") : "";
+    const feedPublishedAt = typeof article.published_at === "string" ? article.published_at : "";
+    const feedPublishedMs = Date.parse(feedPublishedAt);
     let parsedUrl: URL | null = null;
     try { parsedUrl = new URL(articleUrl); } catch { parsedUrl = null; }
-    const trustedArticleHost = parsedUrl?.hostname === source?.host
-      || (parsedUrl?.hostname === "news.google.com" && parsedUrl.pathname.startsWith("/rss/articles/"));
-    if (!source || !parsedUrl || parsedUrl.protocol !== "https:" || !trustedArticleHost
-      || sourcePageUrl !== source.page || title.length < 5 || !Number.isFinite(publishedMs)
-      || publishedMs > now + 5 * 60 * 1000 || now - publishedMs > 24 * 60 * 60 * 1000) {
+
+    const trustedInputUrl = parsedUrl?.protocol === "https:" && (
+      parsedUrl.hostname === source?.host
+      || (parsedUrl.hostname === "news.google.com" && parsedUrl.pathname.startsWith("/rss/articles/"))
+    );
+    if (!source || !parsedUrl || !trustedInputUrl || sourcePageUrl !== source.page
+      || incomingTitle.length < 5 || !Number.isFinite(feedPublishedMs)
+      || feedPublishedMs > maximumFuture || feedPublishedMs < minimumAge) {
       rejected++;
       continue;
     }
-    const precision = article.published_precision === "date" || article.published_precision === "minute"
-      ? article.published_precision : "second";
+
+    // Google News RSS dates are not sufficient: resolve the link to the real
+    // ministry/Petra article and verify its own publication metadata.
+    const resolved = await fetchVerifiedOfficialArticle(articleUrl, source.host);
+    if (!resolved) {
+      rejected++;
+      rejectedUnverifiedDestination++;
+      continue;
+    }
+
+    const candidate: Candidate = {
+      sourceKey: article.source_key as string,
+      sourceName: source.name,
+      sourcePageUrl: source.page,
+      articleUrl: resolved.url,
+      title: incomingTitle,
+      cardText: "",
+      // Never fall back to the aggregator's date. Only the official article
+      // page's publication metadata can authorize an external news item.
+      cardPublished: null,
+    };
+    const verifiedArticle = parseArticle(resolved.html, candidate);
+    if (!verifiedArticle || verifiedArticle.title.length < 5) {
+      rejected++;
+      rejectedUnverifiedDestination++;
+      continue;
+    }
+
+    const publishedMs = Date.parse(verifiedArticle.published.iso);
+    if (!Number.isFinite(publishedMs) || publishedMs > maximumFuture || publishedMs < minimumAge) {
+      rejected++;
+      rejectedOldArticle++;
+      continue;
+    }
+
+    const excerpt = verifiedArticle.excerpt.slice(0, 360);
     prepared.push({
-      source_key: article.source_key, source_name: source.name, source_page_url: source.page,
-      article_url: parsedUrl.toString(), title, excerpt: typeof article.excerpt === "string" ? article.excerpt.slice(0, 360) : "",
-      published_at: new Date(publishedMs).toISOString(), published_precision: precision,
-      fetched_at: nowIso, expires_at: new Date(publishedMs + 24 * 60 * 60 * 1000).toISOString(),
+      source_key: article.source_key,
+      source_name: source.name,
+      source_page_url: source.page,
+      article_url: resolved.url,
+      title: verifiedArticle.title.slice(0, 240),
+      excerpt,
+      published_at: new Date(publishedMs).toISOString(),
+      published_precision: verifiedArticle.published.precision,
+      fetched_at: nowIso,
+      expires_at: new Date(publishedMs + 24 * 60 * 60 * 1000).toISOString(),
     });
     accepted++;
   }
@@ -444,16 +576,29 @@ async function ingestExternalNews(supabaseUrl: string, body: Record<string, unkn
         "resolution=ignore-duplicates,return=minimal");
     }
   }
-  return { received: input.length, accepted, rejected, saved: dryRun ? 0 : prepared.length, dryRun, checkedAt: nowIso };
+  return {
+    received: input.length,
+    accepted,
+    rejected,
+    rejectedOldArticle,
+    rejectedUnverifiedDestination,
+    saved: dryRun ? 0 : prepared.length,
+    dryRun,
+    checkedAt: nowIso,
+  };
 }
 
 async function listNews(supabaseUrl: string, uid: string) {
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
   const query = new URLSearchParams({
     select: "id,source_key,source_name,source_page_url,article_url,title,excerpt,published_at,published_precision,expires_at",
-    expires_at: "gt." + new Date().toISOString(),
+    expires_at: "gt." + nowIso,
+    published_at: "gte." + new Date(now - 24 * 60 * 60 * 1000).toISOString(),
     order: "published_at.desc",
     limit: "60",
   });
+  query.set("and", "(published_at.lte." + new Date(now + 5 * 60 * 1000).toISOString() + ")");
   const [news, reads] = await Promise.all([
     postgrest(supabaseUrl, "school_news?" + query.toString()),
     postgrest(supabaseUrl, "school_news_reads?select=news_id,read_at,dismissed_at&firebase_uid=eq."
