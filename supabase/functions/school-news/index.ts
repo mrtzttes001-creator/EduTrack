@@ -167,7 +167,7 @@ function parsePublishedAt(rawValue: string): ParsedPublication | null {
 function isAllowedArticleUrl(rawUrl: string, expectedHost: string, baseUrl: string): string | null {
   try {
     const url = new URL(rawUrl, baseUrl);
-    if (url.protocol !== "https:" || url.hostname !== expectedHost) return null;
+    if (url.protocol !== "https:" || (url.hostname !== expectedHost && url.hostname !== "www." + expectedHost)) return null;
     if (url.pathname === new URL(baseUrl).pathname || url.pathname === "/" || url.pathname === "/ar/news" || url.pathname === "/ar/news/"
       || url.pathname.endsWith("/directories-news")) return null;
     if (url.pathname.includes("/search/category/") || url.searchParams.has("page")) return null;
@@ -337,7 +337,7 @@ async function fetchVerifiedOfficialArticle(
     if (!response.ok) return null;
 
     const finalUrl = new URL(response.url);
-    if (finalUrl.protocol !== "https:" || finalUrl.hostname !== expectedHost) {
+    if (finalUrl.protocol !== "https:" || (finalUrl.hostname !== expectedHost && finalUrl.hostname !== "www." + expectedHost)) {
       console.warn("Rejected news redirect outside the verified official domain", finalUrl.hostname);
       return null;
     }
@@ -509,7 +509,7 @@ async function ingestExternalNews(supabaseUrl: string, body: Record<string, unkn
     try { parsedUrl = new URL(articleUrl); } catch { parsedUrl = null; }
 
     const trustedInputUrl = parsedUrl?.protocol === "https:" && (
-      parsedUrl.hostname === source?.host
+      (parsedUrl.hostname === source?.host || parsedUrl.hostname === "www." + source?.host)
       || (parsedUrl.hostname === "news.google.com" && parsedUrl.pathname.startsWith("/rss/articles/"))
     );
     if (!source || !parsedUrl || !trustedInputUrl || sourcePageUrl !== source.page
