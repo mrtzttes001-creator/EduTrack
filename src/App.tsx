@@ -23,6 +23,7 @@ import { StudentFeedbackPanel, AdminFeedbackCenter } from './components/Feedback
 import TomorrowSchedule from './components/TomorrowSchedule';
 const UpdateCenter = lazy(() => import('./components/UpdateCenter'));
 import FocusCenter from './components/FocusCenter';
+import StudentProgressReport from './components/StudentProgressReport';
 import LiveUpdateNotice from './LiveUpdateNotice';
 const Library = lazy(() => import('./components/Library'));
 const SettingsCenter = lazy(() => import('./components/SettingsCenter'));
@@ -69,7 +70,7 @@ const nav: { id: Page; label: string; short: string }[] = [
   { id: 'timetable', label: 'الجدول', short: '02' },
   { id: 'btec', label: 'مسار الأعمال', short: '03' },
   { id: 'grades', label: 'العلامات', short: '04' },
-  { id: 'performance', label: 'التحصيل', short: '05' },
+  { id: 'performance', label: 'تقريري الدراسي', short: '05' }, 
   { id: 'focus', label: 'وضع التركيز', short: '06' },
   { id: 'teachers', label: 'المعلمون', short: '07' },
   { id: 'library', label: 'المكتبة', short: '08' },
@@ -456,7 +457,7 @@ export default function App({ user }: { user: User }) {
     { id: 'library' as Page, label: 'المكتبة', icon: 'bookOpen' },
     { id: 'timetable' as Page, label: 'الجدول', icon: 'calendar' },
     { id: 'focus' as Page, label: 'التركيز', icon: 'focus' },
-    { id: 'performance' as Page, label: 'إحصائياتي', icon: 'chart' },
+    { id: 'performance' as Page, label: 'تقريري', icon: 'chart' },
     { id: 'settings' as Page, label: 'الإعدادات', icon: 'settings' },
   ];
   return (
@@ -661,12 +662,7 @@ export default function App({ user }: { user: User }) {
           </div>
         </section>}
 
-        {page === 'performance' && <section className="page-content">
-          <div className="page-intro"><span className="section-kicker">ACADEMIC INSIGHTS</span><h1>التحصيل الأكاديمي</h1><p>ملخص مبني على العلامات التي سجّلها مدير الحسابات في ملفك الدراسي.</p></div>
-          <div className="performance-hero content-card"><div><span className="section-kicker">مجموع العلامات</span><div className="performance-number">{totalScoreLabel}</div><p>{grades.length ? `مجموع العلامات المحصّلة من أصل الدرجة الكلية في ${grades.length} تقييم.` : 'ستظهر النتائج هنا عندما يضيف مدير الحسابات علاماتك.'}</p></div><div className="ring-wrap"><strong>{grades.length}</strong><small>عدد التقييمات</small></div></div>
-          <div className="section-heading"><div><span className="section-kicker">حسب المادة</span><h2>تفصيل الأداء</h2></div></div>
-          {grades.length === 0 ? <div className="content-card empty-state"><span>◌</span><b>لا تتوفر بيانات كافية</b><small>ستظهر مقارنة المواد بعد تسجيل التقييمات.</small><button className="outline-btn" onClick={() => go('grades')}>اذهب إلى سجل العلامات</button></div> : <div className="subject-performance">{Object.entries(grades.reduce<Record<string, { mark: number; total: number; count: number }>>((acc, grade) => { const item = acc[grade.subject] || { mark: 0, total: 0, count: 0 }; item.mark += Number(grade.mark) || 0; item.total += Number(grade.total) || 0; item.count += 1; acc[grade.subject] = item; return acc; }, {})).map(([subject, totals]) => { const progress = totals.total > 0 ? Math.min(100, Math.max(0, totals.mark / totals.total * 100)) : 0; return <div className="content-card subject-progress" key={subject}><div><b>{subject}</b><span>{formatScore(totals.mark)} / {formatScore(totals.total)}</span></div><div className="progress-track"><i style={{ width: `${progress}%` }} /></div><small>{totals.count} تقييم</small></div>; })}</div>}
-        </section>}
+        {page === 'performance' && <StudentProgressReport key={user.uid} userId={user.uid} grades={grades} />}
 
         {page === 'teachers' && <section className="page-content"><div className="page-intro"><span className="section-kicker">PEOPLE & SUBJECTS</span><h1>دليل المعلمين</h1><p>الأسماء والمواد المعتمدة من إدارة المنصة.</p></div>{schoolDirectoryError && <div className="content-card" role="alert"><b>تعذّر تحديث دليل المعلمين</b><p>{schoolDirectoryError}</p></div>}<div className="teacher-grid">{schoolDirectory.teachers.map((teacher, i) => <article className="content-card teacher-card" key={teacher.id}><div className={`teacher-avatar avatar-${i % 4}`}>{teacher.name.trim().split(/\s+/).filter(Boolean).slice(-2).map(word => word[0]).join('')}</div><div><h3>{teacher.name}</h3><p>{schoolDirectory.subjects.find(subject => subject.id === teacher.subjectId)?.name || 'بدون مادة'}</p></div><span className="teacher-index">{String(i + 1).padStart(2, '0')}</span></article>)}</div>{!schoolDirectory.teachers.length && <div className="content-card admin-empty">لم تتم إضافة معلمين بعد.</div>}</section>}
 
