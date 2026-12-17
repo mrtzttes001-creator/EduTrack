@@ -102,7 +102,7 @@ def main() -> int:
         print("::error::GITHUB_OUTPUT is unavailable; cannot pass the validated credential to the auth step.")
         return 1
     with open(github_output, "a", encoding="utf-8") as output_file:
-        output_file.write(f"credentials_json={normalized_json}\\n")
+        output_file.write(f"credentials_json={normalized_json}\n")
 
     print("Firebase service-account JSON validated and prepared securely.")
     return 0
