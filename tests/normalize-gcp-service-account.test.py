@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
+import contextlib
+import io
 import json
+import os
 import pathlib
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
@@ -42,6 +46,27 @@ class NormalizeFirebaseCredentialTests(unittest.TestCase):
         raw = json.dumps(account).replace("\\n", "\n")
         parsed = normalizer.parse_service_account(raw)
         self.assertEqual(parsed["description"], "first line\nsecond line")
+
+    def test_main_writes_minified_normalized_json_output_and_masks_it(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_path = pathlib.Path(temp_dir) / "github-output.txt"
+            with unittest.mock.patch.dict(
+                os.environ,
+                {
+                    "FIREBASE_SERVICE_ACCOUNT": json.dumps(valid_account()),
+                    "GITHUB_OUTPUT": str(output_path),
+                },
+            ):
+                captured = io.StringIO()
+                with contextlib.redirect_stdout(captured):
+                    result = normalizer.main()
+
+            self.assertEqual(result, 0)
+            self.assertIn("::add-mask::", captured.getvalue())
+            output_line = output_path.read_text(encoding="utf-8").strip()
+            name, value = output_line.split("=", 1)
+            self.assertEqual(name, "credentials_json")
+            self.assertEqual(json.loads(value)["project_id"], "edutrack-13bae")
 
     def test_rejects_credentials_from_another_project(self):
         account = valid_account()
