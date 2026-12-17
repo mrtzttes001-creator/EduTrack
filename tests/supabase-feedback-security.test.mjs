@@ -7,6 +7,7 @@ import {
   MAX_DAILY_FEEDBACK_SUBMISSIONS,
   MAX_REQUEST_BODY_BYTES,
   parseRequestBody,
+  readBoundedRequestBody,
 } from "../supabase/functions/feedback/security-utils.mjs";
 
 test("CORS permits only EduTrack production and local Capacitor development origins", () => {
@@ -67,4 +68,52 @@ test("feedback daily quota query is scoped to one Firebase UID and UTC day", () 
   assert.equal(url.searchParams.get("created_at"), "gte.2026-12-17T00:00:00.000Z");
   assert.equal(url.searchParams.get("limit"), String(MAX_DAILY_FEEDBACK_SUBMISSIONS + 1));
   assert.equal(MAX_DAILY_FEEDBACK_SUBMISSIONS, 10);
+});
+
+
+test("streaming body reader rejects oversized chunked requests before full buffering", async () => {
+  const encoder = new TextEncoder();
+  const chunks = [
+    encoder.encode('{"action":"submit","details":"'),
+    encoder.encode("x".repeat(MAX_REQUEST_BODY_BYTES)),
+    encoder.encode('"}'),
+  ];
+  let reads = 0;
+  const stream = new ReadableStream({
+    pull(controller) {
+      if (reads < chunks.length) controller.enqueue(chunks[reads++]);
+      else controller.close();
+    },
+  });
+  const result = await readBoundedRequestBody(new Request("https://example.test", {
+    method: "POST",
+    body: stream,
+    // Deliberately omit Content-Length to exercise chunked requests.
+    duplex: "half",
+  }));
+  assert.deepEqual(result, {
+    ok: false,
+    status: 413,
+    error: "REQUEST_BODY_TOO_LARGE",
+  });
+  assert.ok(reads < chunks.length, "reader should cancel before consuming every chunk");
+});
+
+test("streaming body reader accepts valid UTF-8 JSON and rejects invalid UTF-8", async () => {
+  const valid = await readBoundedRequestBody(new Request("https://example.test", {
+    method: "POST",
+    body: '{"action":"submit"}',
+  }));
+  assert.deepEqual(valid, { ok: true, body: { action: "submit" } });
+
+  const invalid = new Request("https://example.test", {
+    method: "POST",
+    body: new Uint8Array([0x7b, 0xff, 0x7d]),
+  });
+  const rejected = await readBoundedRequestBody(invalid);
+  assert.deepEqual(rejected, {
+    ok: false,
+    status: 400,
+    error: "INVALID_REQUEST_BODY",
+  });
 });
