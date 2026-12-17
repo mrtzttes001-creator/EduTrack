@@ -50,6 +50,9 @@ async function callSupabaseFeedback(payload: Record<string, unknown>) {
       FEEDBACK_SAVE_FAILED: 'تعذّر حفظ الملاحظة في قاعدة البيانات. لم يتم تأكيد الإرسال.',
       FEEDBACK_LIST_FAILED: 'تعذّر تحميل الملاحظات من قاعدة البيانات.',
       FEEDBACK_UPDATE_FAILED: 'تعذّر تحديث حالة الملاحظة.',
+      RATE_LIMIT_EXCEEDED: 'وصلت إلى الحد اليومي لإرسال الملاحظات (10 ملاحظات). حاول غداً.',
+      FEEDBACK_RATE_CHECK_FAILED: 'تعذّر التحقق من حد الإرسال اليومي. حاول لاحقاً.',
+      REPORT_NOT_FOUND: 'لم تعد الملاحظة موجودة أو تم حذفها.',
       SUPABASE_SERVER_CONFIG_MISSING: 'لم يكتمل إعداد خادم Supabase بعد.',
     };
     throw new Error(messages[code] || 'تعذّر تنفيذ العملية (' + code + ').');

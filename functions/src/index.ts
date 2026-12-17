@@ -267,6 +267,24 @@ export const submitStudentFeedback = onCall(
       throw new HttpsError("invalid-argument", "تحقق من عنوان الملاحظة وتفاصيلها.");
     }
 
+    // Limit feedback submissions per verified account. The transaction makes
+    // concurrent requests share one quota instead of racing around the limit.
+    const feedbackDay = new Date().toISOString().slice(0, 10);
+    const feedbackUsageRef = db.collection("feedbackUsage").doc(uid + "_" + feedbackDay);
+    await db.runTransaction(async transaction => {
+      const snapshot = await transaction.get(feedbackUsageRef);
+      const count = snapshot.exists ? Number(snapshot.get("count") || 0) : 0;
+      if (count >= 10) {
+        throw new HttpsError("resource-exhausted", "وصلت إلى الحد اليومي لإرسال الملاحظات (10 ملاحظات). حاول غداً.");
+      }
+      transaction.set(feedbackUsageRef, {
+        uid,
+        day: feedbackDay,
+        count: count + 1,
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+    });
+
     // The profile is optional for feedback submission. A missing or temporarily
     // unreadable profile must never prevent a student from reporting an issue.
     let profileData: Record<string, unknown> | undefined;
