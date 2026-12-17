@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import os
 import sys
-from pathlib import Path
 
 
 def escape_raw_newlines_inside_json_strings(raw: str) -> str:
@@ -94,17 +93,16 @@ def main() -> int:
         print(f"::error::Firebase deployment credential is invalid: {error}")
         return 1
 
-    output_path = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "edutrack-firebase-service-account.json"
-    output_path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
-    output_path.chmod(0o600)
+    normalized_json = json.dumps(data, separators=(",", ":"))
+    # The normalized JSON is a workflow output, so mask it before writing it.
+    print("::add-mask::" + normalized_json)
 
-    github_env = os.environ.get("GITHUB_ENV")
-    if not github_env:
-        print("::error::GITHUB_ENV is unavailable; cannot pass the validated credential file to the auth step.")
-        output_path.unlink(missing_ok=True)
+    github_output = os.environ.get("GITHUB_OUTPUT")
+    if not github_output:
+        print("::error::GITHUB_OUTPUT is unavailable; cannot pass the validated credential to the auth step.")
         return 1
-    with open(github_env, "a", encoding="utf-8") as env_file:
-        env_file.write(f"FIREBASE_CREDENTIALS_FILE={output_path}\n")
+    with open(github_output, "a", encoding="utf-8") as output_file:
+        output_file.write(f"credentials_json={normalized_json}\\n")
 
     print("Firebase service-account JSON validated and prepared securely.")
     return 0
