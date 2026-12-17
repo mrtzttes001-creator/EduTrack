@@ -9,6 +9,8 @@ on:
       - 'functions/package.json'
       - 'functions/tsconfig.json'
       - 'firebase.json'
+      - '.github/workflows/deploy-feedback-function.yml'
+      - 'scripts/normalize-gcp-service-account.py'
 
 permissions:
   contents: read
