@@ -279,6 +279,6 @@ EduTrack تطبيق ويب (Web Application) يمكن الوصول إليه من
 
 **EduTrack — Organize Learning. Track Progress.**
 
-**Founded by Mohammed Aziz | تأسست في 14 December 2026**
+**Founded by Mohammed Aziz | تأسست في 14 ديسمبر 2026**
 
 </div>
