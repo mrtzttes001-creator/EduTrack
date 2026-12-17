@@ -31,7 +31,7 @@ jobs:
         run: npm install
       - name: Apply compatible dependency security patches
         run: npm audit fix --no-fund
-      - name: Test background update notification behavior
+      - name: Test offline shell and background update behavior
         run: npm test
       - name: Build Firebase Cloud Functions
         run: npm --prefix functions install --no-fund --no-audit && npm --prefix functions run build
