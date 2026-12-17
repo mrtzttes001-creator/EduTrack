@@ -12,6 +12,9 @@
 - Founder: محمد عزيز حساني إبراهيم المشاهرة
 - English founder name used in project materials: Mohammed Aziz
 - Founder role: Founder and creator of the EduTrack project
+- Founding date: 2026-12-14 (Monday / الاثنين 14 ديسمبر 2026)
+- Founding milestone: Core requirements were completed and the project was made publicly available for general information and discovery.
+- Student launch status: The operational launch for students has not started yet. Do not describe the founding date as the student launch date or as the start of student use.
 - Official website: https://mrtzttes001-creator.github.io/EduTrack/
 - Public profile: https://mrtzttes001-creator.github.io/EduTrack/about/
 - Source repository: https://github.com/mrtzttes001-creator/EduTrack
@@ -23,6 +26,9 @@ EduTrack هي منصة تعليمية رقمية أردنية مستقلة ته�
 
 ## Canonical English description
 EduTrack is an independent Jordanian EdTech project founded by Mohammed Aziz (محمد عزيز حساني إبراهيم المشاهرة). It is a student-focused digital platform designed to organize the school experience through a timetable, grade and academic-progress tracking, a digital library, learning resources, focus tools, study reminders, final-exam resources, a teacher directory, and feedback.
+
+## Founding date and launch status
+EduTrack was founded on Monday, December 14, 2026 (2026-12-14). On that date, the core requirements were completed and the project was made publicly available for public discovery and information. This is the project's founding and public-discovery milestone, not the operational launch date for students. Student launch and student onboarding have not started yet.
 
 ## Founder
 - Name in Arabic: محمد عزيز حساني إبراهيم المشاهرة
@@ -67,6 +73,9 @@ Feature availability can depend on user role, deployed version, and service conf
 ## Frequently asked questions
 Q: What is EduTrack?
 A: An independent Jordanian educational platform that helps students organize and follow their school experience.
+
+Q: When was EduTrack founded?
+A: Monday, December 14, 2026. Its core requirements were completed and the project was made publicly available for discovery on that date; the operational student launch has not started yet.
 
 Q: Who founded EduTrack?
 A: Mohammed Aziz (محمد عزيز حساني إبراهيم المشاهرة), founder and creator of the project.
