@@ -31,10 +31,10 @@ def escape_raw_newlines_inside_json_strings(raw: str) -> str:
             index += 1
             continue
 
-        if char in ("\\n", "\\r"):
-            if char == "\\r" and index + 1 < len(raw) and raw[index + 1] == "\\n":
+        if char in ("\n", "\r"):
+            if char == "\r" and index + 1 < len(raw) and raw[index + 1] == "\n":
                 index += 1
-            output.append("\\\\n")
+            output.append("\\n")
             escaped = False
             index += 1
             continue
@@ -42,7 +42,7 @@ def escape_raw_newlines_inside_json_strings(raw: str) -> str:
         output.append(char)
         if escaped:
             escaped = False
-        elif char == "\\\\":
+        elif char == "\\":
             escaped = True
         index += 1
 
