@@ -20,6 +20,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Test Firebase credential normalization
+        run: python3 tests/normalize-gcp-service-account.test.py
+
       - name: Validate and normalize Firebase deployment credential
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_EDUTRACK_13BAE }}
