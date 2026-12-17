@@ -7,6 +7,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 from importlib import import_module
@@ -50,7 +51,7 @@ class NormalizeFirebaseCredentialTests(unittest.TestCase):
     def test_main_writes_minified_normalized_json_output_and_masks_it(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             output_path = pathlib.Path(temp_dir) / "github-output.txt"
-            with unittest.mock.patch.dict(
+            with mock.patch.dict(
                 os.environ,
                 {
                     "FIREBASE_SERVICE_ACCOUNT": json.dumps(valid_account()),
