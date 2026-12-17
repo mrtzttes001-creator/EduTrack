@@ -9,6 +9,8 @@ on:
       - 'functions/package.json'
       - 'functions/tsconfig.json'
       - 'firebase.json'
+      - '.github/workflows/deploy-feedback-function.yml'
+      - 'scripts/normalize-gcp-service-account.py'
 
 permissions:
   contents: read
@@ -17,22 +19,21 @@ jobs:
   deploy-feedback:
     runs-on: ubuntu-latest
     steps:
-      - name: Check Firebase deployment credential
-        env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_EDUTRACK_13BAE }}
-        run: |
-          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
-            echo "::error::Missing GitHub Actions secret FIREBASE_SERVICE_ACCOUNT_EDUTRACK_13BAE. Add a Firebase service-account JSON with Cloud Functions deployment permissions."
-            exit 1
-          fi
-
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Test Firebase credential normalization
+        run: python3 tests/normalize-gcp-service-account.test.py
+
+      - name: Validate and normalize Firebase deployment credential
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_EDUTRACK_13BAE }}
+        run: python3 scripts/normalize-gcp-service-account.py
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_EDUTRACK_13BAE }}
+          credentials_file: ${{ env.FIREBASE_CREDENTIALS_FILE }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4

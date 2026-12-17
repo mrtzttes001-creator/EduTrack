@@ -33,6 +33,9 @@ jobs:
         run: npm audit fix --no-fund
       - name: Run standalone security and background regression tests
         run: npm test
+
+      - name: Test Firebase credential normalization
+        run: python3 tests/normalize-gcp-service-account.test.py
       - name: Build Firebase Cloud Functions
         run: npm --prefix functions install --no-fund --no-audit && npm --prefix functions run build
       - name: Build application
