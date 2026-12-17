@@ -5,7 +5,7 @@ import {
   isAllowedOrigin,
   MAX_DAILY_FEEDBACK_SUBMISSIONS,
   MAX_REQUEST_BODY_BYTES,
-  parseRequestBody,
+  readBoundedRequestBody,
 } from "./security-utils.mjs";
 
 const PROJECT_ID = "edutrack-13bae";
@@ -69,8 +69,7 @@ Deno.serve(async (request: Request) => {
     return send(413, { error: "REQUEST_BODY_TOO_LARGE" });
   }
 
-  const rawBody = await request.text();
-  const parsedBody = parseRequestBody(rawBody);
+  const parsedBody = await readBoundedRequestBody(request);
   if (!parsedBody.ok) return send(parsedBody.status, { error: parsedBody.error });
   const body = parsedBody.body;
 
