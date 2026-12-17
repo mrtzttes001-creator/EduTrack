@@ -54,7 +54,7 @@ function getServerKey(): string {
 
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("Origin");
-  const send = (status: number, body: Record<string, unknown>) => send(status, body, origin);
+  const send = (status: number, body: Record<string, unknown>) => respond(status, body, origin);
 
   if (!isAllowedOrigin(origin)) {
     return new Response("Forbidden", { status: 403, headers: createCorsHeaders(origin) });
