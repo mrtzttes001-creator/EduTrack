@@ -101,7 +101,7 @@ Deno.serve(async (request: Request) => {
         headers: { ...headers, Prefer: "count=exact" },
       });
       if (!dailyCountResponse.ok) {
-        logger.error("Supabase feedback rate-limit check failed", {
+        console.error("Supabase feedback rate-limit check failed", {
           status: dailyCountResponse.status,
           uid: user.uid,
         });
@@ -109,7 +109,7 @@ Deno.serve(async (request: Request) => {
       }
       const dailyReports = await dailyCountResponse.json();
       if (!Array.isArray(dailyReports)) {
-        logger.error("Supabase feedback rate-limit check returned an invalid response", { uid: user.uid });
+        console.error("Supabase feedback rate-limit check returned an invalid response", { uid: user.uid });
         return send(502, { error: "FEEDBACK_RATE_CHECK_FAILED" });
       }
       if (dailyReports.length >= MAX_DAILY_FEEDBACK_SUBMISSIONS) {
