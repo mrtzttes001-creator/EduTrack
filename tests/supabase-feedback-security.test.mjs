@@ -17,7 +17,7 @@ test("CORS permits only EduTrack production and local Capacitor development orig
 
   const allowed = createCorsHeaders("https://mrtzttes001-creator.github.io");
   assert.equal(allowed.get("Access-Control-Allow-Origin"), "https://mrtzttes001-creator.github.io");
-  assert.equal(allowed.get("Access-Control-Allow-Origin"), null === "https://mrtzttes001-creator.github.io" ? "*" : "https://mrtzttes001-creator.github.io");
+  assert.equal(allowed.get("Access-Control-Allow-Origin"), "https://mrtzttes001-creator.github.io");
   assert.equal(allowed.get("Vary"), "Origin");
   assert.equal(allowed.get("Cache-Control"), "no-store");
 
