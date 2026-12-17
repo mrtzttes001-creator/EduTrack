@@ -50,6 +50,45 @@ export function parseRequestBody(raw) {
   return { ok: true, body: value };
 }
 
+export async function readBoundedRequestBody(request, maxBytes = MAX_REQUEST_BODY_BYTES) {
+  const reader = request.body?.getReader();
+  if (!reader) return { ok: false, status: 400, error: "INVALID_REQUEST_BODY" };
+
+  const chunks = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return { ok: false, status: 413, error: "REQUEST_BODY_TOO_LARGE" };
+      }
+      chunks.push(value);
+    }
+
+    const bytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+
+    let raw;
+    try {
+      raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      return { ok: false, status: 400, error: "INVALID_REQUEST_BODY" };
+    }
+    return parseRequestBody(raw);
+  } catch {
+    await reader.cancel().catch(() => undefined);
+    return { ok: false, status: 400, error: "INVALID_REQUEST_BODY" };
+  }
+}
+
 export function createDailyFeedbackCountUrl(restUrl, firebaseUid, now = new Date()) {
   const url = new URL(restUrl);
   const startOfUtcDay = new Date(Date.UTC(
