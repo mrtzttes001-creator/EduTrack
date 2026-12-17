@@ -6,58 +6,57 @@ import json
 import os
 import sys
 from pathlib import Path
-import re
 
 
-def escape_raw_newlines_in_private_key(raw: str) -> str:
-    marker = re.search(r'"private_key"\s*:', raw)
-    if not marker:
-        raise ValueError("The service-account JSON has no private_key field.")
-
-    opening = raw.find('"', marker.end())
-    if opening < 0:
-        raise ValueError("The private_key field is not a JSON string.")
-
-    index = opening + 1
+def escape_raw_newlines_inside_json_strings(raw: str) -> str:
+    """Repair literal CR/LF characters embedded inside JSON string values."""
+    output: list[str] = []
+    in_string = False
     escaped = False
-    normalized: list[str] = []
-    closing = -1
+    index = 0
 
     while index < len(raw):
         char = raw[index]
-        if char == '"' and not escaped:
-            closing = index
-            break
-        if char == "\\" and not escaped:
-            normalized.append(char)
-            escaped = True
+
+        if not in_string:
+            output.append(char)
+            if char == '"':
+                in_string = True
             index += 1
             continue
-        if char in ("\n", "\r"):
-            if char == "\r" and index + 1 < len(raw) and raw[index + 1] == "\n":
+
+        if char == '"' and not escaped:
+            output.append(char)
+            in_string = False
+            index += 1
+            continue
+
+        if char in ("\\n", "\\r"):
+            if char == "\\r" and index + 1 < len(raw) and raw[index + 1] == "\\n":
                 index += 1
-            normalized.append("\\n")
+            output.append("\\\\n")
             escaped = False
             index += 1
             continue
-        normalized.append(char)
-        escaped = False
+
+        output.append(char)
+        if escaped:
+            escaped = False
+        elif char == "\\\\":
+            escaped = True
         index += 1
 
-    if closing < 0:
-        raise ValueError("The private_key JSON string is not terminated.")
-
-    return raw[: opening + 1] + "".join(normalized) + raw[closing:]
-
+    return "".join(output)
 
 def parse_service_account(raw: str) -> dict:
     raw = raw.lstrip("\ufeff").strip()
     try:
         data = json.loads(raw)
     except json.JSONDecodeError:
-        # Escape only literal PEM line breaks inside private_key. The rest of
-        # the JSON document remains subject to the normal strict JSON parser.
-        data = json.loads(escape_raw_newlines_in_private_key(raw))
+        # Some service-account secrets were pasted with literal line breaks
+        # inside one or more JSON string values. Escape only those control
+        # characters, then re-run the strict JSON parser on the whole document.
+        data = json.loads(escape_raw_newlines_inside_json_strings(raw))
 
     if not isinstance(data, dict):
         raise ValueError("The credential must be a JSON object.")
