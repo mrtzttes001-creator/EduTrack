@@ -38,10 +38,10 @@ class NormalizeFirebaseCredentialTests(unittest.TestCase):
 
     def test_repairs_raw_newlines_in_other_json_string_fields(self):
         account = valid_account()
-        account["description"] = "first line\\nsecond line"
-        raw = json.dumps(account).replace("\\\\n", "\\n")
+        account["description"] = "first line\nsecond line"
+        raw = json.dumps(account).replace("\\n", "\n")
         parsed = normalizer.parse_service_account(raw)
-        self.assertEqual(parsed["description"], "first line\\nsecond line")
+        self.assertEqual(parsed["description"], "first line\nsecond line")
 
     def test_rejects_credentials_from_another_project(self):
         account = valid_account()
