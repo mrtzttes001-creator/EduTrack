@@ -72,10 +72,10 @@ def parse_service_account(raw: str) -> dict:
         raise ValueError("The service-account private_key is missing or malformed.")
     # Indentation around PEM lines is insignificant; strip it so pasted
     # multiline secrets become a valid key for OpenSSL/Google authentication.
-    private_key = "\\n".join(line.strip() for line in private_key.splitlines())
+    private_key = "\n".join(line.strip() for line in private_key.splitlines())
     if not private_key.startswith("-----BEGIN ") or not private_key.endswith("-----END PRIVATE KEY-----"):
         raise ValueError("The service-account private_key PEM boundaries are invalid.")
-    data["private_key"] = private_key + "\\n"
+    data["private_key"] = private_key + "\n"
     if not isinstance(data.get("private_key_id"), str) or not data["private_key_id"]:
         raise ValueError("The service-account private_key_id is missing.")
     if not isinstance(data.get("token_uri"), str) or not data["token_uri"].startswith("https://"):
