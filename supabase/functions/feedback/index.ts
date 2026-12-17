@@ -123,7 +123,11 @@ Deno.serve(async (request: Request) => {
         body: JSON.stringify({ firebase_uid: user.uid, student_name: studentName.slice(0, 80), category, rating, title, details, status: "new" }),
       });
       if (!result.ok) {
-        console.error("Supabase feedback insert failed", result.status, (await result.text()).slice(0, 500));
+        const errorBody = (await result.text()).slice(0, 500);
+        if (errorBody.includes("FEEDBACK_DAILY_LIMIT_EXCEEDED")) {
+          return send(429, { error: "RATE_LIMIT_EXCEEDED" });
+        }
+        console.error("Supabase feedback insert failed", result.status, errorBody);
         return send(502, { error: "FEEDBACK_SAVE_FAILED" });
       }
       const rows = await result.json();
