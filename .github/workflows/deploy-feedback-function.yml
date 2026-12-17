@@ -26,6 +26,7 @@ jobs:
         run: python3 tests/normalize-gcp-service-account.test.py
 
       - name: Validate and normalize Firebase deployment credential
+        id: prepare-credential
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_EDUTRACK_13BAE }}
         run: python3 scripts/normalize-gcp-service-account.py
@@ -33,7 +34,7 @@ jobs:
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
-          credentials_file: ${{ env.FIREBASE_CREDENTIALS_FILE }}
+          credentials_json: ${{ steps.prepare-credential.outputs.credentials_json }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
