@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mrtzttes001-creator.github.io/EduTrack/sitemap.xml
