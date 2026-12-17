@@ -9,6 +9,7 @@ This migration moves only student feedback reports. Firebase Authentication rema
 - Only the verified manager email configured in the function can list reports or change their status.
 - The Supabase service-role key is used only inside the Edge Function. It must never be added to Vite variables, browser code, or a public repository.
 - Browser CORS is restricted to the EduTrack GitHub Pages origin and the local Capacitor origins used by the Android/WebView and development builds; responses are marked `no-store`.
+- Daily quotas use an internal transactionally updated counter table with restrictive deny policies and no API-role grants; the database trigger enforces the limit under concurrent requests.
 - The feedback endpoint rejects non-object or oversized JSON bodies (8 KiB maximum) and limits each verified Firebase UID to 10 submissions per UTC day. The Firebase callable fallback applies the same daily quota transactionally.
 - Row Level Security is enabled on `feedback_reports`, and direct browser access is revoked. All access goes through the authenticated Edge Function.
 
