@@ -286,7 +286,7 @@ service cloud.firestore {
       allow delete: if ownsStudentRecord(studentId) && settingId == 'alarms';
     }
 
-    // Focus preferences and the active timer are private to the verified student.
+    // Focus preferences, active timer, and cloud migration marker are private to the verified student.
     match /studentWorkspace/{studentId}/focusState/{stateId} {
       allow get: if ownsStudentRecord(studentId) && stateId == 'main';
       allow create, update: if ownsStudentRecord(studentId)
