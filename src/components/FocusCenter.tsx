@@ -182,6 +182,7 @@ export default function FocusCenter({
   const remoteSessionIdsRef = useRef<Set<string>>(new Set());
   const uploadedSessionIdsRef = useRef<Set<string>>(new Set());
   const lastCloudStateSignatureRef = useRef('');
+  const migrationCompleteRef = useRef(false);
   const latestDataRef = useRef(data);
 
   useEffect(() => {
@@ -211,6 +212,7 @@ export default function FocusCenter({
     let remoteStateExists = false;
     let remoteGoal = 120;
     let remoteActive: ActiveTimer | null = null;
+    let remoteMigrationComplete = false;
     let remoteSessions: FocusSession[] = [];
 
     const stateRef = doc(db, 'studentWorkspace', userId, 'focusState', 'main');
@@ -225,12 +227,23 @@ export default function FocusCenter({
       initialized = true;
 
       const local = latestDataRef.current;
+      const hasLegacyLocalData = local.sessions.length > 0
+        || local.active !== null
+        || local.dailyGoalMinutes !== 120;
+      const shouldMigrateLocal = hasLegacyLocalData && !remoteMigrationComplete;
       const initialState = remoteStateExists
-        ? { dailyGoalMinutes: remoteGoal, active: remoteActive }
+        ? {
+            dailyGoalMinutes: shouldMigrateLocal && remoteGoal === 120 && local.dailyGoalMinutes !== 120
+              ? local.dailyGoalMinutes
+              : remoteGoal,
+            active: remoteActive ?? (shouldMigrateLocal ? local.active : null),
+          }
         : { dailyGoalMinutes: local.dailyGoalMinutes, active: local.active };
+      const migrationComplete = remoteMigrationComplete || shouldMigrateLocal;
 
       remoteSessionIdsRef.current = new Set(remoteSessions.map(session => session.id));
       lastCloudStateSignatureRef.current = focusStateSignature(initialState);
+      migrationCompleteRef.current = migrationComplete;
       cloudReadyRef.current = true;
       setData(current => ({
         ...current,
@@ -239,11 +252,13 @@ export default function FocusCenter({
         sessions: mergeFocusSessions(current.sessions, remoteSessions),
       }));
 
-      // First-time migration: preserve the old device-only timer and preferences.
-      if (!remoteStateExists) {
+      // Preserve old device-only state even when another device created an empty cloud document first.
+      // Once the legacy data is imported, the marker prevents stale devices from restoring it again.
+      if (!remoteStateExists || shouldMigrateLocal) {
         void setDoc(stateRef, {
           dailyGoalMinutes: initialState.dailyGoalMinutes,
           active: initialState.active,
+          migrationComplete,
           updatedAt: serverTimestamp(),
         }).catch(error => {
           console.error('[EduTrack] Could not initialize cloud focus state:', error);
@@ -268,6 +283,8 @@ export default function FocusCenter({
             ? parsedGoal
             : 120;
           remoteActive = normalizeCloudActive(value.active);
+          remoteMigrationComplete = value.migrationComplete === true;
+          migrationCompleteRef.current = remoteMigrationComplete;
         }
       }
 
@@ -333,6 +350,7 @@ export default function FocusCenter({
     lastCloudStateSignatureRef.current = signature;
     void setDoc(doc(db, 'studentWorkspace', userId, 'focusState', 'main'), {
       ...state,
+      migrationComplete: migrationCompleteRef.current,
       updatedAt: serverTimestamp(),
     }).then(() => {
       setCloudStatus('synced');
