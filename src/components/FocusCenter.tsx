@@ -262,11 +262,13 @@ export default function FocusCenter({
       remoteStateExists = snapshot.exists();
       if (remoteStateExists) {
         const value = snapshot.data();
-        const parsedGoal = Number(value.dailyGoalMinutes);
-        remoteGoal = Number.isInteger(parsedGoal) && parsedGoal >= 30 && parsedGoal <= 360
-          ? parsedGoal
-          : 120;
-        remoteActive = normalizeCloudActive(value.active);
+        if (value) {
+          const parsedGoal = Number(value.dailyGoalMinutes);
+          remoteGoal = Number.isInteger(parsedGoal) && parsedGoal >= 30 && parsedGoal <= 360
+            ? parsedGoal
+            : 120;
+          remoteActive = normalizeCloudActive(value.active);
+        }
       }
 
       if (!initialized) {
