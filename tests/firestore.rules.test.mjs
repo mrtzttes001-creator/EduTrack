@@ -450,6 +450,70 @@ test('parent access is limited to explicitly linked student data and can be revo
   await assertFails(getDoc(doc(parentOne, 'studentWorkspace/student-a/plannerEvents/event-1')));
 });
 
+test('focus timer state and completed sessions sync only to the verified owner', async () => {
+  const studentA = studentDb('student-a');
+  const studentB = studentDb('student-b');
+  const stateRef = doc(studentA, 'studentWorkspace/student-a/focusState/main');
+  const active = {
+    mode: 'focus',
+    subject: 'اللغة العربية',
+    durationSeconds: 1500,
+    remainingSeconds: 1200,
+    endAt: 1800000000000,
+    startedAt: 1799998800000,
+    paused: false,
+  };
+
+  await assertSucceeds(setDoc(stateRef, {
+    dailyGoalMinutes: 90,
+    active,
+    migrationComplete: true,
+    updatedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(getDoc(stateRef));
+  await assertFails(getDoc(doc(studentB, 'studentWorkspace/student-a/focusState/main')));
+  await assertFails(setDoc(doc(studentB, 'studentWorkspace/student-a/focusState/main'), {
+    dailyGoalMinutes: 90,
+    active,
+    migrationComplete: true,
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(stateRef, {
+    dailyGoalMinutes: 900,
+    active: null,
+    migrationComplete: true,
+    updatedAt: serverTimestamp(),
+  }));
+
+  const session = {
+    id: 'focus-1799998800000',
+    subject: 'اللغة العربية',
+    seconds: 1500,
+    completedAt: 1800000300000,
+  };
+  const sessionRef = doc(studentA, 'studentWorkspace/student-a/focusSessions/focus-1799998800000');
+  await assertSucceeds(setDoc(sessionRef, session));
+  const ownSessions = await getDocs(collection(studentA, 'studentWorkspace/student-a/focusSessions'));
+  assert.equal(ownSessions.size, 1);
+  await assertFails(getDoc(doc(studentB, 'studentWorkspace/student-a/focusSessions/focus-1799998800000')));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/focusSessions/forged-session'), {
+    ...session,
+    id: 'focus-1799998800000',
+  }));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/focusSessions/oversized-session'), {
+    id: 'oversized-session',
+    subject: 'اللغة العربية',
+    seconds: 14401,
+    completedAt: 1800000300000,
+  }));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-b/focusSessions/foreign-session'), {
+    id: 'foreign-session',
+    subject: 'اللغة العربية',
+    seconds: 25,
+    completedAt: 1800000300000,
+  }));
+});
+
 test('student feedback reports are readable only by the verified manager account without an extra password session', async () => {
   const student = studentDb();
   const manager = managerDb();
