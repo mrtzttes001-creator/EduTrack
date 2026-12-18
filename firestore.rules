@@ -291,8 +291,9 @@ service cloud.firestore {
       allow get: if ownsStudentRecord(studentId) && stateId == 'main';
       allow create, update: if ownsStudentRecord(studentId)
         && stateId == 'main'
-        && request.resource.data.keys().hasOnly(['dailyGoalMinutes', 'active', 'updatedAt'])
-        && request.resource.data.keys().hasAll(['dailyGoalMinutes', 'active', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['dailyGoalMinutes', 'active', 'migrationComplete', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['dailyGoalMinutes', 'active', 'migrationComplete', 'updatedAt'])
+        && request.resource.data.migrationComplete is bool
         && request.resource.data.dailyGoalMinutes is int
         && request.resource.data.dailyGoalMinutes >= 30
         && request.resource.data.dailyGoalMinutes <= 360
