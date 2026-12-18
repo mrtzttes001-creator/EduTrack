@@ -36,18 +36,34 @@ jobs:
         run: python3 scripts/normalize-gcp-service-account.py
 
       - name: Authenticate to Google Cloud
-        id: google-auth
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ steps.normalize-firebase-credential.outputs.credentials_json }}
-          token_format: access_token
+
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: edutrack-13bae
+
+      - name: Generate OAuth access token
+        id: gcp-token
+        shell: bash
+        run: |
+          set -euo pipefail
+          ACCESS_TOKEN="$(gcloud auth print-access-token)"
+          if [[ -z "${ACCESS_TOKEN}" ]]; then
+            echo "::error::Google Cloud SDK did not return an access token."
+            exit 1
+          fi
+          echo "::add-mask::${ACCESS_TOKEN}"
+          echo "access_token=${ACCESS_TOKEN}" >> "${GITHUB_OUTPUT}"
 
       # Use the Firebase Rules management API directly. This avoids the Firebase
       # CLI's preliminary Service Usage permission check while preserving the
       # normal immutable-ruleset + release deployment model.
       - name: Deploy Firestore security rules
         env:
-          ACCESS_TOKEN: ${{ steps.google-auth.outputs.auth_token }}
+          ACCESS_TOKEN: ${{ steps.gcp-token.outputs.access_token }}
         shell: bash
         run: |
           set -euo pipefail
