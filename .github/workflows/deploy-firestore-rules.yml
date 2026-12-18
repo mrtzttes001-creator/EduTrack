@@ -36,17 +36,81 @@ jobs:
         run: python3 scripts/normalize-gcp-service-account.py
 
       - name: Authenticate to Google Cloud
+        id: google-auth
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ steps.normalize-firebase-credential.outputs.credentials_json }}
+          token_format: access_token
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Install Firebase CLI
-        run: npm install --global firebase-tools
-
+      # Use the Firebase Rules management API directly. This avoids the Firebase
+      # CLI's preliminary Service Usage permission check while preserving the
+      # normal immutable-ruleset + release deployment model.
       - name: Deploy Firestore security rules
-        run: firebase deploy --only firestore:rules --project edutrack-13bae --non-interactive
+        env:
+          ACCESS_TOKEN: ${{ steps.google-auth.outputs.auth_token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT_ID="edutrack-13bae"
+          API_BASE="https://firebaserules.googleapis.com/v1"
+          RELEASE_NAME="projects/${PROJECT_ID}/releases/cloud.firestore"
+
+          RULES_PAYLOAD="$(jq -n --rawfile rules firestore.rules '{
+            source: {
+              files: [{name: "firestore.rules", content: $rules}],
+              attachment_point: "firestore.googleapis.com/databases/(default)"
+            }
+          }')"
+
+          RULESET_RESPONSE="$(curl --fail-with-body --silent --show-error \
+            -X POST "${API_BASE}/projects/${PROJECT_ID}/rulesets" \
+            -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data "${RULES_PAYLOAD}")"
+          RULESET_NAME="$(jq -r '.name // empty' <<< "${RULESET_RESPONSE}")"
+          if [[ -z "${RULESET_NAME}" ]]; then
+            echo "::error::Firebase Rules API did not return a ruleset name."
+            exit 1
+          fi
+          echo "Validated and created Firestore ruleset: ${RULESET_NAME}"
+
+          RELEASE_STATUS="$(curl --silent --show-error \
+            -o "${RUNNER_TEMP}/firestore-release.json" \
+            -w "%{http_code}" \
+            "${API_BASE}/${RELEASE_NAME}" \
+            -H "Authorization: Bearer ${ACCESS_TOKEN}")"
+
+          if [[ "${RELEASE_STATUS}" == "200" ]]; then
+            RELEASE_PAYLOAD="$(jq -n --arg name "${RELEASE_NAME}" --arg ruleset "${RULESET_NAME}" '{
+              release: {name: $name, rulesetName: $ruleset},
+              updateMask: "rulesetName"
+            }')"
+            curl --fail-with-body --silent --show-error \
+              -X PATCH "${API_BASE}/${RELEASE_NAME}" \
+              -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+              -H "Content-Type: application/json" \
+              --data "${RELEASE_PAYLOAD}" > "${RUNNER_TEMP}/firestore-release-updated.json"
+          elif [[ "${RELEASE_STATUS}" == "404" ]]; then
+            RELEASE_PAYLOAD="$(jq -n --arg name "${RELEASE_NAME}" --arg ruleset "${RULESET_NAME}" '{
+              name: $name,
+              rulesetName: $ruleset
+            }')"
+            curl --fail-with-body --silent --show-error \
+              -X POST "${API_BASE}/projects/${PROJECT_ID}/releases" \
+              -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+              -H "Content-Type: application/json" \
+              --data "${RELEASE_PAYLOAD}" > "${RUNNER_TEMP}/firestore-release-created.json"
+          else
+            cat "${RUNNER_TEMP}/firestore-release.json"
+            echo "::error::Could not read the existing Firestore rules release (HTTP ${RELEASE_STATUS})."
+            exit 1
+          fi
+
+          DEPLOYED_RULESET="$(curl --fail-with-body --silent --show-error \
+            "${API_BASE}/${RELEASE_NAME}" \
+            -H "Authorization: Bearer ${ACCESS_TOKEN}" | jq -r '.rulesetName // empty')"
+          if [[ "${DEPLOYED_RULESET}" != "${RULESET_NAME}" ]]; then
+            echo "::error::Firestore release verification did not match the new ruleset."
+            exit 1
+          fi
+          echo "Firestore security rules release verified: ${DEPLOYED_RULESET}"
