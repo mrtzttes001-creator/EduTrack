@@ -8,6 +8,8 @@ on:
       - 'firestore.rules'
       - 'storage.rules'
       - 'firebase.json'
+      - '.github/workflows/deploy-firestore-rules.yml'
+      - 'scripts/normalize-gcp-service-account.py'
 
 permissions:
   contents: read
