@@ -286,6 +286,70 @@ service cloud.firestore {
       allow delete: if ownsStudentRecord(studentId) && settingId == 'alarms';
     }
 
+    // Focus preferences and the active timer are private to the verified student.
+    match /studentWorkspace/{studentId}/focusState/{stateId} {
+      allow get: if ownsStudentRecord(studentId) && stateId == 'main';
+      allow create, update: if ownsStudentRecord(studentId)
+        && stateId == 'main'
+        && request.resource.data.keys().hasOnly(['dailyGoalMinutes', 'active', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['dailyGoalMinutes', 'active', 'updatedAt'])
+        && request.resource.data.dailyGoalMinutes is int
+        && request.resource.data.dailyGoalMinutes >= 30
+        && request.resource.data.dailyGoalMinutes <= 360
+        && request.resource.data.updatedAt is timestamp
+        && (
+          request.resource.data.active == null
+          || (
+            request.resource.data.active is map
+            && request.resource.data.active.keys().hasOnly([
+              'mode', 'subject', 'durationSeconds', 'remainingSeconds',
+              'endAt', 'startedAt', 'paused'
+            ])
+            && request.resource.data.active.keys().hasAll([
+              'mode', 'subject', 'durationSeconds', 'remainingSeconds',
+              'endAt', 'startedAt', 'paused'
+            ])
+            && request.resource.data.active.mode in ['focus', 'break']
+            && request.resource.data.active.subject is string
+            && request.resource.data.active.subject.size() >= 1
+            && request.resource.data.active.subject.size() <= 80
+            && request.resource.data.active.durationSeconds is int
+            && request.resource.data.active.durationSeconds >= 1
+            && request.resource.data.active.durationSeconds <= 14400
+            && request.resource.data.active.remainingSeconds is int
+            && request.resource.data.active.remainingSeconds >= 0
+            && request.resource.data.active.remainingSeconds <= 14400
+            && request.resource.data.active.endAt is int
+            && request.resource.data.active.endAt >= 0
+            && request.resource.data.active.startedAt is int
+            && request.resource.data.active.startedAt > 0
+            && request.resource.data.active.paused is bool
+          )
+        );
+      allow delete: if false;
+    }
+
+    // Completed focus sessions are private, independently synced records.
+    match /studentWorkspace/{studentId}/focusSessions/{sessionId} {
+      allow read: if ownsStudentRecord(studentId);
+      allow create, update: if ownsStudentRecord(studentId)
+        && request.resource.data.keys().hasOnly(['id', 'subject', 'seconds', 'completedAt'])
+        && request.resource.data.keys().hasAll(['id', 'subject', 'seconds', 'completedAt'])
+        && request.resource.data.id == sessionId
+        && request.resource.data.id is string
+        && request.resource.data.id.size() >= 1
+        && request.resource.data.id.size() <= 128
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() >= 1
+        && request.resource.data.subject.size() <= 80
+        && request.resource.data.seconds is int
+        && request.resource.data.seconds >= 1
+        && request.resource.data.seconds <= 14400
+        && request.resource.data.completedAt is int
+        && request.resource.data.completedAt > 0;
+      allow delete: if ownsStudentRecord(studentId);
+    }
+
     // Parent links are created and revoked only by trusted callable functions.
     match /parentLinks/{linkId} {
       allow get: if isVerifiedUser()
