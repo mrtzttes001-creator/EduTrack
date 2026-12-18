@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, writeBatch,
+} from 'firebase/firestore';
+import { db } from '../firebase';
 import './focus-center.css';
 
 type FocusSession = {
@@ -111,14 +115,53 @@ function formatClock(seconds: number): string {
   return String(minutes).padStart(2, '0') + ':' + String(remainder).padStart(2, '0');
 }
 
-function makeSession(subject: string, seconds: number): FocusSession {
+function makeSession(subject: string, seconds: number, startedAt = Date.now()): FocusSession {
   const completedAt = Date.now();
+  // Stable IDs prevent two devices finishing the same timer from creating duplicate sessions.
+  return { id: 'focus-' + startedAt, subject, seconds, completedAt };
+}
+
+function normalizeCloudActive(value: unknown): ActiveTimer | null {
+  if (!isRecord(value)
+    || (value.mode !== 'focus' && value.mode !== 'break')
+    || typeof value.subject !== 'string'
+    || !Number.isFinite(Number(value.durationSeconds))
+    || !Number.isFinite(Number(value.remainingSeconds))
+    || !Number.isFinite(Number(value.endAt))
+    || !Number.isFinite(Number(value.startedAt))) return null;
+
   return {
-    id: String(completedAt) + '-' + Math.random().toString(36).slice(2, 8),
-    subject,
-    seconds,
-    completedAt,
+    mode: value.mode,
+    subject: value.subject.slice(0, 80),
+    durationSeconds: Math.max(1, Math.min(14400, Math.floor(Number(value.durationSeconds)))),
+    remainingSeconds: Math.max(0, Math.min(14400, Math.floor(Number(value.remainingSeconds)))),
+    endAt: Math.max(0, Math.floor(Number(value.endAt))),
+    startedAt: Math.max(0, Math.floor(Number(value.startedAt))),
+    paused: value.paused === true,
   };
+}
+
+function normalizeCloudSession(value: unknown, documentId: string): FocusSession | null {
+  if (!isRecord(value)) return null;
+  const id = typeof value.id === 'string' ? value.id : documentId;
+  const seconds = Number(value.seconds);
+  const completedAt = Number(value.completedAt);
+  if (!id || id !== documentId || id.length > 128 || !/^[A-Za-z0-9_-]+$/.test(id)
+    || typeof value.subject !== 'string' || !value.subject.trim()
+    || !Number.isInteger(seconds) || seconds < 1 || seconds > 14400
+    || !Number.isFinite(completedAt) || completedAt <= 0) return null;
+  return { id, subject: value.subject.slice(0, 80), seconds, completedAt };
+}
+
+function focusStateSignature(value: Pick<FocusData, 'dailyGoalMinutes' | 'active'>): string {
+  return JSON.stringify({ dailyGoalMinutes: value.dailyGoalMinutes, active: value.active });
+}
+
+function mergeFocusSessions(local: FocusSession[], remote: FocusSession[]): FocusSession[] {
+  const sessionsById = new Map<string, FocusSession>();
+  local.forEach(session => sessionsById.set(session.id, session));
+  remote.forEach(session => sessionsById.set(session.id, session));
+  return [...sessionsById.values()].sort((a, b) => b.completedAt - a.completedAt).slice(0, 180);
 }
 
 export default function FocusCenter({
@@ -134,6 +177,12 @@ export default function FocusCenter({
   const [durationMinutes, setDurationMinutes] = useState(25);
   const [now, setNow] = useState(() => Date.now());
   const [storageWarning, setStorageWarning] = useState('');
+  const [cloudStatus, setCloudStatus] = useState<'loading' | 'synced' | 'offline' | 'error'>('loading');
+  const cloudReadyRef = useRef(false);
+  const remoteSessionIdsRef = useRef<Set<string>>(new Set());
+  const uploadedSessionIdsRef = useRef<Set<string>>(new Set());
+  const lastCloudStateSignatureRef = useRef('');
+  const latestDataRef = useRef(data);
 
   useEffect(() => {
     if (subjects.length && !subjects.includes(selectedSubject)) {
@@ -142,6 +191,7 @@ export default function FocusCenter({
   }, [subjects, selectedSubject]);
 
   useEffect(() => {
+    latestDataRef.current = data;
     try {
       localStorage.setItem(storageKey, JSON.stringify(data));
       setStorageWarning('');
@@ -150,6 +200,175 @@ export default function FocusCenter({
       setStorageWarning('تعذّر حفظ السجل على هذا الجهاز. تحقق من مساحة التخزين المتاحة.');
     }
   }, [data, storageKey]);
+
+  // Sync the running timer, daily target, and completed sessions to this student's private cloud workspace.
+  useEffect(() => {
+    cloudReadyRef.current = false;
+    setCloudStatus('loading');
+    let stateReady = false;
+    let sessionsReady = false;
+    let initialized = false;
+    let remoteStateExists = false;
+    let remoteGoal = 120;
+    let remoteActive: ActiveTimer | null = null;
+    let remoteSessions: FocusSession[] = [];
+
+    const stateRef = doc(db, 'studentWorkspace', userId, 'focusState', 'main');
+    const sessionsQuery = query(
+      collection(db, 'studentWorkspace', userId, 'focusSessions'),
+      orderBy('completedAt', 'desc'),
+      limit(180),
+    );
+
+    const initializeCloudState = () => {
+      if (initialized || !stateReady || !sessionsReady) return;
+      initialized = true;
+
+      const local = latestDataRef.current;
+      const initialState = remoteStateExists
+        ? { dailyGoalMinutes: remoteGoal, active: remoteActive }
+        : { dailyGoalMinutes: local.dailyGoalMinutes, active: local.active };
+
+      remoteSessionIdsRef.current = new Set(remoteSessions.map(session => session.id));
+      lastCloudStateSignatureRef.current = focusStateSignature(initialState);
+      cloudReadyRef.current = true;
+      setData(current => ({
+        ...current,
+        dailyGoalMinutes: initialState.dailyGoalMinutes,
+        active: initialState.active,
+        sessions: mergeFocusSessions(current.sessions, remoteSessions),
+      }));
+
+      // First-time migration: preserve the old device-only timer and preferences.
+      if (!remoteStateExists) {
+        void setDoc(stateRef, {
+          dailyGoalMinutes: initialState.dailyGoalMinutes,
+          active: initialState.active,
+          updatedAt: serverTimestamp(),
+        }).catch(error => {
+          console.error('[EduTrack] Could not initialize cloud focus state:', error);
+          setCloudStatus('error');
+        });
+      }
+      setCloudStatus('synced');
+    };
+
+    const stopState = onSnapshot(stateRef, { includeMetadataChanges: true }, snapshot => {
+      if (snapshot.metadata.fromCache) {
+        setCloudStatus('offline');
+        return;
+      }
+      stateReady = true;
+      remoteStateExists = snapshot.exists();
+      if (remoteStateExists) {
+        const value = snapshot.data();
+        const parsedGoal = Number(value.dailyGoalMinutes);
+        remoteGoal = Number.isInteger(parsedGoal) && parsedGoal >= 30 && parsedGoal <= 360
+          ? parsedGoal
+          : 120;
+        remoteActive = normalizeCloudActive(value.active);
+      }
+
+      if (!initialized) {
+        initializeCloudState();
+        return;
+      }
+      if (remoteStateExists) {
+        const nextState = { dailyGoalMinutes: remoteGoal, active: remoteActive };
+        const signature = focusStateSignature(nextState);
+        if (signature !== lastCloudStateSignatureRef.current) {
+          lastCloudStateSignatureRef.current = signature;
+          setData(current => ({
+            ...current,
+            dailyGoalMinutes: nextState.dailyGoalMinutes,
+            active: nextState.active,
+          }));
+        }
+      }
+      setCloudStatus('synced');
+    }, error => {
+      console.error('[EduTrack] Cloud focus state listener failed:', error);
+      setCloudStatus('error');
+    });
+
+    const stopSessions = onSnapshot(sessionsQuery, { includeMetadataChanges: true }, snapshot => {
+      if (snapshot.metadata.fromCache) {
+        setCloudStatus('offline');
+        return;
+      }
+      sessionsReady = true;
+      remoteSessions = snapshot.docs
+        .map(item => normalizeCloudSession(item.data(), item.id))
+        .filter((item): item is FocusSession => item !== null);
+      remoteSessionIdsRef.current = new Set(remoteSessions.map(session => session.id));
+
+      if (!initialized) {
+        initializeCloudState();
+        return;
+      }
+      setData(current => ({
+        ...current,
+        sessions: mergeFocusSessions(current.sessions, remoteSessions),
+      }));
+      setCloudStatus('synced');
+    }, error => {
+      console.error('[EduTrack] Cloud focus history listener failed:', error);
+      setCloudStatus('error');
+    });
+
+    return () => {
+      stopState();
+      stopSessions();
+      cloudReadyRef.current = false;
+    };
+  }, [storageKey, userId]);
+
+  useEffect(() => {
+    if (!cloudReadyRef.current) return;
+    const state = { dailyGoalMinutes: data.dailyGoalMinutes, active: data.active };
+    const signature = focusStateSignature(state);
+    if (signature === lastCloudStateSignatureRef.current) return;
+    lastCloudStateSignatureRef.current = signature;
+    void setDoc(doc(db, 'studentWorkspace', userId, 'focusState', 'main'), {
+      ...state,
+      updatedAt: serverTimestamp(),
+    }).then(() => {
+      setCloudStatus('synced');
+    }).catch(error => {
+      console.error('[EduTrack] Cloud focus state save failed:', error);
+      setCloudStatus('offline');
+    });
+  }, [data.dailyGoalMinutes, data.active, userId]);
+
+  useEffect(() => {
+    if (!cloudReadyRef.current) return;
+    const missingSessions = data.sessions.filter(session =>
+      session.id.length <= 128
+      && /^[A-Za-z0-9_-]+$/.test(session.id)
+      && !remoteSessionIdsRef.current.has(session.id)
+      && !uploadedSessionIdsRef.current.has(session.id),
+    );
+    if (!missingSessions.length) return;
+
+    const batch = writeBatch(db);
+    missingSessions.forEach(session => {
+      uploadedSessionIdsRef.current.add(session.id);
+      batch.set(doc(db, 'studentWorkspace', userId, 'focusSessions', session.id), {
+        id: session.id,
+        subject: session.subject.slice(0, 80),
+        seconds: Math.floor(session.seconds),
+        completedAt: Math.floor(session.completedAt),
+      });
+    });
+    void batch.commit().then(() => {
+      missingSessions.forEach(session => remoteSessionIdsRef.current.add(session.id));
+      setCloudStatus('synced');
+    }).catch(error => {
+      missingSessions.forEach(session => uploadedSessionIdsRef.current.delete(session.id));
+      console.error('[EduTrack] Cloud focus session sync failed:', error);
+      setCloudStatus('offline');
+    });
+  }, [data.sessions, userId]);
 
   useEffect(() => {
     if (!data.active || data.active.paused) return;
@@ -172,7 +391,7 @@ export default function FocusCenter({
       if (!currentActive || currentActive.paused || currentActive.endAt > Date.now()) return current;
       const completedAt = Date.now();
       if (currentActive.mode === 'focus') {
-        const session = makeSession(currentActive.subject, currentActive.durationSeconds);
+        const session = makeSession(currentActive.subject, currentActive.durationSeconds, currentActive.startedAt);
         return {
           ...current,
           sessions: [session, ...current.sessions].slice(0, 180),
@@ -263,7 +482,7 @@ export default function FocusCenter({
         : Math.max(0, Math.ceil((current.active.endAt - Date.now()) / 1000));
       const elapsed = Math.max(0, current.active.durationSeconds - remaining);
       const sessions = elapsed > 0
-        ? [makeSession(current.active.subject, elapsed), ...current.sessions].slice(0, 180)
+        ? [makeSession(current.active.subject, elapsed, current.active.startedAt), ...current.sessions].slice(0, 180)
         : current.sessions;
       return { ...current, sessions, active: null };
     });
@@ -356,7 +575,15 @@ export default function FocusCenter({
               <span aria-hidden="true">▶</span> ابدأ جلسة التركيز
             </button>
           )}
-          <p className="focus-local-note">يُحفظ سجل التركيز على هذا الجهاز، ويعمل المؤقّت عند التنقل داخل التطبيق.</p>
+          <p className="focus-local-note" role="status">
+            {cloudStatus === 'synced'
+              ? '✓ سجل التركيز مرتبط بحسابك ويُزامن بين أجهزتك.'
+              : cloudStatus === 'loading'
+                ? 'جارٍ ربط سجل التركيز بحسابك…'
+                : cloudStatus === 'offline'
+                  ? 'لا يوجد اتصال سحابي حالياً؛ سيبقى السجل محفوظاً على هذا الجهاز ويُزامن عند عودة الاتصال.'
+                  : 'تعذّرت مزامنة سجل التركيز. بقيت بياناتك المحلية محفوظة.'}
+          </p>
           {storageWarning && <p className="focus-storage-warning" role="status">{storageWarning}</p>}
         </section>
 
