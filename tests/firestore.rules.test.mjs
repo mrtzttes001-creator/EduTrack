@@ -467,6 +467,7 @@ test('focus timer state and completed sessions sync only to the verified owner',
   await assertSucceeds(setDoc(stateRef, {
     dailyGoalMinutes: 90,
     active,
+    migrationComplete: true,
     updatedAt: serverTimestamp(),
   }));
   await assertSucceeds(getDoc(stateRef));
@@ -474,11 +475,13 @@ test('focus timer state and completed sessions sync only to the verified owner',
   await assertFails(setDoc(doc(studentB, 'studentWorkspace/student-a/focusState/main'), {
     dailyGoalMinutes: 90,
     active,
+    migrationComplete: true,
     updatedAt: serverTimestamp(),
   }));
   await assertFails(setDoc(stateRef, {
     dailyGoalMinutes: 900,
     active: null,
+    migrationComplete: true,
     updatedAt: serverTimestamp(),
   }));
 
