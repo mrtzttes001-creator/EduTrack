@@ -71,19 +71,30 @@ jobs:
           API_BASE="https://firebaserules.googleapis.com/v1"
           RELEASE_NAME="projects/${PROJECT_ID}/releases/cloud.firestore"
 
-          RULES_PAYLOAD="$(jq -n --rawfile rules firestore.rules '{
+          FILE_FINGERPRINT="$(openssl dgst -sha256 -binary firestore.rules | openssl base64 -A)"
+          RULES_PAYLOAD="$(jq -n --rawfile rules firestore.rules --arg fingerprint "${FILE_FINGERPRINT}" '{
             source: {
-              files: [{name: "firestore.rules", content: $rules}],
-              attachment_point: "firestore.googleapis.com/databases/(default)"
+              files: [{
+                name: "firestore.rules",
+                content: $rules,
+                fingerprint: $fingerprint
+              }]
             }
           }')"
 
-          RULESET_RESPONSE="$(curl --fail-with-body --silent --show-error \
+          RULESET_HTTP="$(curl --silent --show-error \
+            -o "${RUNNER_TEMP}/firestore-ruleset-response.json" \
+            -w "%{http_code}" \
             -X POST "${API_BASE}/projects/${PROJECT_ID}/rulesets" \
             -H "Authorization: Bearer ${ACCESS_TOKEN}" \
             -H "Content-Type: application/json" \
             --data "${RULES_PAYLOAD}")"
-          RULESET_NAME="$(jq -r '.name // empty' <<< "${RULESET_RESPONSE}")"
+          if [[ "${RULESET_HTTP}" != "200" ]]; then
+            cat "${RUNNER_TEMP}/firestore-ruleset-response.json"
+            echo "::error::Firebase Rules API could not create the Firestore ruleset (HTTP ${RULESET_HTTP})."
+            exit 1
+          fi
+          RULESET_NAME="$(jq -r '.name // empty' "${RUNNER_TEMP}/firestore-ruleset-response.json")"
           if [[ -z "${RULESET_NAME}" ]]; then
             echo "::error::Firebase Rules API did not return a ruleset name."
             exit 1
