@@ -37,7 +37,6 @@ jobs:
         run: python3 tests/normalize-gcp-service-account.test.py
       - name: Build application
         env:
-          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.FIREBASE_STORAGE_BUCKET }}
           VITE_SUPABASE_URL: https://rrryzffoarcplzoczgqo.supabase.co
           VITE_SUPABASE_ANON_KEY: sb_publishable_ecG4q7khpj5-nl2Lq7SWpg_Se-I8DHX
         run: npm run build
