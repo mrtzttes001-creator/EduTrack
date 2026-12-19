@@ -153,6 +153,22 @@ Deno.serve(async (request: Request) => {
         detectSessionInUrl: false,
       },
     });
+    const { data: withinDailyLimit, error: limitError } = await supabase.rpc(
+      "consume_student_library_api_limit",
+      {
+        p_firebase_uid: user.uid,
+        p_utc_day: new Date().toISOString().slice(0, 10),
+        p_daily_limit: 300,
+      },
+    );
+    if (limitError) {
+      console.error("Could not enforce the student-library daily limit.", limitError.message);
+      return respond(503, { error: "STORAGE_RATE_LIMIT_CHECK_FAILED" }, origin);
+    }
+    if (withinDailyLimit !== true) {
+      return respond(429, { error: "STORAGE_DAILY_LIMIT_EXCEEDED" }, origin);
+    }
+
     const objectPath = user.uid + "/" + bookId + ".pdf";
     const storage = supabase.storage.from(BUCKET);
 
