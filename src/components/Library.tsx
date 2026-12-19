@@ -98,19 +98,37 @@ async function callSharedLibraryApi(action: 'student-list' | 'create-shared-down
   return result;
 }
 
-async function downloadBookFromCloud(bookId: string): Promise<Blob> {
-  const response = await callLibraryStorage('create-download-url', bookId);
-  const signedUrl = typeof response.signedUrl === 'string' ? response.signedUrl : '';
-  if (!signedUrl) throw new Error('BOOK_DOWNLOAD_URL_MISSING');
-  const fileResponse = await fetch(signedUrl, { cache: 'no-store' });
-  if (!fileResponse.ok) throw new Error('BOOK_DOWNLOAD_FAILED');
-  const blob = await fileResponse.blob();
-  if (!(blob instanceof Blob) || blob.size < 8 || blob.size > MAX_PDF_FILE_BYTES) {
-    throw new Error('BOOK_FILE_SIZE_INVALID');
+async function fetchPrivateLibraryPdf(
+  action: 'download-student-book' | 'download-shared-book',
+  bookId: string,
+  expectedSize = 0,
+): Promise<Blob> {
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) throw new Error('SUPABASE_STORAGE_NOT_CONFIGURED');
+  const user = auth.currentUser;
+  if (!user) throw new Error('AUTH_REQUIRED');
+  const token = await user.getIdToken();
+  const response = await fetch(SUPABASE_URL + '/functions/v1/student-library-storage', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + token },
+    body: JSON.stringify({ action, bookId }),
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({})) as Record<string, unknown>;
+    throw new Error(typeof result.error === 'string' ? result.error : 'BOOK_DOWNLOAD_FAILED_' + response.status);
   }
+  const contentType = (response.headers.get('content-type') || '').toLowerCase();
+  if (!contentType.includes('application/pdf')) throw new Error('BOOK_RESPONSE_NOT_PDF');
+  const blob = await response.blob();
+  if (blob.size < 8 || blob.size > MAX_PDF_FILE_BYTES) throw new Error('BOOK_FILE_SIZE_INVALID');
+  if (expectedSize > 0 && blob.size !== expectedSize) throw new Error('BOOK_FILE_INCOMPLETE');
   const header = new TextDecoder().decode(await blob.slice(0, 1024).arrayBuffer());
   if (!header.includes('%PDF-')) throw new Error('BOOK_FILE_NOT_PDF');
   return new Blob([blob], { type: 'application/pdf' });
+}
+
+async function downloadBookFromCloud(bookId: string): Promise<Blob> {
+  return fetchPrivateLibraryPdf('download-student-book', bookId);
 }
 
 
@@ -882,22 +900,7 @@ export default function Library({ userId, initialSubject = null }: { userId: str
   }
 
   async function fetchSharedBookBlob(book: SharedBook): Promise<Blob> {
-    const response = await callSharedLibraryApi('create-shared-download-url', book.id);
-    const signedUrl = typeof response.signedUrl === 'string' ? response.signedUrl : '';
-    if (!signedUrl) throw new Error('BOOK_DOWNLOAD_URL_MISSING');
-    const fileResponse = await fetch(signedUrl, { cache: 'no-store', credentials: 'omit' });
-    if (!fileResponse.ok) throw new Error('BOOK_DOWNLOAD_FAILED_' + fileResponse.status);
-    const responseType = (fileResponse.headers.get('content-type') || '').toLowerCase();
-    if (responseType && !responseType.includes('application/pdf') && !responseType.includes('application/octet-stream')) {
-      throw new Error('BOOK_RESPONSE_NOT_PDF');
-    }
-    const blob = await fileResponse.blob();
-    if (blob.size < 8 || blob.size > MAX_PDF_FILE_BYTES) throw new Error('BOOK_FILE_SIZE_INVALID');
-    const expectedSize = Number(book.file_size) || 0;
-    if (expectedSize > 0 && blob.size !== expectedSize) throw new Error('BOOK_FILE_INCOMPLETE');
-    const header = new TextDecoder().decode(await blob.slice(0, 1024).arrayBuffer());
-    if (!header.includes('%PDF-')) throw new Error('BOOK_FILE_NOT_PDF');
-    return new Blob([blob], { type: 'application/pdf' });
+    return fetchPrivateLibraryPdf('download-shared-book', book.id, Number(book.file_size) || 0);
   }
 
   async function openSharedBook(book: SharedBook) {
