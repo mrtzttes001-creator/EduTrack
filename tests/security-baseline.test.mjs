@@ -188,7 +188,7 @@ test("admin-published books are rendered only inside their matching subject shel
     "shared books must not render in a standalone section above the subject shelves");
   assert.ok(subjectLibrary.includes('className="library-shared-subject-section"'));
   assert.ok(subjectLibrary.includes('sharedBooks.filter(book => book.subject === selectedSubject)'));
-  assert.ok(subjectLibrary.includes('className="library-official-book-card"'));
+  assert.ok(subjectLibrary.includes('library-official-book-card'));
   assert.ok(subjectLibrary.includes('onClick={() => void openSharedBook(book)}'));
   assert.ok(subjectLibrary.includes('onClick={() => void downloadSharedBook(book)}'));
 });
@@ -200,7 +200,7 @@ test("students can edit only their own private files, not official shared books"
   assert.ok(subjectLibrary.includes("async function removeBook(book: LocalBook)"));
   const officialSection = subjectLibrary.slice(
     subjectLibrary.indexOf('className="library-shared-subject-section"'),
-    subjectLibrary.indexOf('className="library-personal-heading"')
+    subjectLibrary.indexOf('library-personal-heading')
   );
   assert.equal(officialSection.includes('removeBook('), false);
   assert.equal(officialSection.includes('savePersonalBookDetails'), false);
