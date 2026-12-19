@@ -60,3 +60,13 @@ test("CI workflows never auto-repair dependencies during deployment", () => {
     assert.equal(workflow.includes("npm audit fix"), false, path + " must not mutate dependencies with npm audit fix");
   }
 });
+
+test("legacy Android Debug cleanup is scoped to this repo and fails closed", () => {
+  const start = androidCi.indexOf("  retire-legacy-debug-release:");
+  assert.ok(start >= 0, "legacy cleanup job must exist");
+  const cleanup = androidCi.slice(start);
+  assert.ok(cleanup.includes('gh release view android-latest --repo "$GITHUB_REPOSITORY"'));
+  assert.ok(cleanup.includes('gh release delete-asset android-latest EduTrack.apk --repo "$GITHUB_REPOSITORY" --yes'));
+  assert.ok(cleanup.includes('gh release delete-asset android-latest app-debug.apk --repo "$GITHUB_REPOSITORY" --yes'));
+  assert.equal(cleanup.includes("if ! gh release view"), false, "GitHub errors must not be mistaken for a missing release");
+});
