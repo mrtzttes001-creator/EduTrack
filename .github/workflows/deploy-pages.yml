@@ -36,8 +36,8 @@ jobs:
 
       - name: Verify free Supabase feedback configuration
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: https://rrryzffoarcplzoczgqo.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_ecG4q7khpj5-nl2Lq7SWpg_Se-I8DHX
         shell: bash
         run: |
           set -euo pipefail
@@ -56,8 +56,8 @@ jobs:
         env:
           VITE_BUILD_VERSION: ${{ github.sha }}
           VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.FIREBASE_STORAGE_BUCKET }}
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: https://rrryzffoarcplzoczgqo.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_ecG4q7khpj5-nl2Lq7SWpg_Se-I8DHX
         run: npm run build
 
       # Preserve the website while the mobile bundle is built separately.
@@ -69,8 +69,8 @@ jobs:
         env:
           VITE_BUILD_VERSION: ${{ github.sha }}
           VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.FIREBASE_STORAGE_BUCKET }}
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: https://rrryzffoarcplzoczgqo.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_ecG4q7khpj5-nl2Lq7SWpg_Se-I8DHX
         run: npm run build:mobile
 
       # Keep the versioned ZIP on GitHub Pages so Android can download it
