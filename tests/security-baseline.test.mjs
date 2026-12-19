@@ -123,6 +123,9 @@ test("private library storage API verifies Firebase identity and derives the obj
   assert.ok(libraryStorageFunction.includes("createSignedUploadUrl"));
   assert.ok(libraryStorageFunction.includes("createSignedUrl(objectPath, 120)"));
   assert.ok(libraryStorageFunction.includes("storage.remove([objectPath])"));
+  assert.ok(libraryStorageFunction.includes("readBoundedJson(request, 4096)"));
+  assert.ok(libraryStorageFunction.includes("consume_student_library_api_limit"));
+  assert.ok(libraryStorageFunction.includes("p_daily_limit: 300"));
   assert.equal(libraryStorageFunction.includes("request.json().then"), false);
 });
 
