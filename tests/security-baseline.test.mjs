@@ -229,3 +229,33 @@ test("PDF reader exposes a fallback viewer when the internal renderer fails", ()
   assert.ok(subjectLibrary.includes("فتح PDF في عارض الجهاز"));
   assert.ok(subjectLibrary.includes("URL.revokeObjectURL(url)"));
 });
+
+
+const viteConfiguration = readFileSync("vite.config.ts", "utf8");
+
+test("Vercel builds use root-relative assets while GitHub Pages keeps its project subpath", () => {
+  assert.ok(viteConfiguration.includes("loadEnv(mode, '.', '')"));
+  assert.ok(viteConfiguration.includes("environment.VERCEL === '1'"));
+  assert.ok(viteConfiguration.includes("base: isVercel ? '/' : '/EduTrack/'"));
+});
+
+test("Supabase library API explicitly allows only the configured Vercel production origin", () => {
+  assert.ok(sharedLibraryFunction.includes('"https://edu-track-rose.vercel.app"'));
+  assert.ok(sharedLibraryFunction.includes('if (origin && !ALLOWED_ORIGINS.has(origin))'));
+  assert.ok(sharedLibraryFunction.includes('headers.set("Access-Control-Allow-Origin", origin)'));
+  assert.equal(sharedLibraryFunction.includes('Access-Control-Allow-Origin", "*"'), false);
+});
+
+test("shared and student PDF downloads stream through the authenticated Edge Function", () => {
+  assert.ok(sharedLibraryFunction.includes('action === "download-shared-book"'));
+  assert.ok(sharedLibraryFunction.includes('action === "download-student-book"'));
+  assert.ok(sharedLibraryFunction.includes("async function streamPrivatePdf("));
+  assert.ok(sharedLibraryFunction.includes('headers.set("Content-Type", "application/pdf")'));
+  assert.ok(sharedLibraryFunction.includes('headers.set("Cache-Control", "private, no-store, max-age=0")'));
+  assert.ok(sharedLibraryFunction.includes("const objectPath = user.uid + \"/\" + bookId + \".pdf\""));
+  assert.ok(libraryClient.includes("async function fetchPrivateLibraryPdf("));
+  assert.ok(libraryClient.includes("fetchPrivateLibraryPdf('download-shared-book'"));
+  assert.ok(libraryClient.includes("fetchPrivateLibraryPdf('download-student-book'"));
+  assert.equal(libraryClient.includes("const signedUrl = typeof response.signedUrl === 'string' ? response.signedUrl : '';"), false,
+    "current PDF reading paths must not fetch Supabase Storage signed URLs directly from the browser");
+});
