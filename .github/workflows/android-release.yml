@@ -202,5 +202,6 @@ jobs:
           files: |
             EduTrack.apk
             EduTrack.apk.sha256
+            EduTrack.apk.signing.txt
           fail_on_unmatched_files: true
           make_latest: true
