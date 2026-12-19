@@ -99,3 +99,38 @@ test("production publishing refuses to deploy without Supabase feedback settings
   assert.equal(pagesWorkflow.includes("${{ vars.VITE_SUPABASE_URL }}"), false);
   assert.equal(pagesWorkflow.includes("${{ vars.VITE_SUPABASE_ANON_KEY }}"), false);
 });
+
+const libraryClient = readFileSync("src/components/Library.tsx", "utf8");
+const libraryStorageFunction = readFileSync("supabase/functions/student-library-storage/index.ts", "utf8");
+const firebaseClient = readFileSync("src/firebase.ts", "utf8");
+const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
+
+test("student PDF library no longer calls Firebase Storage", () => {
+  assert.equal(libraryClient.includes("firebase/storage"), false);
+  assert.equal(libraryClient.includes("getStorage("), false);
+  assert.ok(libraryClient.includes("uploadToSignedUrl"));
+  assert.ok(libraryClient.includes("student-library"));
+  assert.equal(firebaseClient.includes("VITE_FIREBASE_STORAGE_BUCKET"), false);
+  assert.equal(packageJson.dependencies["@supabase/supabase-js"], "2.120.1");
+});
+
+test("private library storage API verifies Firebase identity and derives the object owner server-side", () => {
+  assert.ok(libraryStorageFunction.includes('issuer: "https://securetoken.google.com/" + FIREBASE_PROJECT_ID'));
+  assert.ok(libraryStorageFunction.includes("audience: FIREBASE_PROJECT_ID"));
+  assert.ok(libraryStorageFunction.includes("claims.email_verified === true"));
+  assert.ok(libraryStorageFunction.includes("const objectPath = user.uid + \"/\" + bookId + \".pdf\""));
+  assert.ok(libraryStorageFunction.includes('const BUCKET = "student-library"'));
+  assert.ok(libraryStorageFunction.includes("createSignedUploadUrl"));
+  assert.ok(libraryStorageFunction.includes("createSignedUrl(objectPath, 120)"));
+  assert.ok(libraryStorageFunction.includes("storage.remove([objectPath])"));
+  assert.equal(libraryStorageFunction.includes("request.json().then"), false);
+});
+
+test("Firebase Spark configuration does not configure or deploy Firebase Storage", () => {
+  assert.equal(firebaseConfig.storage, undefined);
+  assert.equal(firebaseClient.includes("storageBucket:"), false);
+  assert.equal(readdirSync(".github/workflows").some(path => {
+    const workflow = readFileSync(".github/workflows/" + path, "utf8");
+    return workflow.includes("firebase deploy --only storage") || workflow.includes("VITE_FIREBASE_STORAGE_BUCKET");
+  }), false);
+});
