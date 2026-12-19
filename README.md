@@ -190,7 +190,6 @@ EduTrack/
 ├── firestore.rules
 ├── index.html
 ├── package.json
-├── package-lock.json
 ├── tsconfig.json
 ├── vite.config.ts
 └── README.md
