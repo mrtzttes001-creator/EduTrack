@@ -192,7 +192,7 @@ export default function AdminSharedLibrary() {
           <div className="ac-form-grid">
             <label>اسم الكتاب<input required maxLength={180} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="مثال: كتاب اللغة العربية" /></label>
             <label>المادة<input required maxLength={80} value={draft.subject} onChange={e => setDraft({ ...draft, subject: e.target.value })} placeholder="اسم المادة" /></label>
-            <label>الصف<input required maxLength={40} value={draft.grade} onChange={e => setDraft({ ...draft, grade: e.target.value })} placeholder="مثال: الحادي عشر أو جميع الصفوف" /></label>
+            <label>الصف<select required value={draft.grade} onChange={e => setDraft({ ...draft, grade: e.target.value })}><option value="الحادي عشر">الحادي عشر</option><option value="جميع الصفوف">جميع الصفوف</option></select></label>
             <label className="ac-wide">وصف مختصر (اختياري)<textarea rows={3} maxLength={500} value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} placeholder="معلومات إضافية تظهر للطلاب..." /></label>
             {!editingId && <label className="ac-wide">ملف الكتاب PDF<input id="shared-library-pdf" required type="file" accept="application/pdf,.pdf" onChange={e => setFile(e.target.files?.[0] || null)} /></label>}
           </div>
