@@ -506,14 +506,6 @@ function PdfReader({
             <strong>{title}</strong>
             <small>{pdfDocument ? 'كتاب PDF · ' + pdfDocument.numPages + ' صفحة' : 'عارض الكتب'}</small>
           </div>
-          {hasNativePdfFileSupport() && (
-            <button type="button" className="pdf-reader-page-button" onClick={() => {
-              void openPdfWithAndroidViewer(file, title).catch(reason => {
-                console.error('[EduTrack] Android PDF handoff failed:', reason);
-                setError('تعذّر فتح الملف في تطبيق خارجي. تحقق من وجود قارئ PDF على الجهاز.');
-              });
-            }}>فتح بتطبيق آخر</button>
-          )}
         </div>
         <div className="pdf-reader-controls">
           <button type="button" className="pdf-reader-page-button pdf-reader-top-page-button" disabled={!pdfDocument || page <= 1} onClick={() => changePage(page - 1)}>السابق</button>
