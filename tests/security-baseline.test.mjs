@@ -46,6 +46,9 @@ test("Debug Android builds are CI artifacts, never public releases", () => {
 });
 
 test("the public Android release workflow signs and verifies a non-debug APK", () => {
+  assert.ok(androidRelease.includes("release/android-v1.0.5.json"));
+  assert.ok(androidRelease.includes("inputs.version_name || '1.0.5'"));
+  assert.ok(androidRelease.includes("inputs.version_code || '3044'"));
   assert.ok(androidRelease.includes("assembleRelease"));
   assert.ok(androidRelease.includes("apksigner"));
   assert.ok(androidRelease.includes("verify --verbose --print-certs"));
