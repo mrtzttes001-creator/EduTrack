@@ -65,11 +65,11 @@
 
 ## النشر على الخطة المجانية
 
-انشر قواعد Firestore وStorage فقط، دون Cloud Functions:
+انشر قواعد Firestore فقط؛ لا تستخدم Firebase Storage أو Cloud Functions على Spark:
 
 ~~~bash
 firebase use edutrack-13bae
-firebase deploy --only firestore:rules,storage
+firebase deploy --only firestore:rules
 ~~~
 
 يُنشر موقع الويب عبر GitHub Pages. مركز الملاحظات يستخدم Edge Function الموجودة في مشروع Supabase Free. لا تشغّل `firebase deploy --only functions`؛ تم إزالة إعداد Firebase Functions ومصدرها ومسار النشر من المستودع.
