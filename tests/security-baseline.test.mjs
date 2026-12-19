@@ -254,7 +254,7 @@ test("Android shared PDF actions use short-lived signed URLs through the existin
   assert.ok(libraryClient.includes("window.location.assign(signedUrl)"));
   assert.ok(libraryClient.includes("parsed.origin !== new URL(SUPABASE_URL).origin"));
   assert.ok(sharedLibraryFunction.includes("body.download === true"));
-  assert.ok(sharedLibraryFunction.includes("{ download: filename }"));
+  assert.ok(sharedLibraryFunction.includes('searchParams.set("download", filename)'));
   assert.equal(packageJson.dependencies["@capacitor/filesystem"], undefined);
   assert.equal(packageJson.dependencies["@capacitor/share"], undefined);
 });
