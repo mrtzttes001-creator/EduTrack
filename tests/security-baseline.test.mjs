@@ -284,3 +284,13 @@ test("official shared books use the authenticated PDF stream on web and Android"
   assert.equal(openHandler.includes("window.location.assign"), false);
   assert.equal(downloadHandler.includes("window.location.assign"), false);
 });
+
+test("shared textbook downloads stay inside EduTrack and persist for offline reading", () => {
+  const downloadHandler = subjectLibrary.slice(subjectLibrary.indexOf("async function downloadSharedBook"), subjectLibrary.indexOf("const selectedSubjectDetails"));
+  assert.ok(downloadHandler.includes("await saveLocalBook(localCopy)"));
+  assert.ok(downloadHandler.includes("await refreshBooks()"));
+  assert.ok(downloadHandler.includes("id: 'shared-' + book.id"));
+  assert.equal(downloadHandler.includes("document.createElement('a')"), false);
+  assert.equal(downloadHandler.includes("window.location.assign"), false);
+  assert.equal(downloadHandler.includes("URL.createObjectURL"), false);
+});
