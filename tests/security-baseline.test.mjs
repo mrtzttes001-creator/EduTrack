@@ -137,3 +137,15 @@ test("Firebase Spark configuration does not configure or deploy Firebase Storage
     return workflow.includes("firebase deploy --only storage") || workflow.includes("VITE_FIREBASE_STORAGE_BUCKET");
   }), false);
 });
+
+const libraryQuotaMigration = readFileSync("supabase/migrations/202612190001_student_library_api_quota.sql", "utf8");
+
+test("private Supabase PDF bucket has strict upload and request limits", () => {
+  assert.ok(libraryStorageFunction.includes('const BUCKET = "student-library"'));
+  assert.ok(libraryQuotaMigration.includes("enable row level security"));
+  assert.ok(libraryQuotaMigration.includes("revoke all privileges on table public.student_library_api_usage from public, anon, authenticated"));
+  assert.ok(libraryQuotaMigration.includes("grant execute on function public.consume_student_library_api_limit(text, date, integer) to service_role"));
+  assert.ok(libraryStorageFunction.includes("p_daily_limit: 300"));
+  assert.ok(libraryClient.includes("legacyFilesNeedingReimport"));
+  assert.ok(libraryClient.includes("أعد إضافة ملفات PDF الأصلية"));
+});
