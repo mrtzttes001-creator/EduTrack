@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { auth, db } from '../firebase';
@@ -130,6 +133,43 @@ async function fetchPrivateLibraryPdf(
 async function downloadBookFromCloud(bookId: string): Promise<Blob> {
   return fetchPrivateLibraryPdf('download-student-book', bookId);
 }
+
+async function blobToBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const chunkSize = 0x8000;
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length)));
+  }
+  return btoa(binary);
+}
+
+function safePdfFilename(title: string): string {
+  const cleaned = title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(0, 140) || 'book';
+  return cleaned.toLowerCase().endsWith('.pdf') ? cleaned : cleaned + '.pdf';
+}
+
+async function savePdfToAndroid(blob: Blob, title: string, directory: Directory): Promise<string> {
+  if (!Capacitor.isNativePlatform()) throw new Error('NATIVE_FILE_ACCESS_UNAVAILABLE');
+  const filename = safePdfFilename(title);
+  const saved = await Filesystem.writeFile({
+    path: 'EduTrack/' + filename,
+    data: await blobToBase64(blob),
+    directory,
+    recursive: true,
+  });
+  return saved.uri;
+}
+
+async function openPdfWithAndroidViewer(blob: Blob, title: string): Promise<void> {
+  const uri = await savePdfToAndroid(blob, title, Directory.Cache);
+  await Share.share({
+    title,
+    url: uri,
+    dialogTitle: 'فتح الكتاب باستخدام تطبيق PDF',
+  });
+}
+
 
 
 function openBookDatabase(): Promise<IDBDatabase> {
@@ -493,6 +533,14 @@ function PdfReader({
             <strong>{title}</strong>
             <small>{pdfDocument ? 'كتاب PDF · ' + pdfDocument.numPages + ' صفحة' : 'عارض الكتب'}</small>
           </div>
+          {Capacitor.isNativePlatform() && (
+            <button type="button" className="pdf-reader-page-button" onClick={() => {
+              void openPdfWithAndroidViewer(file, title).catch(reason => {
+                console.error('[EduTrack] Android PDF handoff failed:', reason);
+                setError('تعذّر فتح الملف في تطبيق خارجي. تحقق من وجود قارئ PDF على الجهاز.');
+              });
+            }}>فتح بتطبيق آخر</button>
+          )}
         </div>
         <div className="pdf-reader-controls">
           <button type="button" className="pdf-reader-page-button pdf-reader-top-page-button" disabled={!pdfDocument || page <= 1} onClick={() => changePage(page - 1)}>السابق</button>
@@ -919,10 +967,16 @@ export default function Library({ userId, initialSubject = null }: { userId: str
     setMessage('جارٍ تجهيز تنزيل الكتاب...');
     try {
       const blob = await fetchSharedBookBlob(book);
+      const filename = safePdfFilename(book.title);
+      if (Capacitor.isNativePlatform()) {
+        await savePdfToAndroid(blob, filename, Directory.Documents);
+        setMessage('تم حفظ الكتاب في مجلد المستندات على جهازك.');
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = book.title.toLowerCase().endsWith('.pdf') ? book.title : book.title + '.pdf';
+      anchor.download = filename;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
