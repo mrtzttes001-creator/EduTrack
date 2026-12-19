@@ -8,6 +8,7 @@ const MAX_BOOK_ID_LENGTH = 128;
 const MAX_PDF_BYTES = 50 * 1024 * 1024;
 const ALLOWED_ORIGINS = new Set([
   "https://mrtzttes001-creator.github.io",
+  "https://edu-track-rose.vercel.app",
   "https://localhost",
   "http://localhost",
   "capacitor://localhost",
@@ -35,6 +36,39 @@ function corsHeaders(origin: string | null): Headers {
 
 function respond(status: number, body: Record<string, unknown>, origin: string | null): Response {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders(origin) });
+}
+
+function pdfDownloadHeaders(origin: string | null, filename: string, contentLength: string | null): Headers {
+  const headers = corsHeaders(origin);
+  const safeAsciiName = filename.replace(/[\\\\/\r\n"]/g, "_").replace(/[^\x20-\x7E]/g, "_").slice(0, 140) || "book.pdf";
+  const encodedName = encodeURIComponent(filename).replace(/['()*]/g, (char) => "%" + char.charCodeAt(0).toString(16).toUpperCase());
+  headers.set("Content-Type", "application/pdf");
+  headers.set("Content-Disposition", 'attachment; filename="' + safeAsciiName + '"; filename*=UTF-8\'\'' + encodedName);
+  headers.set("Cache-Control", "private, no-store, max-age=0");
+  headers.set("Access-Control-Expose-Headers", "Content-Disposition, Content-Length");
+  if (contentLength && /^\d+$/.test(contentLength)) headers.set("Content-Length", contentLength);
+  return headers;
+}
+
+async function streamPrivatePdf(
+  signedUrl: string,
+  filename: string,
+  origin: string | null,
+): Promise<Response> {
+  const fileResponse = await fetch(signedUrl, { cache: "no-store" });
+  if (!fileResponse.ok || !fileResponse.body) {
+    console.error("Private PDF fetch failed.", fileResponse.status);
+    return respond(404, { error: "BOOK_FILE_NOT_FOUND" }, origin);
+  }
+  const contentType = (fileResponse.headers.get("content-type") || "").toLowerCase();
+  if (contentType && !contentType.includes("application/pdf") && !contentType.includes("application/octet-stream")) {
+    console.error("Private PDF has an unexpected content type.", contentType);
+    return respond(415, { error: "BOOK_FILE_NOT_PDF" }, origin);
+  }
+  return new Response(fileResponse.body, {
+    status: 200,
+    headers: pdfDownloadHeaders(origin, filename, fileResponse.headers.get("content-length")),
+  });
 }
 
 function getServiceKey(): string {
@@ -262,16 +296,21 @@ Deno.serve(async (request: Request) => {
       return respond(200, { success: true }, origin);
     }
 
-    if (action === "create-shared-download-url") {
+    if (action === "download-shared-book" || action === "create-shared-download-url") {
       const bookId = validateBookId(body.bookId);
       const { data: book, error: lookupError } = await supabase
-        .from("shared_library_books").select("id,published,storage_path").eq("id", bookId).maybeSingle();
+        .from("shared_library_books").select("id,title,published,storage_path").eq("id", bookId).maybeSingle();
       if (lookupError || !book || (!book.published && !isAdmin(user))) {
         return respond(404, { error: "BOOK_NOT_AVAILABLE" }, origin);
       }
       const { data, error } = await storage.createSignedUrl(book.storage_path, 300);
       if (error || !data?.signedUrl) return respond(404, { error: "BOOK_FILE_NOT_FOUND" }, origin);
-      return respond(200, { signedUrl: data.signedUrl }, origin);
+      if (action === "create-shared-download-url") {
+        // Compatibility for already installed older clients.
+        return respond(200, { signedUrl: data.signedUrl }, origin);
+      }
+      const filename = book.title.toLowerCase().endsWith(".pdf") ? book.title : book.title + ".pdf";
+      return await streamPrivatePdf(data.signedUrl, filename, origin);
     }
 
     const bookId = validateBookId(body.bookId);
@@ -283,6 +322,11 @@ Deno.serve(async (request: Request) => {
         return respond(503, { error: "UPLOAD_URL_UNAVAILABLE" }, origin);
       }
       return respond(200, { path: objectPath, token: data.token }, origin);
+    }
+    if (action === "download-student-book") {
+      const { data, error } = await storage.createSignedUrl(objectPath, 120);
+      if (error || !data?.signedUrl) return respond(404, { error: "BOOK_FILE_NOT_FOUND" }, origin);
+      return await streamPrivatePdf(data.signedUrl, bookId + ".pdf", origin);
     }
     if (action === "create-download-url") {
       const { data, error } = await storage.createSignedUrl(objectPath, 120);
