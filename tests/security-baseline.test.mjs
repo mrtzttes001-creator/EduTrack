@@ -247,16 +247,17 @@ test("Supabase library API explicitly allows only the configured Vercel producti
   assert.equal(sharedLibraryFunction.includes('Access-Control-Allow-Origin", "*"'), false);
 });
 
-test("Android shared PDF actions use short-lived signed URLs through the existing external-browser handoff", () => {
-  assert.ok(libraryClient.includes("Capacitor.isNativePlatform()"));
-  assert.ok(libraryClient.includes("getSharedBookSignedUrl(book.id, false)"));
-  assert.ok(libraryClient.includes("getSharedBookSignedUrl(book.id, true)"));
-  assert.ok(libraryClient.includes("window.location.assign(signedUrl)"));
-  assert.ok(libraryClient.includes("parsed.origin !== new URL(SUPABASE_URL).origin"));
-  assert.ok(sharedLibraryFunction.includes("body.download === true"));
-  assert.ok(sharedLibraryFunction.includes('searchParams.set("download", filename)'));
-  assert.equal(packageJson.dependencies["@capacitor/filesystem"], undefined);
-  assert.equal(packageJson.dependencies["@capacitor/share"], undefined);
+test("Android shared PDF actions use the authenticated streaming reader and download path", () => {
+  const openHandler = libraryClient.slice(libraryClient.indexOf("async function openSharedBook"), libraryClient.indexOf("async function downloadSharedBook"));
+  const downloadHandler = libraryClient.slice(libraryClient.indexOf("async function downloadSharedBook"), libraryClient.indexOf("const selectedSubjectDetails"));
+  assert.ok(openHandler.includes("fetchSharedBookBlob(book)"));
+  assert.ok(downloadHandler.includes("fetchSharedBookBlob(book)"));
+  assert.equal(openHandler.includes("Capacitor.isNativePlatform()"), false);
+  assert.equal(downloadHandler.includes("Capacitor.isNativePlatform()"), false);
+  assert.equal(openHandler.includes("window.location.assign"), false);
+  assert.equal(downloadHandler.includes("window.location.assign"), false);
+  assert.ok(sharedLibraryFunction.includes('action === "download-shared-book"'));
+  assert.ok(sharedLibraryFunction.includes('action === "create-shared-download-url"'));
 });
 
 test("shared and student PDF downloads stream through the authenticated Edge Function", () => {
