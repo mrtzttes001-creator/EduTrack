@@ -114,7 +114,9 @@ EduTrack ليست نظام إدارة مدرسة متكاملاً لإدارة �
 | TypeScript | تطوير الشيفرة مع نظام أنواع ثابت |
 | Vite 6 | بيئة التطوير وتجميع التطبيق |
 | Firebase Authentication | إنشاء الحسابات وتسجيل الدخول والتحقق من البريد |
-| Cloud Firestore | تخزين بيانات التطبيق ومزامنتها |\n| Supabase Storage (private) | ملفات PDF الخاصة بالمكتبة، بروابط رفع وتنزيل مؤقتة |\n| Supabase Edge Functions | استقبال الملاحظات وإدارة ملفات المكتبة بعد التحقق من Firebase ID token |
+| Cloud Firestore | تخزين بيانات التطبيق ومزامنتها |
+| Supabase Storage (private) | ملفات PDF الخاصة بالمكتبة، بروابط رفع وتنزيل مؤقتة |
+| Supabase Edge Functions | استقبال الملاحظات وإدارة ملفات المكتبة بعد التحقق من Firebase ID token |
 | CSS | تنسيق وتصميم الواجهات |
 | Tailwind CSS | أدوات مساعدة للتنسيق |
 | GitHub | استضافة الشيفرة وإدارة التعديلات |
