@@ -19,13 +19,11 @@ This document distinguishes controls verified in the repository from controls th
 
 ### Firebase App Check
 
-App Check enforcement remains disabled in Cloud Functions. This is deliberate: no verified App Check provider registration and compatible tokens from both the web client and Android WebView/native app were available to this repository change. Enabling `enforceAppCheck: true` before both clients are configured can block legitimate calls, including AI, feedback and parent invitation flows.
+Firebase Cloud Functions were removed from the Spark deployment path because the client had only one callable usage (student feedback), now handled by the existing Supabase Edge Function. No Cloud Function is configured, built or deployed from this repository. Firebase App Check for Auth/Firestore/Storage remains a separate hardening task; it does not require enabling paid Cloud Functions. Register reCAPTCHA for web and Play Integrity for Android, initialize App Check in both clients, then test enforcement without enabling Blaze.
 
-Before enforcement:
-1. Register the web app with an appropriate reCAPTCHA Enterprise or reCAPTCHA v3 provider in Firebase App Check.
-2. Register the Android app with Play Integrity and confirm its package name and signing certificate fingerprints.
-3. Initialize App Check before any callable Cloud Function use in each supported client.
-4. Test valid tokens in production-like staging, then enable enforcement gradually and monitor rejected calls.
+### Free-tier architecture
+
+The connected Supabase organization is on the Free tier and the `feedback` Edge Function is active. Firebase remains on Spark for Authentication, Firestore and Storage. Firebase Cloud Functions deployment was removed because it requires Blaze. Free-tier services have quota limits; no plan upgrade or billing enablement is included in this change.
 
 ### Signed OTA manifests
 
