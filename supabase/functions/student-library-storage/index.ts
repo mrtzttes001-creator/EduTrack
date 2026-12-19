@@ -177,7 +177,7 @@ Deno.serve(async (request: Request) => {
       let query = supabase.from("shared_library_books").select(
         "id,title,subject,grade,description,file_size,published,created_at,updated_at",
       );
-      if (action === "student-list") query = query.eq("published", true);
+      if (action === "student-list") query = query.eq("published", true).in("grade", ["الحادي عشر", "جميع الصفوف"]);
       const { data, error } = await query.order("subject", { ascending: true }).order("title", { ascending: true });
       if (error) {
         console.error("Shared-library listing failed.", error.message);
