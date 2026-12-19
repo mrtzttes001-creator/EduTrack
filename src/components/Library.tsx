@@ -577,7 +577,7 @@ export default function Library({ userId, initialSubject = null }: { userId: str
             if (existing.storagePath !== storagePath
               || existing.storageProvider !== 'supabase'
               || existing.lastPage !== cloudPage) {
-              const updated = { ...existing, storagePath, storageProvider: 'supabase', lastPage: cloudPage };
+              const updated: LocalBook = { ...existing, storagePath, storageProvider: 'supabase', lastPage: cloudPage };
               await saveLocalBook(updated);
               localBooks = localBooks.map(book => book.id === updated.id ? updated : book);
             }
