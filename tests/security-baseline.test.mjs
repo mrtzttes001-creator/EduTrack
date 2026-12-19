@@ -237,12 +237,14 @@ const viteConfiguration = readFileSync("vite.config.ts", "utf8");
 test("Vercel builds use root-relative assets while GitHub Pages keeps its project subpath", () => {
   assert.ok(viteConfiguration.includes("loadEnv(mode, '.', '')"));
   assert.ok(viteConfiguration.includes("runtimeEnvironment?.VERCEL === '1'"));
+  assert.ok(viteConfiguration.includes("runtimeEnvironment?.FIREBASE_BUILD === '1'"));
   assert.ok(viteConfiguration.includes("environment.VERCEL === '1'"));
-  assert.ok(viteConfiguration.includes("base: isVercel ? '/' : '/EduTrack/'"));
+  assert.ok(viteConfiguration.includes("base: isRootHosted ? '/' : '/EduTrack/'"));
 });
 
 test("Supabase library API explicitly allows only the configured Vercel production origin", () => {
   assert.ok(sharedLibraryFunction.includes('"https://edu-track-rose.vercel.app"'));
+  assert.ok(sharedLibraryFunction.includes('"https://edutrack-13bae.web.app"'));
   assert.ok(sharedLibraryFunction.includes('if (origin && !ALLOWED_ORIGINS.has(origin))'));
   assert.ok(sharedLibraryFunction.includes('headers.set("Access-Control-Allow-Origin", origin)'));
   assert.equal(sharedLibraryFunction.includes('Access-Control-Allow-Origin", "*"'), false);
@@ -308,4 +310,29 @@ test("shared textbooks use local-first opening and range-based remote reading wi
   assert.ok(subjectLibrary.includes("const cachedBook = books.find(item => item.id === 'shared-' + book.id"));
   assert.ok(subjectLibrary.includes("if (book.source === 'shared' || book.id.startsWith('shared-')) continue"));
   assert.ok(subjectLibrary.includes("source: 'shared'"));
+});
+
+const feedbackCors = readFileSync("supabase/functions/feedback/security-utils.mjs", "utf8");
+const firebaseHostingWorkflow = readFileSync(".github/workflows/deploy-firebase-hosting.yml", "utf8");
+
+test("Firebase Hosting publishes the Vite build as a root-served single-page application", () => {
+  assert.equal(firebaseConfig.hosting.public, "dist");
+  assert.ok(firebaseConfig.hosting.rewrites.some(rule => rule.source === "**" && rule.destination === "/index.html"));
+  assert.ok(viteConfiguration.includes("environment.FIREBASE_BUILD === '1'"));
+  assert.ok(firebaseHostingWorkflow.includes('FIREBASE_BUILD: "1"'));
+  assert.ok(firebaseHostingWorkflow.includes("firebase deploy --only hosting"));
+  assert.ok(firebaseHostingWorkflow.includes("edutrack-13bae"));
+});
+
+test("the Firebase Hosting origin is allowed by both authenticated Supabase edge services", () => {
+  assert.ok(feedbackCors.includes('"https://edutrack-13bae.web.app"'));
+  assert.ok(sharedLibraryFunction.includes('"https://edutrack-13bae.web.app"'));
+  assert.equal(feedbackCors.includes('Access-Control-Allow-Origin", "*"'), false);
+  assert.equal(sharedLibraryFunction.includes('Access-Control-Allow-Origin", "*"'), false);
+});
+
+test("public canonical URLs identify Firebase Hosting as the primary website", () => {
+  assert.ok(html.includes('rel="canonical" href="https://edutrack-13bae.web.app/"'));
+  assert.ok(html.includes('property="og:url" content="https://edutrack-13bae.web.app/"'));
+  assert.equal(html.includes("mrtzttes001-creator.github.io/EduTrack/"), false);
 });
