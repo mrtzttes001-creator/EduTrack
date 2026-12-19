@@ -73,6 +73,8 @@ test("legacy Android Debug cleanup is scoped to this repo and fails closed", () 
 const feedbackClient = readFileSync("src/components/FeedbackCenter.tsx", "utf8");
 const firebaseConfig = JSON.parse(readFileSync("firebase.json", "utf8"));
 const pagesWorkflow = readFileSync(".github/workflows/deploy-pages.yml", "utf8");
+const androidBuildWorkflow = readFileSync(".github/workflows/android-apk.yml", "utf8");
+const androidReleaseWorkflow = readFileSync(".github/workflows/android-release.yml", "utf8");
 
 test("feedback uses Supabase only and has no Firebase callable fallback", () => {
   assert.ok(feedbackClient.includes("/functions/v1/feedback"));
@@ -98,6 +100,12 @@ test("production publishing refuses to deploy without Supabase feedback settings
   assert.ok(pagesWorkflow.includes("sb_publishable_"));
   assert.equal(pagesWorkflow.includes("${{ vars.VITE_SUPABASE_URL }}"), false);
   assert.equal(pagesWorkflow.includes("${{ vars.VITE_SUPABASE_ANON_KEY }}"), false);
+  for (const workflow of [androidBuildWorkflow, androidReleaseWorkflow]) {
+    assert.ok(workflow.includes("https://rrryzffoarcplzoczgqo.supabase.co"));
+    assert.ok(workflow.includes("sb_publishable_ecG4q7khpj5-nl2Lq7SWpg_Se-I8DHX"));
+    assert.equal(workflow.includes("${{ vars.VITE_SUPABASE_URL }}"), false);
+    assert.equal(workflow.includes("${{ vars.VITE_SUPABASE_ANON_KEY }}"), false);
+  }
 });
 
 const libraryClient = readFileSync("src/components/Library.tsx", "utf8");
