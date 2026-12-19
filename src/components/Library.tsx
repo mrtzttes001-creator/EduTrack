@@ -527,6 +527,7 @@ export default function Library({ userId, initialSubject = null }: { userId: str
         setBooks(localBooks);
 
         let syncFailures = 0;
+        let legacyFilesNeedingReimport = 0;
         const cloudIds = new Set(docs.map(item => item.id));
         for (const remote of docs) {
           if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -551,6 +552,7 @@ export default function Library({ userId, initialSubject = null }: { userId: str
               localBooks = localBooks.map(book => book.id === migrated.id ? migrated : book);
             } else {
               syncFailures += 1;
+              legacyFilesNeedingReimport += 1;
             }
             continue;
           }
@@ -611,7 +613,11 @@ export default function Library({ userId, initialSubject = null }: { userId: str
 
         if (active) {
           setBooks(await getLocalBooks(userId));
-          setCloudSyncStatus(syncFailures ? 'بعض الكتب لم تتزامن؛ بقيت النسخ المحلية متاحة دون إنترنت.' : 'تمت مزامنة المكتبة مع حسابك.');
+          if (legacyFilesNeedingReimport > 0) {
+            setCloudSyncStatus('توجد كتب قديمة كانت محفوظة في Firebase Storage ولم تعد قابلة للتنزيل على الخطة المجانية. أعد إضافة ملفات PDF الأصلية من جهازك لنقلها إلى المكتبة السحابية الجديدة.');
+          } else {
+            setCloudSyncStatus(syncFailures ? 'بعض الكتب لم تتزامن؛ بقيت النسخ المحلية متاحة دون إنترنت.' : 'تمت مزامنة المكتبة مع حسابك.');
+          }
         }
       } catch (error) {
         console.error('[EduTrack] Cloud library sync failed:', error);
