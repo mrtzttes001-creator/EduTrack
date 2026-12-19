@@ -1,7 +1,7 @@
 # EduTrack security hardening status
 
 **Review date:** 2026-12-19  
-**Scope:** GitHub repository, Firebase rules and functions source, and the active Supabase project used by EduTrack.
+**Scope:** GitHub repository, active Firebase Authentication and Firestore rules, and the Supabase project used by EduTrack.
 
 This document distinguishes controls verified in the repository from controls that still require provider-side setup. A code change is not considered deployed or secure merely because it is committed.
 
