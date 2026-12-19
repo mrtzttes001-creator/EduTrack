@@ -392,7 +392,8 @@ function PdfReader({
             url: file,
             withCredentials: false,
             disableRange: false,
-            disableStream: false,
+            disableStream: true,
+            disableAutoFetch: true,
             rangeChunkSize: 64 * 1024,
             useSystemFonts: true,
           });
