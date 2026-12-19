@@ -247,6 +247,15 @@ test("Supabase library API explicitly allows only the configured Vercel producti
   assert.equal(sharedLibraryFunction.includes('Access-Control-Allow-Origin", "*"'), false);
 });
 
+test("Android shared PDF downloads use native file storage and expose an external PDF viewer", () => {
+  assert.ok(libraryClient.includes("Capacitor.isNativePlatform()"));
+  assert.ok(libraryClient.includes("Filesystem.writeFile"));
+  assert.ok(libraryClient.includes("Directory.Documents"));
+  assert.ok(libraryClient.includes("Directory.Cache"));
+  assert.ok(libraryClient.includes("Share.share"));
+  assert.ok(libraryClient.includes("فتح بتطبيق آخر"));
+});
+
 test("shared and student PDF downloads stream through the authenticated Edge Function", () => {
   assert.ok(sharedLibraryFunction.includes('action === "download-shared-book"'));
   assert.ok(sharedLibraryFunction.includes('action === "download-student-book"'));
