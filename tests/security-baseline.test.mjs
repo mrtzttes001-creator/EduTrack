@@ -223,10 +223,11 @@ test("official shared-book modification and deletion remain administrator-only",
   assert.ok(sharedLibraryApi.includes('action === "create-shared-download-url"'));
 });
 
-test("PDF reader exposes a fallback viewer when the internal renderer fails", () => {
+test("PDF reader fallback remains embedded and never launches an external viewer", () => {
   assert.ok(subjectLibrary.includes("const [nativeFallbackUrl, setNativeFallbackUrl] = useState('')"));
   assert.ok(subjectLibrary.includes("<iframe title={'عارض PDF: ' + title}"));
-  assert.ok(subjectLibrary.includes("فتح PDF في عارض الجهاز"));
+  assert.equal(subjectLibrary.includes('target="_blank"'), false);
+  assert.equal(subjectLibrary.includes("فتح PDF في عارض الجهاز"), false);
   assert.ok(subjectLibrary.includes("URL.revokeObjectURL(url)"));
 });
 
