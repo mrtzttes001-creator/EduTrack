@@ -137,7 +137,6 @@ async function uploadBookToCloud(userId: string, book: LocalBook): Promise<Local
     .from(SUPABASE_LIBRARY_BUCKET)
     .uploadToSignedUrl(storagePath, uploadToken, book.blob, {
       contentType: 'application/pdf',
-      upsert: true,
     });
   if (error) throw error;
 
