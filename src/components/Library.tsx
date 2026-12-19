@@ -392,7 +392,7 @@ function PdfReader({
       } catch (reason) {
         console.error('EduTrack local PDF reader failed:', reason);
         if (active) {
-          setError('تعذّر تشغيل عارض PDF الداخلي لهذا الملف. يمكنك استخدام العارض البديل أدناه أو فتح الملف في عارض الجهاز.');
+          setError('تعذّر تشغيل عارض PDF الأساسي. يتم عرض الملف في العارض المضمّن داخل EduTrack.');
           setLoading(false);
         }
       }
@@ -521,7 +521,6 @@ function PdfReader({
         {error && <div className="pdf-reader-state pdfjs-error" role="alert">
           <b>تعذّر تشغيل عارض القراءة الداخلي.</b>
           <span>{error}</span>
-          {nativeFallbackUrl && <a href={nativeFallbackUrl} target="_blank" rel="noopener noreferrer">فتح PDF في عارض الجهاز</a>}
         </div>}
         <div className="pdfjs-page pdf-reader-stage" ref={pageContainerRef}>
           {error && nativeFallbackUrl
