@@ -471,6 +471,7 @@ export default function App({ user }: { user: User }) {
     { id: 'timetable' as Page, label: 'الجدول', icon: 'calendar' },
     { id: 'focus' as Page, label: 'التركيز', icon: 'focus' },
     { id: 'performance' as Page, label: 'تقريري', icon: 'chart' },
+    { id: 'feedback' as Page, label: 'التقييم', icon: 'message' },
     { id: 'settings' as Page, label: 'الإعدادات', icon: 'settings' },
   ];
   return (
