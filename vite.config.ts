@@ -6,10 +6,11 @@ export default defineConfig(({ mode }) => {
   // VERCEL=1 is supplied automatically by Vercel during both production and preview builds.
   const environment = loadEnv(mode, '.', '');
   const runtimeEnvironment = (globalThis as typeof globalThis & { process?: { env?: Record<string, string | undefined> } }).process?.env;
-  const isVercel = runtimeEnvironment?.VERCEL === '1' || environment.VERCEL === '1';
+  const isRootHosted = runtimeEnvironment?.VERCEL === '1' || environment.VERCEL === '1'
+    || runtimeEnvironment?.FIREBASE_BUILD === '1' || environment.FIREBASE_BUILD === '1';
 
   return {
-    base: isVercel ? '/' : '/EduTrack/',
+    base: isRootHosted ? '/' : '/EduTrack/',
     plugins: [react()],
     // Capacitor's current Android WebView and supported modern browsers handle
     // ES2022 natively. Avoid unnecessary down-level destructuring transforms in
