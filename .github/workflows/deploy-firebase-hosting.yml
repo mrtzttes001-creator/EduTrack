@@ -51,6 +51,16 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_EDUTRACK_13BAE }}
         run: python3 scripts/normalize-gcp-service-account.py
 
+      - name: Identify the Firebase deployment service account
+        env:
+          NORMALIZED_CREDENTIALS: ${{ steps.normalize-firebase-credential.outputs.credentials_json }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          account = json.loads(os.environ['NORMALIZED_CREDENTIALS'])
+          print('Firebase Hosting deploy principal: ' + account['client_email'])
+          PY
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
