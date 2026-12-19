@@ -115,11 +115,20 @@ function validateBookId(value: unknown): string {
   return value;
 }
 
+const LIBRARY_SUBJECTS = new Set([
+  "اللغة العربية",
+  "التربية الإسلامية",
+  "تاريخ الأردن",
+  "اللغة الإنجليزية",
+]);
+
 function metadata(body: Record<string, unknown>) {
   const id = validateBookId(body.bookId);
   const title = cleanText(body.title, 180);
   const subject = cleanText(body.subject, 80);
+  if (!LIBRARY_SUBJECTS.has(subject)) throw new Error("INVALID_BOOK_SUBJECT");
   const grade = cleanText(body.grade, 40);
+  if (!["الحادي عشر", "جميع الصفوف"].includes(grade)) throw new Error("INVALID_BOOK_GRADE");
   const description = cleanText(body.description ?? "", 500, false);
   return { id, title, subject, grade, description, storage_path: "shared/" + id + ".pdf" };
 }

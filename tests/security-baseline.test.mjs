@@ -177,3 +177,55 @@ test("private Supabase PDF bucket has strict upload and request limits", () => {
   assert.ok(libraryClient.includes("legacyFilesNeedingReimport"));
   assert.ok(libraryClient.includes("أعد إضافة ملفات PDF الأصلية"));
 });
+
+
+const subjectLibrary = readFileSync("src/components/Library.tsx", "utf8");
+const adminSharedLibrary = readFileSync("src/components/AdminSharedLibrary.tsx", "utf8");
+const sharedLibraryApi = readFileSync("supabase/functions/student-library-storage/index.ts", "utf8");
+
+test("admin-published books are rendered only inside their matching subject shelf", () => {
+  assert.equal(subjectLibrary.includes('className="library-shared-section"'), false,
+    "shared books must not render in a standalone section above the subject shelves");
+  assert.ok(subjectLibrary.includes('className="library-shared-subject-section"'));
+  assert.ok(subjectLibrary.includes('sharedBooks.filter(book => book.subject === selectedSubject)'));
+  assert.ok(subjectLibrary.includes('library-official-book-card'));
+  assert.ok(subjectLibrary.includes('onClick={() => void openSharedBook(book)}'));
+  assert.ok(subjectLibrary.includes('onClick={() => void downloadSharedBook(book)}'));
+});
+
+test("students can edit only their own private files, not official shared books", () => {
+  assert.ok(subjectLibrary.includes('setEditingBook({ id: book.id, title: book.title, subject: book.subject })'));
+  assert.ok(subjectLibrary.includes("async function savePersonalBookDetails"));
+  assert.ok(subjectLibrary.includes("updateDoc(doc(db, 'studentWorkspace', userId, 'libraryBooks', book.id)"));
+  assert.ok(subjectLibrary.includes("async function removeBook(book: LocalBook)"));
+  const officialSection = subjectLibrary.slice(
+    subjectLibrary.indexOf('className="library-shared-subject-section"'),
+    subjectLibrary.indexOf('library-personal-heading')
+  );
+  assert.equal(officialSection.includes('removeBook('), false);
+  assert.equal(officialSection.includes('savePersonalBookDetails'), false);
+  assert.ok(subjectLibrary.includes("if (!opened.id.startsWith('shared-'))"),
+    "shared book reading progress must not be written into a student's private library");
+});
+
+test("official book subjects and grades are selected from a fixed allowlist", () => {
+  assert.ok(adminSharedLibrary.includes("const LIBRARY_SUBJECTS = ['اللغة العربية', 'التربية الإسلامية', 'تاريخ الأردن', 'اللغة الإنجليزية']"));
+  assert.ok(adminSharedLibrary.includes("LIBRARY_SUBJECTS.map(subject => <option"));
+  assert.ok(sharedLibraryApi.includes("if (!LIBRARY_SUBJECTS.has(subject)) throw new Error(\"INVALID_BOOK_SUBJECT\")"));
+  assert.ok(sharedLibraryApi.includes('if (!["الحادي عشر", "جميع الصفوف"].includes(grade)) throw new Error("INVALID_BOOK_GRADE")'));
+});
+
+test("official shared-book modification and deletion remain administrator-only", () => {
+  assert.ok(sharedLibraryApi.includes('if (!isAdmin(user)) return respond(403, { error: "ADMIN_REQUIRED" }, origin);'));
+  assert.ok(sharedLibraryApi.includes('if (action === "update-shared-book")'));
+  assert.ok(sharedLibraryApi.includes('if (action === "delete-shared-book")'));
+  assert.ok(sharedLibraryApi.includes('(!book.published && !isAdmin(user))'));
+  assert.ok(sharedLibraryApi.includes('action === "create-shared-download-url"'));
+});
+
+test("PDF reader exposes a fallback viewer when the internal renderer fails", () => {
+  assert.ok(subjectLibrary.includes("const [nativeFallbackUrl, setNativeFallbackUrl] = useState('')"));
+  assert.ok(subjectLibrary.includes("<iframe title={'عارض PDF: ' + title}"));
+  assert.ok(subjectLibrary.includes("فتح PDF في عارض الجهاز"));
+  assert.ok(subjectLibrary.includes("URL.revokeObjectURL(url)"));
+});
