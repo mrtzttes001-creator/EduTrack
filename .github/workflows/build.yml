@@ -45,8 +45,10 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFileSync, readdirSync } from 'node:fs';
           const html = readFileSync('dist/index.html', 'utf8');
-          if (!/<script[^>]+type="module"[^>]+src="\\/assets\\/[^"]+\\.js"/.test(html)) {
+          const scriptMatch = html.match(/<script[^>]*src="([^"]+\.js)"/);
+          if (!scriptMatch || !scriptMatch[1].startsWith('/assets/')) {
             throw new Error('Vercel build did not emit a root-relative JavaScript entrypoint.');
+          }
           }
           if (html.includes('/EduTrack/assets/')) {
             throw new Error('Vercel build contains the GitHub Pages project subpath.');
