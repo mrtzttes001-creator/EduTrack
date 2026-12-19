@@ -1,0 +1,228 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { auth } from '../firebase';
+import './admin-content.css';
+
+type SharedBook = {
+  id: string;
+  title: string;
+  subject: string;
+  grade: string;
+  description: string;
+  file_size: number;
+  published: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+type Draft = { title: string; subject: string; grade: string; description: string };
+const EMPTY_DRAFT: Draft = { title: '', subject: 'اللغة العربية', grade: 'الحادي عشر', description: '' };
+const MAX_PDF_BYTES = 50 * 1024 * 1024;
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+let storageClient: SupabaseClient | null = null;
+
+function getStorageClient() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error('SUPABASE_STORAGE_NOT_CONFIGURED');
+  if (!storageClient) storageClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  return storageClient;
+}
+
+async function callSharedLibraryApi(action: string, payload: Record<string, unknown> = {}) {
+  const user = auth.currentUser;
+  if (!user) throw new Error('AUTH_REQUIRED');
+  if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error('SUPABASE_STORAGE_NOT_CONFIGURED');
+  const token = await user.getIdToken();
+  const response = await fetch(SUPABASE_URL + '/functions/v1/student-library-storage', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token },
+    body: JSON.stringify({ action, ...payload }),
+    cache: 'no-store',
+  });
+  const result = await response.json().catch(() => ({})) as Record<string, unknown>;
+  if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'LIBRARY_REQUEST_FAILED');
+  return result;
+}
+
+function explainError(error: unknown) {
+  const code = error instanceof Error ? error.message : '';
+  const messages: Record<string, string> = {
+    AUTH_REQUIRED: 'انتهت جلسة الإدارة. سجّل الدخول مجدداً.',
+    ADMIN_REQUIRED: 'هذا الإجراء متاح لحساب مدير المنصة فقط.',
+    SUPABASE_STORAGE_NOT_CONFIGURED: 'إعدادات التخزين السحابي غير مكتملة.',
+    BOOK_FILE_SIZE_INVALID: 'حجم الملف غير صالح. الحد الأقصى 50 ميغابايت.',
+    BOOK_FILE_NOT_PDF: 'الملف المحدد ليس ملف PDF صالحاً.',
+    UPLOAD_URL_UNAVAILABLE: 'تعذّر تجهيز مساحة رفع الكتاب.',
+    BOOK_UPLOAD_NOT_FOUND: 'لم يكتمل رفع ملف الكتاب إلى السحابة.',
+    BOOK_METADATA_SAVE_FAILED: 'رُفع الملف لكن تعذّر حفظ بياناته. حاول مرة أخرى.',
+    STORAGE_DAILY_LIMIT_EXCEEDED: 'تم بلوغ حد العمليات اليومي. حاول غداً.',
+  };
+  return messages[code] || 'تعذّر إكمال العملية. تحقق من الاتصال ثم أعد المحاولة.';
+}
+
+export default function AdminSharedLibrary() {
+  const [books, setBooks] = useState<SharedBook[]>([]);
+  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  const [file, setFile] = useState<File | null>(null);
+  const [editingId, setEditingId] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+
+  async function loadBooks() {
+    try {
+      const result = await callSharedLibraryApi('admin-list');
+      setBooks(Array.isArray(result.books) ? result.books as SharedBook[] : []);
+      setError('');
+    } catch (reason) {
+      setError(explainError(reason));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { void loadBooks(); }, []);
+
+  function resetForm() {
+    setDraft(EMPTY_DRAFT);
+    setFile(null);
+    setEditingId('');
+    const input = document.getElementById('shared-library-pdf') as HTMLInputElement | null;
+    if (input) input.value = '';
+  }
+
+  function editBook(book: SharedBook) {
+    setEditingId(book.id);
+    setDraft({ title: book.title, subject: book.subject, grade: book.grade, description: book.description || '' });
+    setFile(null);
+    setNotice('عدّل البيانات ثم احفظ. لن تحتاج إلى رفع الملف مرة أخرى.');
+    setError('');
+  }
+
+  async function saveBook(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft.title.trim() || !draft.subject.trim() || !draft.grade.trim()) {
+      setError('أدخل اسم الكتاب والمادة والصف.'); return;
+    }
+    setSaving(true); setError(''); setNotice('');
+    try {
+      if (editingId) {
+        await callSharedLibraryApi('update-shared-book', {
+          bookId: editingId, ...draft, published: books.find(book => book.id === editingId)?.published ?? false,
+        });
+        setNotice('تم حفظ بيانات الكتاب.');
+      } else {
+        if (!file) throw new Error('BOOK_FILE_REQUIRED');
+        if (file.size < 8 || file.size > MAX_PDF_BYTES) throw new Error('BOOK_FILE_SIZE_INVALID');
+        const header = new TextDecoder().decode(await file.slice(0, 1024).arrayBuffer());
+        if (!header.includes('%PDF-')) throw new Error('BOOK_FILE_NOT_PDF');
+        const bookId = crypto.randomUUID().replace(/-/g, '');
+        const upload = await callSharedLibraryApi('create-shared-upload-url', {
+          bookId, ...draft, fileSize: file.size,
+        });
+        const path = typeof upload.path === 'string' ? upload.path : '';
+        const token = typeof upload.token === 'string' ? upload.token : '';
+        if (!path || !token || path !== 'shared/' + bookId + '.pdf') throw new Error('UPLOAD_URL_UNAVAILABLE');
+        const { error: uploadError } = await getStorageClient().storage.from('student-library')
+          .uploadToSignedUrl(path, token, file, { contentType: 'application/pdf', upsert: false });
+        if (uploadError) throw uploadError;
+        try {
+          await callSharedLibraryApi('publish-shared-book', { bookId, ...draft, fileSize: file.size });
+        } catch (publishError) {
+          // Leave the uploaded object untouched if metadata creation fails; the
+          // administrator can retry publishing without silently losing the PDF.
+          throw publishError;
+        }
+        setNotice('تم رفع الكتاب ونشره في مكتبة جميع الطلاب.');
+      }
+      resetForm();
+      await loadBooks();
+    } catch (reason) {
+      setError(explainError(reason));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function setPublished(book: SharedBook, published: boolean) {
+    setSaving(true); setError(''); setNotice('');
+    try {
+      await callSharedLibraryApi('update-shared-book', {
+        bookId: book.id, title: book.title, subject: book.subject, grade: book.grade,
+        description: book.description || '', published,
+      });
+      setNotice(published ? 'تم نشر الكتاب لجميع الطلاب.' : 'تم إخفاء الكتاب عن الطلاب.');
+      await loadBooks();
+    } catch (reason) { setError(explainError(reason)); }
+    finally { setSaving(false); }
+  }
+
+  async function removeBook(book: SharedBook) {
+    if (!window.confirm('سيُحذف ملف الكتاب من السحابة ويختفي من مكتبة جميع الطلاب. هل تريد المتابعة؟')) return;
+    setSaving(true); setError(''); setNotice('');
+    try {
+      await callSharedLibraryApi('delete-shared-book', { bookId: book.id });
+      if (editingId === book.id) resetForm();
+      setNotice('تم حذف الكتاب وملفه السحابي.');
+      await loadBooks();
+    } catch (reason) { setError(explainError(reason)); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <section className="page-content admin-content-page">
+      <div className="page-intro">
+        <span className="section-kicker">EDUTRACK · SHARED DIGITAL LIBRARY</span>
+        <h1>إدارة المكتبة المدرسية</h1>
+        <p>ارفع ملف PDF مرة واحدة، ثم انشره لجميع الطلاب. تبقى النسخة الأصلية في التخزين السحابي ولا تُنسخ إلى حساب كل طالب.</p>
+      </div>
+      <div className="ac-overview ac-overview-two">
+        <div><span>إجمالي الكتب</span><b>{books.length}</b></div>
+        <div><span>الكتب المنشورة للطلاب</span><b>{books.filter(book => book.published).length}</b></div>
+      </div>
+      <div className="content-card ac-editor">
+        <div className="card-heading">
+          <div><span className="section-kicker">SHARED BOOK UPLOAD</span><h3>{editingId ? 'تعديل بيانات الكتاب' : 'رفع كتاب جديد إلى السحابة'}</h3></div>
+          {editingId && <button type="button" className="outline-btn" onClick={resetForm}>إلغاء التعديل</button>}
+        </div>
+        <form onSubmit={saveBook}>
+          <div className="ac-form-grid">
+            <label>اسم الكتاب<input required maxLength={180} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="مثال: كتاب اللغة العربية" /></label>
+            <label>المادة<input required maxLength={80} value={draft.subject} onChange={e => setDraft({ ...draft, subject: e.target.value })} placeholder="اسم المادة" /></label>
+            <label>الصف<input required maxLength={40} value={draft.grade} onChange={e => setDraft({ ...draft, grade: e.target.value })} placeholder="مثال: الحادي عشر أو جميع الصفوف" /></label>
+            <label className="ac-wide">وصف مختصر (اختياري)<textarea rows={3} maxLength={500} value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} placeholder="معلومات إضافية تظهر للطلاب..." /></label>
+            {!editingId && <label className="ac-wide">ملف الكتاب PDF<input id="shared-library-pdf" required type="file" accept="application/pdf,.pdf" onChange={e => setFile(e.target.files?.[0] || null)} /></label>}
+          </div>
+          <small className="muted-date">PDF فقط · الحد الأقصى 50 ميغابايت · الرفع والنشر متاحان لحساب المدير فقط.</small>
+          {error && <p className="admin-error" role="alert">{error}</p>}
+          {notice && <p className="admin-notice" role="status">{notice}</p>}
+          <div className="ac-form-actions">
+            <button type="submit" className="primary-btn" disabled={saving}>{saving ? 'جارٍ تنفيذ العملية...' : editingId ? 'حفظ التعديلات' : 'رفع ونشر لجميع الطلاب'}</button>
+          </div>
+        </form>
+      </div>
+      <div className="content-card ac-list-card">
+        <div className="card-heading"><div><span className="section-kicker">SCHOOL CATALOG</span><h3>الكتب المرفوعة</h3></div><span className="record-count">{books.length}</span></div>
+        {loading ? <div className="admin-empty">جارٍ تحميل الكتب...</div>
+          : !books.length ? <div className="admin-empty">لم تُرفع كتب مشتركة بعد.</div>
+          : <div className="ac-saved-list">{books.map(book => (
+            <article className="ac-saved-item" key={book.id}>
+              <div className="ac-saved-copy">
+                <span>{book.subject} · {book.grade}</span><b>{book.title}</b>
+                {book.description && <small>{book.description}</small>}
+                <small>{book.published ? 'منشور لجميع الطلاب' : 'مخفي عن الطلاب'} · {(Number(book.file_size) / (1024 * 1024)).toFixed(1)} MB</small>
+              </div>
+              <div className="ac-row-actions">
+                <button type="button" className="outline-btn" disabled={saving} onClick={() => editBook(book)}>تعديل</button>
+                <button type="button" className="outline-btn" disabled={saving} onClick={() => void setPublished(book, !book.published)}>{book.published ? 'إخفاء' : 'نشر'}</button>
+                <button type="button" className="delete-btn" disabled={saving} onClick={() => void removeBook(book)}>حذف</button>
+              </div>
+            </article>
+          ))}</div>}
+      </div>
+    </section>
+  );
+}
