@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Capacitor } from '@capacitor/core';
 import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { auth, db } from '../firebase';
@@ -131,18 +130,6 @@ async function fetchPrivateLibraryPdf(
 async function downloadBookFromCloud(bookId: string): Promise<Blob> {
   return fetchPrivateLibraryPdf('download-student-book', bookId);
 }
-
-async function getSharedBookSignedUrl(bookId: string, download = false): Promise<string> {
-  const result = await callSharedLibraryApi('create-shared-download-url', bookId, download);
-  const signedUrl = typeof result.signedUrl === 'string' ? result.signedUrl : '';
-  if (!signedUrl) throw new Error('BOOK_SIGNED_URL_MISSING');
-  const parsed = new URL(signedUrl);
-  if (parsed.protocol !== 'https:' || parsed.origin !== new URL(SUPABASE_URL).origin) {
-    throw new Error('BOOK_SIGNED_URL_INVALID');
-  }
-  return signedUrl;
-}
-
 
 
 function openBookDatabase(): Promise<IDBDatabase> {
@@ -405,7 +392,7 @@ function PdfReader({
       } catch (reason) {
         console.error('EduTrack local PDF reader failed:', reason);
         if (active) {
-          setError('تعذّر تشغيل عارض PDF الداخلي لهذا الملف. يمكنك استخدام العارض البديل أدناه أو فتح الملف في عارض الجهاز.');
+          setError('تعذّر تشغيل عارض PDF الأساسي. يتم عرض الملف في العارض المضمّن داخل EduTrack.');
           setLoading(false);
         }
       }
@@ -534,7 +521,6 @@ function PdfReader({
         {error && <div className="pdf-reader-state pdfjs-error" role="alert">
           <b>تعذّر تشغيل عارض القراءة الداخلي.</b>
           <span>{error}</span>
-          {nativeFallbackUrl && <a href={nativeFallbackUrl} target="_blank" rel="noopener noreferrer">فتح PDF في عارض الجهاز</a>}
         </div>}
         <div className="pdfjs-page pdf-reader-stage" ref={pageContainerRef}>
           {error && nativeFallbackUrl
@@ -917,13 +903,11 @@ export default function Library({ userId, initialSubject = null }: { userId: str
   }
 
   async function openSharedBook(book: SharedBook) {
-    setMessage(Capacitor.isNativePlatform() ? 'جارٍ فتح الكتاب في متصفح الجهاز...' : 'جارٍ تحميل الكتاب من المكتبة المدرسية...');
+    setMessage('جارٍ تحميل الكتاب المدرسي...');
     try {
-      if (Capacitor.isNativePlatform()) {
-        const signedUrl = await getSharedBookSignedUrl(book.id, false);
-        window.location.assign(signedUrl);
-        return;
-      }
+      // Use the authenticated PDF stream on web and Android alike. Navigating a
+      // Capacitor WebView directly to a temporary Storage URL bypasses the
+      // in-app PDF reader and is unreliable for both viewing and downloads.
       const blob = await fetchSharedBookBlob(book);
       setOpened({ id: 'shared-' + book.id, title: book.title, blob, lastPage: 1 });
       setMessage('');
@@ -934,28 +918,27 @@ export default function Library({ userId, initialSubject = null }: { userId: str
   }
 
   async function downloadSharedBook(book: SharedBook) {
-    setMessage('جارٍ تجهيز تنزيل الكتاب...');
+    setMessage('جارٍ حفظ الكتاب داخل مكتبة EduTrack...');
     try {
-      if (Capacitor.isNativePlatform()) {
-        const signedUrl = await getSharedBookSignedUrl(book.id, true);
-        window.location.assign(signedUrl);
-        setMessage('جارٍ فتح تنزيل الكتاب في متصفح الجهاز...');
-        return;
-      }
+      requestPersistentLocalStorage();
       const blob = await fetchSharedBookBlob(book);
-      const filename = book.title.toLowerCase().endsWith('.pdf') ? book.title : book.title + '.pdf';
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = filename;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      setMessage('بدأ تنزيل الكتاب إلى جهازك.');
+      // Keep the downloaded official book in this app's private IndexedDB
+      // library. This avoids Android's external download intent / Chrome handoff
+      // and makes the book available offline inside EduTrack.
+      const localCopy: LocalBook = {
+        id: 'shared-' + book.id,
+        ownerUid: userId,
+        title: book.title,
+        subject: book.subject,
+        blob,
+        savedAt: Date.now(),
+      };
+      await saveLocalBook(localCopy);
+      await refreshBooks();
+      setMessage('تم حفظ الكتاب داخل مكتبة EduTrack. يمكنك فتحه دون إنترنت من ملفاتك المحفوظة.');
     } catch (error) {
-      console.error('[EduTrack] Shared book download failed:', error);
-      setMessage('تعذّر تنزيل الكتاب. تحقق من الاتصال ثم أعد المحاولة.');
+      console.error('[EduTrack] Shared book in-app save failed:', error);
+      setMessage('تعذّر حفظ الكتاب داخل التطبيق. تحقق من مساحة التخزين والاتصال ثم أعد المحاولة.');
     }
   }
 

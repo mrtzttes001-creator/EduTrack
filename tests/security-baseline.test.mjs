@@ -223,10 +223,11 @@ test("official shared-book modification and deletion remain administrator-only",
   assert.ok(sharedLibraryApi.includes('action === "create-shared-download-url"'));
 });
 
-test("PDF reader exposes a fallback viewer when the internal renderer fails", () => {
+test("PDF reader fallback remains embedded and never launches an external viewer", () => {
   assert.ok(subjectLibrary.includes("const [nativeFallbackUrl, setNativeFallbackUrl] = useState('')"));
   assert.ok(subjectLibrary.includes("<iframe title={'عارض PDF: ' + title}"));
-  assert.ok(subjectLibrary.includes("فتح PDF في عارض الجهاز"));
+  assert.equal(subjectLibrary.includes('target="_blank"'), false);
+  assert.equal(subjectLibrary.includes("فتح PDF في عارض الجهاز"), false);
   assert.ok(subjectLibrary.includes("URL.revokeObjectURL(url)"));
 });
 
@@ -247,16 +248,17 @@ test("Supabase library API explicitly allows only the configured Vercel producti
   assert.equal(sharedLibraryFunction.includes('Access-Control-Allow-Origin", "*"'), false);
 });
 
-test("Android shared PDF actions use short-lived signed URLs through the existing external-browser handoff", () => {
-  assert.ok(libraryClient.includes("Capacitor.isNativePlatform()"));
-  assert.ok(libraryClient.includes("getSharedBookSignedUrl(book.id, false)"));
-  assert.ok(libraryClient.includes("getSharedBookSignedUrl(book.id, true)"));
-  assert.ok(libraryClient.includes("window.location.assign(signedUrl)"));
-  assert.ok(libraryClient.includes("parsed.origin !== new URL(SUPABASE_URL).origin"));
-  assert.ok(sharedLibraryFunction.includes("body.download === true"));
-  assert.ok(sharedLibraryFunction.includes('searchParams.set("download", filename)'));
-  assert.equal(packageJson.dependencies["@capacitor/filesystem"], undefined);
-  assert.equal(packageJson.dependencies["@capacitor/share"], undefined);
+test("Android shared PDF actions use the authenticated streaming reader and download path", () => {
+  const openHandler = libraryClient.slice(libraryClient.indexOf("async function openSharedBook"), libraryClient.indexOf("async function downloadSharedBook"));
+  const downloadHandler = libraryClient.slice(libraryClient.indexOf("async function downloadSharedBook"), libraryClient.indexOf("const selectedSubjectDetails"));
+  assert.ok(openHandler.includes("fetchSharedBookBlob(book)"));
+  assert.ok(downloadHandler.includes("fetchSharedBookBlob(book)"));
+  assert.equal(openHandler.includes("Capacitor.isNativePlatform()"), false);
+  assert.equal(downloadHandler.includes("Capacitor.isNativePlatform()"), false);
+  assert.equal(openHandler.includes("window.location.assign"), false);
+  assert.equal(downloadHandler.includes("window.location.assign"), false);
+  assert.ok(sharedLibraryFunction.includes('action === "download-shared-book"'));
+  assert.ok(sharedLibraryFunction.includes('action === "create-shared-download-url"'));
 });
 
 test("shared and student PDF downloads stream through the authenticated Edge Function", () => {
@@ -271,4 +273,25 @@ test("shared and student PDF downloads stream through the authenticated Edge Fun
   assert.ok(libraryClient.includes("fetchPrivateLibraryPdf('download-student-book'"));
   assert.equal(libraryClient.includes("const signedUrl = typeof response.signedUrl === 'string' ? response.signedUrl : '';"), false,
     "current PDF reading paths must not fetch Supabase Storage signed URLs directly from the browser");
+});
+
+test("official shared books use the authenticated PDF stream on web and Android", () => {
+  const openHandler = subjectLibrary.slice(subjectLibrary.indexOf("async function openSharedBook"), subjectLibrary.indexOf("async function downloadSharedBook"));
+  const downloadHandler = subjectLibrary.slice(subjectLibrary.indexOf("async function downloadSharedBook"), subjectLibrary.indexOf("const selectedSubjectDetails"));
+  assert.ok(openHandler.includes("fetchSharedBookBlob(book)"));
+  assert.ok(downloadHandler.includes("fetchSharedBookBlob(book)"));
+  assert.equal(openHandler.includes("Capacitor.isNativePlatform()"), false);
+  assert.equal(downloadHandler.includes("Capacitor.isNativePlatform()"), false);
+  assert.equal(openHandler.includes("window.location.assign"), false);
+  assert.equal(downloadHandler.includes("window.location.assign"), false);
+});
+
+test("shared textbook downloads stay inside EduTrack and persist for offline reading", () => {
+  const downloadHandler = subjectLibrary.slice(subjectLibrary.indexOf("async function downloadSharedBook"), subjectLibrary.indexOf("const selectedSubjectDetails"));
+  assert.ok(downloadHandler.includes("await saveLocalBook(localCopy)"));
+  assert.ok(downloadHandler.includes("await refreshBooks()"));
+  assert.ok(downloadHandler.includes("id: 'shared-' + book.id"));
+  assert.equal(downloadHandler.includes("document.createElement('a')"), false);
+  assert.equal(downloadHandler.includes("window.location.assign"), false);
+  assert.equal(downloadHandler.includes("URL.createObjectURL"), false);
 });
