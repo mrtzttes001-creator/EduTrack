@@ -235,7 +235,7 @@ const viteConfiguration = readFileSync("vite.config.ts", "utf8");
 
 test("Vercel builds use root-relative assets while GitHub Pages keeps its project subpath", () => {
   assert.ok(viteConfiguration.includes("loadEnv(mode, '.', '')"));
-  assert.ok(viteConfiguration.includes("process.env.VERCEL === '1'"));
+  assert.ok(viteConfiguration.includes("runtimeEnvironment?.VERCEL === '1'"));
   assert.ok(viteConfiguration.includes("environment.VERCEL === '1'"));
   assert.ok(viteConfiguration.includes("base: isVercel ? '/' : '/EduTrack/'"));
 });
