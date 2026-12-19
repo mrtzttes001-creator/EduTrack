@@ -2,8 +2,10 @@ import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
 const FIREBASE_PROJECT_ID = "edutrack-13bae";
+const ADMIN_EMAIL = "hsamalsmwr0@gmail.com";
 const BUCKET = "student-library";
 const MAX_BOOK_ID_LENGTH = 128;
+const MAX_PDF_BYTES = 50 * 1024 * 1024;
 const ALLOWED_ORIGINS = new Set([
   "https://mrtzttes001-creator.github.io",
   "https://localhost",
@@ -15,6 +17,8 @@ const ALLOWED_ORIGINS = new Set([
 const FIREBASE_JWKS = createRemoteJWKSet(
   new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"),
 );
+
+type VerifiedUser = { uid: string; email: string };
 
 function corsHeaders(origin: string | null): Headers {
   const headers = new Headers({
@@ -46,7 +50,7 @@ function getServiceKey(): string {
   return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 }
 
-async function verifyFirebaseUser(request: Request): Promise<{ uid: string }> {
+async function verifyFirebaseUser(request: Request): Promise<VerifiedUser> {
   const authorization = request.headers.get("Authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
   if (!token) throw new Error("AUTH_REQUIRED");
@@ -62,18 +66,18 @@ async function verifyFirebaseUser(request: Request): Promise<{ uid: string }> {
     typeof claims.sub !== "string"
     || !/^[A-Za-z0-9_-]{1,128}$/.test(claims.sub)
     || claims.email_verified !== true
+    || typeof claims.email !== "string"
   ) {
     throw new Error("VERIFIED_USER_REQUIRED");
   }
-  return { uid: claims.sub };
+  return { uid: claims.sub, email: claims.email.trim().toLowerCase() };
 }
 
-async function readBoundedJson(request: Request, maxBytes = 4096): Promise<Record<string, unknown> | null> {
+async function readBoundedJson(request: Request, maxBytes = 8192): Promise<Record<string, unknown> | null> {
   const reader = request.body?.getReader();
   if (!reader) return null;
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
-
   try {
     while (true) {
       const { done, value } = await reader.read();
@@ -85,15 +89,10 @@ async function readBoundedJson(request: Request, maxBytes = 4096): Promise<Recor
       }
       chunks.push(value);
     }
-
     const bytes = new Uint8Array(totalBytes);
     let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    const raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    const parsed = JSON.parse(raw);
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    const parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
     return parsed as Record<string, unknown>;
   } catch (error) {
@@ -103,12 +102,30 @@ async function readBoundedJson(request: Request, maxBytes = 4096): Promise<Recor
   }
 }
 
+function cleanText(value: unknown, max: number, required = true): string {
+  if (typeof value !== "string") throw new Error("INVALID_BOOK_METADATA");
+  const cleaned = value.trim();
+  if ((required && !cleaned) || cleaned.length > max) throw new Error("INVALID_BOOK_METADATA");
+  return cleaned;
+}
+
 function validateBookId(value: unknown): string {
-  if (typeof value !== "string" || value.length < 1 || value.length > MAX_BOOK_ID_LENGTH) {
-    throw new Error("INVALID_BOOK_ID");
-  }
-  if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new Error("INVALID_BOOK_ID");
+  if (typeof value !== "string" || value.length < 1 || value.length > MAX_BOOK_ID_LENGTH
+    || !/^[A-Za-z0-9_-]+$/.test(value)) throw new Error("INVALID_BOOK_ID");
   return value;
+}
+
+function metadata(body: Record<string, unknown>) {
+  const id = validateBookId(body.bookId);
+  const title = cleanText(body.title, 180);
+  const subject = cleanText(body.subject, 80);
+  const grade = cleanText(body.grade, 40);
+  const description = cleanText(body.description ?? "", 500, false);
+  return { id, title, subject, grade, description, storage_path: "shared/" + id + ".pdf" };
+}
+
+function isAdmin(user: VerifiedUser): boolean {
+  return user.email === ADMIN_EMAIL;
 }
 
 Deno.serve(async (request: Request) => {
@@ -120,58 +137,136 @@ Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return respond(405, { error: "METHOD_NOT_ALLOWED" }, origin);
 
   const contentLength = Number(request.headers.get("content-length") || "0");
-  if (Number.isFinite(contentLength) && contentLength > 4096) {
+  if (Number.isFinite(contentLength) && contentLength > 8192) {
     return respond(413, { error: "REQUEST_TOO_LARGE" }, origin);
   }
 
   let body: Record<string, unknown> | null;
   try {
-    body = await readBoundedJson(request, 4096);
+    body = await readBoundedJson(request);
   } catch (error) {
-    if (error instanceof Error && error.message === "REQUEST_TOO_LARGE") {
-      return respond(413, { error: "REQUEST_TOO_LARGE" }, origin);
-    }
+    if (error instanceof Error && error.message === "REQUEST_TOO_LARGE") return respond(413, { error: "REQUEST_TOO_LARGE" }, origin);
     return respond(400, { error: "INVALID_JSON" }, origin);
   }
   if (!body) return respond(400, { error: "INVALID_REQUEST" }, origin);
 
   try {
     const user = await verifyFirebaseUser(request);
-    const bookId = validateBookId(body.bookId);
     const action = typeof body.action === "string" ? body.action : "";
-
     const projectUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = getServiceKey();
-    if (!projectUrl || !serviceKey) {
-      return respond(503, { error: "STORAGE_SERVER_CONFIG_MISSING" }, origin);
-    }
+    if (!projectUrl || !serviceKey) return respond(503, { error: "STORAGE_SERVER_CONFIG_MISSING" }, origin);
 
     const supabase = createClient(projectUrl, serviceKey, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-      },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
     const { data: withinDailyLimit, error: limitError } = await supabase.rpc(
       "consume_student_library_api_limit",
-      {
-        p_firebase_uid: user.uid,
-        p_utc_day: new Date().toISOString().slice(0, 10),
-        p_daily_limit: 300,
-      },
+      { p_firebase_uid: user.uid, p_utc_day: new Date().toISOString().slice(0, 10), p_daily_limit: 300 },
     );
     if (limitError) {
-      console.error("Could not enforce the student-library daily limit.", limitError.message);
+      console.error("Could not enforce the shared-library daily limit.", limitError.message);
       return respond(503, { error: "STORAGE_RATE_LIMIT_CHECK_FAILED" }, origin);
     }
-    if (withinDailyLimit !== true) {
-      return respond(429, { error: "STORAGE_DAILY_LIMIT_EXCEEDED" }, origin);
-    }
+    if (withinDailyLimit !== true) return respond(429, { error: "STORAGE_DAILY_LIMIT_EXCEEDED" }, origin);
 
-    const objectPath = user.uid + "/" + bookId + ".pdf";
     const storage = supabase.storage.from(BUCKET);
 
+    if (action === "student-list" || action === "admin-list") {
+      if (action === "admin-list" && !isAdmin(user)) return respond(403, { error: "ADMIN_REQUIRED" }, origin);
+      let query = supabase.from("shared_library_books").select(
+        "id,title,subject,grade,description,file_size,published,created_at,updated_at",
+      );
+      if (action === "student-list") query = query.eq("published", true);
+      const { data, error } = await query.order("subject", { ascending: true }).order("title", { ascending: true });
+      if (error) {
+        console.error("Shared-library listing failed.", error.message);
+        return respond(503, { error: "LIBRARY_LIST_FAILED" }, origin);
+      }
+      return respond(200, { books: data || [] }, origin);
+    }
+
+    if (action === "create-shared-upload-url") {
+      if (!isAdmin(user)) return respond(403, { error: "ADMIN_REQUIRED" }, origin);
+      const book = metadata(body);
+      const fileSize = Number(body.fileSize);
+      if (!Number.isInteger(fileSize) || fileSize < 8 || fileSize > MAX_PDF_BYTES) {
+        return respond(400, { error: "BOOK_FILE_SIZE_INVALID" }, origin);
+      }
+      const { data, error } = await storage.createSignedUploadUrl(book.storage_path, { upsert: false });
+      if (error || !data?.token) {
+        console.error("Could not create a shared-library upload URL.", error?.message);
+        return respond(503, { error: "UPLOAD_URL_UNAVAILABLE" }, origin);
+      }
+      return respond(200, { path: book.storage_path, token: data.token }, origin);
+    }
+
+    if (action === "publish-shared-book") {
+      if (!isAdmin(user)) return respond(403, { error: "ADMIN_REQUIRED" }, origin);
+      const book = metadata(body);
+      const fileSize = Number(body.fileSize);
+      if (!Number.isInteger(fileSize) || fileSize < 8 || fileSize > MAX_PDF_BYTES) {
+        return respond(400, { error: "BOOK_FILE_SIZE_INVALID" }, origin);
+      }
+      const { data: signed, error: fileError } = await storage.createSignedUrl(book.storage_path, 60);
+      if (fileError || !signed?.signedUrl) return respond(400, { error: "BOOK_UPLOAD_NOT_FOUND" }, origin);
+      const { data, error } = await supabase.from("shared_library_books").insert({
+        ...book, file_size: fileSize, content_type: "application/pdf",
+        published: true, created_by: user.uid, updated_at: new Date().toISOString(),
+      }).select("id,title,subject,grade,description,file_size,published,created_at,updated_at").single();
+      if (error) {
+        console.error("Could not publish shared-library book.", error.message);
+        return respond(409, { error: "BOOK_METADATA_SAVE_FAILED" }, origin);
+      }
+      return respond(200, { book: data }, origin);
+    }
+
+    if (action === "update-shared-book") {
+      if (!isAdmin(user)) return respond(403, { error: "ADMIN_REQUIRED" }, origin);
+      const book = metadata(body);
+      if (typeof body.published !== "boolean") return respond(400, { error: "INVALID_PUBLISH_STATE" }, origin);
+      const { data, error } = await supabase.from("shared_library_books").update({
+        title: book.title, subject: book.subject, grade: book.grade, description: book.description,
+        published: body.published, updated_at: new Date().toISOString(),
+      }).eq("id", book.id).select("id,title,subject,grade,description,file_size,published,created_at,updated_at").single();
+      if (error || !data) {
+        console.error("Could not update shared-library book.", error?.message);
+        return respond(404, { error: "BOOK_UPDATE_FAILED" }, origin);
+      }
+      return respond(200, { book: data }, origin);
+    }
+
+    if (action === "delete-shared-book") {
+      if (!isAdmin(user)) return respond(403, { error: "ADMIN_REQUIRED" }, origin);
+      const bookId = validateBookId(body.bookId);
+      const objectPath = "shared/" + bookId + ".pdf";
+      const { error: storageError } = await storage.remove([objectPath]);
+      if (storageError) {
+        console.error("Could not delete shared-library PDF.", storageError.message);
+        return respond(503, { error: "BOOK_FILE_DELETE_FAILED" }, origin);
+      }
+      const { error } = await supabase.from("shared_library_books").delete().eq("id", bookId);
+      if (error) {
+        console.error("Could not delete shared-library metadata.", error.message);
+        return respond(503, { error: "BOOK_METADATA_DELETE_FAILED" }, origin);
+      }
+      return respond(200, { success: true }, origin);
+    }
+
+    if (action === "create-shared-download-url") {
+      const bookId = validateBookId(body.bookId);
+      const { data: book, error: lookupError } = await supabase
+        .from("shared_library_books").select("id,published,storage_path").eq("id", bookId).maybeSingle();
+      if (lookupError || !book || (!book.published && !isAdmin(user))) {
+        return respond(404, { error: "BOOK_NOT_AVAILABLE" }, origin);
+      }
+      const { data, error } = await storage.createSignedUrl(book.storage_path, 300);
+      if (error || !data?.signedUrl) return respond(404, { error: "BOOK_FILE_NOT_FOUND" }, origin);
+      return respond(200, { signedUrl: data.signedUrl }, origin);
+    }
+
+    const bookId = validateBookId(body.bookId);
+    const objectPath = user.uid + "/" + bookId + ".pdf";
     if (action === "create-upload-url") {
       const { data, error } = await storage.createSignedUploadUrl(objectPath, { upsert: true });
       if (error || !data?.token) {
@@ -180,34 +275,23 @@ Deno.serve(async (request: Request) => {
       }
       return respond(200, { path: objectPath, token: data.token }, origin);
     }
-
     if (action === "create-download-url") {
       const { data, error } = await storage.createSignedUrl(objectPath, 120);
-      if (error || !data?.signedUrl) {
-        console.error("Could not create a private student-library download URL.", error?.message);
-        return respond(404, { error: "BOOK_FILE_NOT_FOUND" }, origin);
-      }
+      if (error || !data?.signedUrl) return respond(404, { error: "BOOK_FILE_NOT_FOUND" }, origin);
       return respond(200, { signedUrl: data.signedUrl }, origin);
     }
-
     if (action === "delete") {
       const { error } = await storage.remove([objectPath]);
-      if (error) {
-        console.error("Could not delete a private student-library object.", error.message);
-        return respond(503, { error: "BOOK_DELETE_FAILED" }, origin);
-      }
+      if (error) return respond(503, { error: "BOOK_DELETE_FAILED" }, origin);
       return respond(200, { success: true }, origin);
     }
-
     return respond(400, { error: "UNKNOWN_ACTION" }, origin);
   } catch (error) {
     const message = error instanceof Error ? error.message : "UNKNOWN_ERROR";
     const status = message === "AUTH_REQUIRED" ? 401
       : message === "VERIFIED_USER_REQUIRED" ? 403
-      : message === "INVALID_BOOK_ID" ? 400
+      : message === "INVALID_BOOK_ID" || message === "INVALID_BOOK_METADATA" ? 400
       : 401;
-    return respond(status, {
-      error: status === 401 ? "AUTHENTICATION_FAILED" : message,
-    }, origin);
+    return respond(status, { error: status === 401 ? "AUTHENTICATION_FAILED" : message }, origin);
   }
 });
