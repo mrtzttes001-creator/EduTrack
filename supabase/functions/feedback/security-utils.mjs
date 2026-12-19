@@ -10,6 +10,11 @@ const ALLOWED_ORIGINS = new Set([
 export const MAX_REQUEST_BODY_BYTES = 8 * 1024;
 export const MAX_DAILY_FEEDBACK_SUBMISSIONS = 10;
 
+export function isValidFeedbackRating(category, rating) {
+  return Number.isInteger(rating) &&
+    ((rating >= 1 && rating <= 5) || (rating === 0 && category === "other"));
+}
+
 export function isAllowedOrigin(origin) {
   return !origin || ALLOWED_ORIGINS.has(origin);
 }
