@@ -61,7 +61,10 @@ function errorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+type FeedbackMode = 'rating' | 'note';
+
 export function StudentFeedbackPanel() {
+  const [mode, setMode] = useState<FeedbackMode>('rating');
   const [category, setCategory] = useState<Category>('experience');
   const [rating, setRating] = useState(5);
   const [title, setTitle] = useState('');
@@ -75,9 +78,17 @@ export function StudentFeedbackPanel() {
     if (busy) return;
     setBusy(true); setError(''); setNotice('');
     try {
-      const payload = { category, rating, title: title.trim(), details: details.trim() };
+      const standaloneNote = mode === 'note';
+      const payload = {
+        category: standaloneNote ? 'other' : category,
+        rating: standaloneNote ? 0 : rating,
+        title: title.trim() || 'ملاحظة مستقلة',
+        details: details.trim(),
+      };
       await callSupabaseFeedback({ action: 'submit', ...payload });
-      setNotice('تم إرسال ملاحظتك بنجاح. ستصل إلى إدارة المنصة مع اسمك.');
+      setNotice(standaloneNote
+        ? 'تم إرسال ملاحظتك المستقلة بنجاح إلى إدارة المنصة.'
+        : 'تم إرسال ملاحظتك بنجاح. ستصل إلى إدارة المنصة مع اسمك.');
       setCategory('experience'); setRating(5); setTitle(''); setDetails('');
     } catch (reason) {
       console.error('[EduTrack] Student feedback submission failed:', reason);
@@ -85,14 +96,28 @@ export function StudentFeedbackPanel() {
     } finally { setBusy(false); }
   }
 
+  function changeMode(nextMode: FeedbackMode) {
+    if (busy) return;
+    setMode(nextMode);
+    setError('');
+    setNotice('');
+    setTitle('');
+    setDetails('');
+  }
+
   return (
     <section className="feedback-student-panel">
       <div className="feedback-panel-heading">
-        <div><span className="feedback-kicker">صوتك يطوّر المنصة</span><h2>قيّم تجربتك وأبلغ عن مشكلة</h2><p>أرسل اقتراحاً أو بلاغاً عن عطل واجهك أثناء استخدام EduTrack.</p></div>
+        <div><span className="feedback-kicker">صوتك يطوّر المنصة</span><h2>شاركنا رأيك أو أضف ملاحظة</h2><p>يمكنك إرسال تقييم أو بلاغ، أو كتابة ملاحظة مستقلة دون تقييم نجوم.</p></div>
         <span className="feedback-heading-icon" aria-hidden="true">✦</span>
       </div>
+      <div className="feedback-mode-switch" role="group" aria-label="اختر نوع المشاركة">
+        <button type="button" className={mode === 'rating' ? 'active' : ''} aria-pressed={mode === 'rating'} onClick={() => changeMode('rating')}>تقييم أو بلاغ</button>
+        <button type="button" className={mode === 'note' ? 'active' : ''} aria-pressed={mode === 'note'} onClick={() => changeMode('note')}>إضافة ملاحظة مستقلة</button>
+      </div>
+      {mode === 'note' && <div className="feedback-note-hint">اكتب ملاحظتك مباشرة. هذا الخيار لا يتطلب اختيار نوع بلاغ أو تقييم المنصة بالنجوم.</div>}
       <form className="feedback-form" onSubmit={submit}>
-        <div className="feedback-form-row">
+        {mode === 'rating' && <div className="feedback-form-row">
           <label>نوع الملاحظة
             <select value={category} onChange={event => setCategory(event.target.value as Category)}>
               <option value="experience">تقييم تجربتي</option>
@@ -104,20 +129,20 @@ export function StudentFeedbackPanel() {
           <fieldset className="feedback-rating">
             <legend>تقييمك للمنصة</legend>
             <div role="group" aria-label="التقييم من نجمة إلى خمس نجوم">
-              {[1,2,3,4,5].map(value => <button key={value} type="button" className={value <= rating ? 'selected' : ''} aria-label={`${value} من 5`} aria-pressed={rating === value} onClick={() => setRating(value)}>★</button>)}
+              {[1,2,3,4,5].map(value => <button key={value} type="button" className={value <= rating ? 'selected' : ''} aria-label={String(value) + ' من 5'} aria-pressed={rating === value} onClick={() => setRating(value)}>★</button>)}
               <small>{rating} / 5</small>
             </div>
           </fieldset>
-        </div>
-        <label>عنوان الملاحظة
-          <input value={title} onChange={event => setTitle(event.target.value)} minLength={3} maxLength={100} placeholder="مثال: لا أستطيع فتح صفحة العلامات" required />
+        </div>}
+        <label>{mode === 'note' ? 'عنوان الملاحظة (اختياري)' : 'عنوان الملاحظة'}
+          <input value={title} onChange={event => setTitle(event.target.value)} minLength={mode === 'rating' ? 3 : undefined} maxLength={100} placeholder={mode === 'note' ? 'يمكنك ترك العنوان فارغاً' : 'مثال: لا أستطيع فتح صفحة العلامات'} required={mode === 'rating'} />
         </label>
-        <label>التفاصيل
-          <textarea value={details} onChange={event => setDetails(event.target.value)} minLength={10} maxLength={2000} rows={4} placeholder="اشرح ما حدث، وما الخطوات التي سبقت المشكلة..." required />
+        <label>{mode === 'note' ? 'نص الملاحظة' : 'التفاصيل'}
+          <textarea value={details} onChange={event => setDetails(event.target.value)} minLength={10} maxLength={2000} rows={5} placeholder={mode === 'note' ? 'اكتب الملاحظة التي تريد إيصالها إلى إدارة المنصة...' : 'اشرح ما حدث، وما الخطوات التي سبقت المشكلة...'} required />
         </label>
         <div className="feedback-form-footer">
-          <small>سيظهر اسمك لإدارة المنصة حتى تتمكن من متابعة المشكلة معك.</small>
-          <button className="feedback-submit" type="submit" disabled={busy}>{busy ? 'جارٍ الإرسال…' : 'إرسال الملاحظة'} <span>←</span></button>
+          <small>سيظهر اسمك لإدارة المنصة حتى تتمكن من متابعة ما ترسله.</small>
+          <button className="feedback-submit" type="submit" disabled={busy}>{busy ? 'جارٍ الإرسال…' : mode === 'note' ? 'إرسال الملاحظة' : 'إرسال التقييم أو البلاغ'} <span>←</span></button>
         </div>
         {notice && <p className="feedback-success" role="status">{notice}</p>}
         {error && <p className="feedback-error" role="alert">{error}</p>}
@@ -125,7 +150,6 @@ export function StudentFeedbackPanel() {
     </section>
   );
 }
-
 const categoryLabels: Record<Category, string> = {
   bug: 'عطل تقني', suggestion: 'اقتراح تطوير', experience: 'تقييم تجربة', other: 'ملاحظة أخرى',
 };
@@ -178,11 +202,11 @@ export function AdminFeedbackCenter() {
         <div className="feedback-report-list">
           {reports.map(report => (
             <article className="feedback-report-card" key={report.id}>
-              <div className="feedback-report-top"><span className="feedback-report-category">{categoryLabels[report.category] || 'ملاحظة'}</span><span className={`feedback-report-status status-${report.status}`}>{statusLabels[report.status] || 'جديد'}</span></div>
+              <div className="feedback-report-top"><span className="feedback-report-category">{report.rating === 0 ? 'ملاحظة مستقلة' : categoryLabels[report.category] || 'ملاحظة'}</span><span className={`feedback-report-status status-${report.status}`}>{statusLabels[report.status] || 'جديد'}</span></div>
               <div className="feedback-report-student"><b>{report.studentName || 'طالب غير معروف'}</b><span>{formatCreatedAt(report.createdAt)}</span></div>
               <h3>{report.title}</h3>
               <p>{report.details}</p>
-              <div className="feedback-report-bottom"><span className="feedback-report-stars">{'★'.repeat(Math.max(0, Math.min(5, report.rating)))}<small> {report.rating}/5</small></span><label>حالة البلاغ<select value={report.status} onChange={event => void updateStatus(report.id, event.target.value as ReportStatus)}><option value="new">جديد</option><option value="in-progress">قيد المتابعة</option><option value="resolved">تمت المعالجة</option></select></label></div>
+              <div className="feedback-report-bottom">{report.rating > 0 ? <span className="feedback-report-stars">{'★'.repeat(Math.max(0, Math.min(5, report.rating)))}<small> {report.rating}/5</small></span> : <span className="feedback-no-rating">أُرسلت دون تقييم</span>}<label>حالة البلاغ<select value={report.status} onChange={event => void updateStatus(report.id, event.target.value as ReportStatus)}><option value="new">جديد</option><option value="in-progress">قيد المتابعة</option><option value="resolved">تمت المعالجة</option></select></label></div>
             </article>
           ))}
         </div>

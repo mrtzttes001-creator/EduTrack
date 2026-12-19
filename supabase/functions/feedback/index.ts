@@ -3,6 +3,7 @@ import {
   createCorsHeaders,
   createDailyFeedbackCountUrl,
   isAllowedOrigin,
+  isValidFeedbackRating,
   MAX_DAILY_FEEDBACK_SUBMISSIONS,
   MAX_REQUEST_BODY_BYTES,
   readBoundedRequestBody,
@@ -93,7 +94,7 @@ Deno.serve(async (request: Request) => {
       const title = typeof body.title === "string" ? body.title.trim() : "";
       const details = typeof body.details === "string" ? body.details.trim() : "";
       if (!["bug", "suggestion", "experience", "other"].includes(category)) return send(400, { error: "INVALID_CATEGORY" });
-      if (!Number.isInteger(rating) || rating < 1 || rating > 5) return send(400, { error: "INVALID_RATING" });
+      if (!isValidFeedbackRating(category, rating)) return send(400, { error: "INVALID_RATING" });
       if (title.length < 3 || title.length > 100 || details.length < 10 || details.length > 2000) return send(400, { error: "INVALID_CONTENT" });
 
       const dailyCountResponse = await fetch(createDailyFeedbackCountUrl(restUrl, user.uid), {
