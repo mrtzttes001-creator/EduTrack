@@ -31,10 +31,8 @@ jobs:
           node-version: 24
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-fund --no-audit
 
-      - name: Apply compatible dependency security patches
-        run: npm audit fix --no-fund
 
       # Build the normal website for GitHub Pages.
       - name: Build website
