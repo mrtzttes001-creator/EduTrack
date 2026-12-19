@@ -272,3 +272,14 @@ test("shared and student PDF downloads stream through the authenticated Edge Fun
   assert.equal(libraryClient.includes("const signedUrl = typeof response.signedUrl === 'string' ? response.signedUrl : '';"), false,
     "current PDF reading paths must not fetch Supabase Storage signed URLs directly from the browser");
 });
+
+test("official shared books use the authenticated PDF stream on web and Android", () => {
+  const openHandler = subjectLibrary.slice(subjectLibrary.indexOf("async function openSharedBook"), subjectLibrary.indexOf("async function downloadSharedBook"));
+  const downloadHandler = subjectLibrary.slice(subjectLibrary.indexOf("async function downloadSharedBook"), subjectLibrary.indexOf("const selectedSubjectDetails"));
+  assert.ok(openHandler.includes("fetchSharedBookBlob(book)"));
+  assert.ok(downloadHandler.includes("fetchSharedBookBlob(book)"));
+  assert.equal(openHandler.includes("Capacitor.isNativePlatform()"), false);
+  assert.equal(downloadHandler.includes("Capacitor.isNativePlatform()"), false);
+  assert.equal(openHandler.includes("window.location.assign"), false);
+  assert.equal(downloadHandler.includes("window.location.assign"), false);
+});
