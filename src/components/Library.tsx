@@ -838,7 +838,7 @@ export default function Library({ userId, initialSubject = null }: { userId: str
   }
 
   function openBook(book: LocalBook) {
-    if (book.ownerUid !== userId) {
+    if (book.ownerUid && book.ownerUid !== userId) {
       setMessage('لا يمكن فتح ملف لا يتبع حسابك.');
       return;
     }
@@ -855,7 +855,7 @@ export default function Library({ userId, initialSubject = null }: { userId: str
     const book = books.find(item => item.id === editingBook.id);
     const title = editingBook.title.trim();
     const subject = editingBook.subject;
-    if (!book || book.ownerUid !== userId) {
+    if (!book || (book.ownerUid && book.ownerUid !== userId)) {
       setMessage('تعذّر تعديل الملف لأنه لا يتبع حسابك.');
       setEditingBook(null);
       return;
