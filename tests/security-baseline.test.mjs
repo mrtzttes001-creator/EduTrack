@@ -137,6 +137,25 @@ test("private library storage API verifies Firebase identity and derives the obj
   assert.equal(libraryStorageFunction.includes("request.json().then"), false);
 });
 
+const sharedLibraryFunction = readFileSync("supabase/functions/student-library-storage/index.ts", "utf8");
+const sharedLibraryMigration = readFileSync("supabase/migrations/20261219111932_create_shared_school_library.sql", "utf8");
+
+test("shared school library is manager-controlled and private by default", () => {
+  assert.ok(sharedLibraryFunction.includes('const ADMIN_EMAIL = "hsamalsmwr0@gmail.com"'));
+  assert.ok(sharedLibraryFunction.includes("function isAdmin(user: VerifiedUser)"));
+  assert.ok(sharedLibraryFunction.includes('action === "student-list" || action === "admin-list"'));
+  assert.ok(sharedLibraryFunction.includes('action === "create-shared-upload-url"'));
+  assert.ok(sharedLibraryFunction.includes('action === "publish-shared-book"'));
+  assert.ok(sharedLibraryFunction.includes('action === "update-shared-book"'));
+  assert.ok(sharedLibraryFunction.includes('action === "delete-shared-book"'));
+  assert.ok(sharedLibraryFunction.includes('action === "create-shared-download-url"'));
+  assert.ok(sharedLibraryFunction.includes('!book.published && !isAdmin(user)'));
+  assert.ok(sharedLibraryMigration.includes("enable row level security"));
+  assert.ok(sharedLibraryMigration.includes("revoke all privileges on table public.shared_library_books from public, anon, authenticated"));
+  assert.ok(sharedLibraryMigration.includes("grant all privileges on table public.shared_library_books to service_role"));
+  assert.ok(sharedLibraryMigration.includes("52428800"));
+});
+
 test("Firebase Spark configuration does not configure or deploy Firebase Storage", () => {
   assert.equal(firebaseConfig.storage, undefined);
   assert.equal(firebaseClient.includes("storageBucket:"), false);
