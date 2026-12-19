@@ -920,24 +920,27 @@ export default function Library({ userId, initialSubject = null }: { userId: str
   }
 
   async function downloadSharedBook(book: SharedBook) {
-    setMessage('جارٍ تجهيز تنزيل الكتاب...');
+    setMessage('جارٍ حفظ الكتاب داخل مكتبة EduTrack...');
     try {
-      // Fetch the same authenticated PDF stream on Android and the web. Do not
-      // navigate the native WebView to a short-lived signed Storage URL.
+      requestPersistentLocalStorage();
       const blob = await fetchSharedBookBlob(book);
-      const filename = book.title.toLowerCase().endsWith('.pdf') ? book.title : book.title + '.pdf';
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = filename;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      setMessage('بدأ تنزيل الكتاب إلى جهازك.');
+      // Keep the downloaded official book in this app's private IndexedDB
+      // library. This avoids Android's external download intent / Chrome handoff
+      // and makes the book available offline inside EduTrack.
+      const localCopy: LocalBook = {
+        id: 'shared-' + book.id,
+        ownerUid: userId,
+        title: book.title,
+        subject: book.subject,
+        blob,
+        savedAt: Date.now(),
+      };
+      await saveLocalBook(localCopy);
+      await refreshBooks();
+      setMessage('تم حفظ الكتاب داخل مكتبة EduTrack. يمكنك فتحه دون إنترنت من ملفاتك المحفوظة.');
     } catch (error) {
-      console.error('[EduTrack] Shared book download failed:', error);
-      setMessage('تعذّر تنزيل الكتاب. تحقق من الاتصال ثم أعد المحاولة.');
+      console.error('[EduTrack] Shared book in-app save failed:', error);
+      setMessage('تعذّر حفظ الكتاب داخل التطبيق. تحقق من مساحة التخزين والاتصال ثم أعد المحاولة.');
     }
   }
 
