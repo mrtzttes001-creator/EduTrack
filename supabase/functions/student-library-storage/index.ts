@@ -311,14 +311,13 @@ Deno.serve(async (request: Request) => {
         return respond(404, { error: "BOOK_NOT_AVAILABLE" }, origin);
       }
       const filename = book.title.toLowerCase().endsWith(".pdf") ? book.title : book.title + ".pdf";
-      const signedUrlOptions = action === "create-shared-download-url" && body.download === true
-        ? { download: filename }
-        : {};
-      const { data, error } = await storage.createSignedUrl(book.storage_path, 300, signedUrlOptions);
+      const { data, error } = await storage.createSignedUrl(book.storage_path, 300);
       if (error || !data?.signedUrl) return respond(404, { error: "BOOK_FILE_NOT_FOUND" }, origin);
       if (action === "create-shared-download-url") {
-        // Compatibility for already installed older clients.
-        return respond(200, { signedUrl: data.signedUrl }, origin);
+        // Compatibility for installed clients; add Storage's documented download query only when requested.
+        const signedUrl = new URL(data.signedUrl);
+        if (body.download === true) signedUrl.searchParams.set("download", filename);
+        return respond(200, { signedUrl: signedUrl.toString() }, origin);
       }
       return await streamPrivatePdf(data.signedUrl, filename, origin);
     }
