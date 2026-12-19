@@ -53,6 +53,7 @@ function explainError(error: unknown) {
     ADMIN_REQUIRED: 'هذا الإجراء متاح لحساب مدير المنصة فقط.',
     SUPABASE_STORAGE_NOT_CONFIGURED: 'إعدادات التخزين السحابي غير مكتملة.',
     BOOK_FILE_SIZE_INVALID: 'حجم الملف غير صالح. الحد الأقصى 50 ميغابايت.',
+    BOOK_FILE_REQUIRED: 'اختر ملف PDF قبل الرفع.',
     BOOK_FILE_NOT_PDF: 'الملف المحدد ليس ملف PDF صالحاً.',
     UPLOAD_URL_UNAVAILABLE: 'تعذّر تجهيز مساحة رفع الكتاب.',
     BOOK_UPLOAD_NOT_FOUND: 'لم يكتمل رفع ملف الكتاب إلى السحابة.',
@@ -132,8 +133,7 @@ export default function AdminSharedLibrary() {
         try {
           await callSharedLibraryApi('publish-shared-book', { bookId, ...draft, fileSize: file.size });
         } catch (publishError) {
-          // Leave the uploaded object untouched if metadata creation fails; the
-          // administrator can retry publishing without silently losing the PDF.
+          await callSharedLibraryApi('delete-shared-book', { bookId }).catch(() => undefined);
           throw publishError;
         }
         setNotice('تم رفع الكتاب ونشره في مكتبة جميع الطلاب.');
