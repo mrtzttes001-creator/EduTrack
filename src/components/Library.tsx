@@ -144,13 +144,19 @@ async function blobToBase64(blob: Blob): Promise<string> {
   return btoa(binary);
 }
 
+function hasNativePdfFileSupport(): boolean {
+  return Capacitor.isNativePlatform()
+    && Capacitor.isPluginAvailable('Filesystem')
+    && Capacitor.isPluginAvailable('Share');
+}
+
 function safePdfFilename(title: string): string {
   const cleaned = title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(0, 140) || 'book';
   return cleaned.toLowerCase().endsWith('.pdf') ? cleaned : cleaned + '.pdf';
 }
 
 async function savePdfToAndroid(blob: Blob, title: string, directory: Directory): Promise<string> {
-  if (!Capacitor.isNativePlatform()) throw new Error('NATIVE_FILE_ACCESS_UNAVAILABLE');
+  if (!hasNativePdfFileSupport()) throw new Error('NATIVE_PDF_UPDATE_REQUIRED');
   const filename = safePdfFilename(title);
   const saved = await Filesystem.writeFile({
     path: 'EduTrack/' + filename,
@@ -533,7 +539,7 @@ function PdfReader({
             <strong>{title}</strong>
             <small>{pdfDocument ? 'كتاب PDF · ' + pdfDocument.numPages + ' صفحة' : 'عارض الكتب'}</small>
           </div>
-          {Capacitor.isNativePlatform() && (
+          {hasNativePdfFileSupport() && (
             <button type="button" className="pdf-reader-page-button" onClick={() => {
               void openPdfWithAndroidViewer(file, title).catch(reason => {
                 console.error('[EduTrack] Android PDF handoff failed:', reason);
@@ -969,6 +975,10 @@ export default function Library({ userId, initialSubject = null }: { userId: str
       const blob = await fetchSharedBookBlob(book);
       const filename = safePdfFilename(book.title);
       if (Capacitor.isNativePlatform()) {
+        if (!hasNativePdfFileSupport()) {
+          setMessage('يتطلب حفظ الكتب داخل التطبيق تحديث EduTrack 1.0.5. يمكنك استخدام نسخة الويب مؤقتاً.');
+          return;
+        }
         await savePdfToAndroid(blob, filename, Directory.Documents);
         setMessage('تم حفظ الكتاب في مجلد المستندات على جهازك.');
         return;
