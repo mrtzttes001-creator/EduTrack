@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$VITE_SUPABASE_URL" || -z "$VITE_SUPABASE_ANON_KEY" ]]; then
-            echo "::error::Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in GitHub Actions Variables before publishing."
+            echo "::error::The Supabase public client configuration in this workflow is missing."
             exit 1
           fi
           if [[ ! "$VITE_SUPABASE_URL" =~ ^https://[a-z0-9-]+\.supabase\.co$ ]]; then
