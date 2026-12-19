@@ -252,6 +252,9 @@ test("Supabase library API explicitly allows only the configured Vercel producti
 
 test("Android shared PDF downloads use native file storage and expose an external PDF viewer", () => {
   assert.ok(libraryClient.includes("Capacitor.isNativePlatform()"));
+  assert.ok(libraryClient.includes("Capacitor.isPluginAvailable('Filesystem')"));
+  assert.ok(libraryClient.includes("Capacitor.isPluginAvailable('Share')"));
+  assert.ok(libraryClient.includes("NATIVE_PDF_UPDATE_REQUIRED"));
   assert.ok(libraryClient.includes("Filesystem.writeFile"));
   assert.ok(libraryClient.includes("Directory.Documents"));
   assert.ok(libraryClient.includes("Directory.Cache"));
