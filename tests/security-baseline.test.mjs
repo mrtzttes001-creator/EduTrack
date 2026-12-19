@@ -94,4 +94,8 @@ test("production publishing refuses to deploy without Supabase feedback settings
   assert.ok(pagesWorkflow.includes("VITE_SUPABASE_URL"));
   assert.ok(pagesWorkflow.includes("VITE_SUPABASE_ANON_KEY"));
   assert.ok(pagesWorkflow.includes("Verify free Supabase feedback configuration"));
+  assert.ok(pagesWorkflow.includes("https://rrryzffoarcplzoczgqo.supabase.co"));
+  assert.ok(pagesWorkflow.includes("sb_publishable_"));
+  assert.equal(pagesWorkflow.includes("${{ vars.VITE_SUPABASE_URL }}"), false);
+  assert.equal(pagesWorkflow.includes("${{ vars.VITE_SUPABASE_ANON_KEY }}"), false);
 });
