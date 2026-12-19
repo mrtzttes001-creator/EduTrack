@@ -251,7 +251,8 @@ test("Supabase library API explicitly allows only the configured Vercel producti
 test("Android shared PDF actions use the authenticated streaming reader and download path", () => {
   const openHandler = libraryClient.slice(libraryClient.indexOf("async function openSharedBook"), libraryClient.indexOf("async function downloadSharedBook"));
   const downloadHandler = libraryClient.slice(libraryClient.indexOf("async function downloadSharedBook"), libraryClient.indexOf("const selectedSubjectDetails"));
-  assert.ok(openHandler.includes("fetchSharedBookBlob(book)"));
+  assert.ok(openHandler.includes("books.find(item => item.id === 'shared-' + book.id"));
+  assert.ok(openHandler.includes("create-shared-download-url"));
   assert.ok(downloadHandler.includes("fetchSharedBookBlob(book)"));
   assert.equal(openHandler.includes("Capacitor.isNativePlatform()"), false);
   assert.equal(downloadHandler.includes("Capacitor.isNativePlatform()"), false);
@@ -271,14 +272,18 @@ test("shared and student PDF downloads stream through the authenticated Edge Fun
   assert.ok(libraryClient.includes("async function fetchPrivateLibraryPdf("));
   assert.ok(libraryClient.includes("fetchPrivateLibraryPdf('download-shared-book'"));
   assert.ok(libraryClient.includes("fetchPrivateLibraryPdf('download-student-book'"));
-  assert.equal(libraryClient.includes("const signedUrl = typeof response.signedUrl === 'string' ? response.signedUrl : '';"), false,
-    "current PDF reading paths must not fetch Supabase Storage signed URLs directly from the browser");
+  assert.ok(libraryClient.includes("create-shared-download-url"));
+  assert.ok(libraryClient.includes("rangeChunkSize: 64 * 1024"));
+  assert.ok(libraryClient.includes("disableRange: false"));
+  assert.ok(libraryClient.includes("disableStream: true"));
+  assert.ok(libraryClient.includes("disableAutoFetch: true"));
 });
 
 test("official shared books use the authenticated PDF stream on web and Android", () => {
   const openHandler = subjectLibrary.slice(subjectLibrary.indexOf("async function openSharedBook"), subjectLibrary.indexOf("async function downloadSharedBook"));
   const downloadHandler = subjectLibrary.slice(subjectLibrary.indexOf("async function downloadSharedBook"), subjectLibrary.indexOf("const selectedSubjectDetails"));
-  assert.ok(openHandler.includes("fetchSharedBookBlob(book)"));
+  assert.ok(openHandler.includes("books.find(item => item.id === 'shared-' + book.id"));
+  assert.ok(openHandler.includes("create-shared-download-url"));
   assert.ok(downloadHandler.includes("fetchSharedBookBlob(book)"));
   assert.equal(openHandler.includes("Capacitor.isNativePlatform()"), false);
   assert.equal(downloadHandler.includes("Capacitor.isNativePlatform()"), false);
@@ -291,7 +296,16 @@ test("shared textbook downloads stay inside EduTrack and persist for offline rea
   assert.ok(downloadHandler.includes("await saveLocalBook(localCopy)"));
   assert.ok(downloadHandler.includes("await refreshBooks()"));
   assert.ok(downloadHandler.includes("id: 'shared-' + book.id"));
+  assert.ok(downloadHandler.includes("source: 'shared'"));
   assert.equal(downloadHandler.includes("document.createElement('a')"), false);
   assert.equal(downloadHandler.includes("window.location.assign"), false);
   assert.equal(downloadHandler.includes("URL.createObjectURL"), false);
+});
+
+test("shared textbooks use local-first opening and range-based remote reading without personal cloud migration", () => {
+  assert.ok(subjectLibrary.includes("rangeChunkSize: 64 * 1024"));
+  assert.ok(subjectLibrary.includes("disableRange: false"));
+  assert.ok(subjectLibrary.includes("const cachedBook = books.find(item => item.id === 'shared-' + book.id"));
+  assert.ok(subjectLibrary.includes("if (book.source === 'shared' || book.id.startsWith('shared-')) continue"));
+  assert.ok(subjectLibrary.includes("source: 'shared'"));
 });

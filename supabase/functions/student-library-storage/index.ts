@@ -311,7 +311,7 @@ Deno.serve(async (request: Request) => {
         return respond(404, { error: "BOOK_NOT_AVAILABLE" }, origin);
       }
       const filename = book.title.toLowerCase().endsWith(".pdf") ? book.title : book.title + ".pdf";
-      const { data, error } = await storage.createSignedUrl(book.storage_path, 300);
+      const { data, error } = await storage.createSignedUrl(book.storage_path, 1800);
       if (error || !data?.signedUrl) return respond(404, { error: "BOOK_FILE_NOT_FOUND" }, origin);
       if (action === "create-shared-download-url") {
         // Compatibility for installed clients; add Storage's documented download query only when requested.

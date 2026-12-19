@@ -23,6 +23,7 @@ type LocalBook = {
   storagePath?: string;
   storageProvider?: 'supabase' | 'firebase';
   ownerUid?: string;
+  source?: 'shared';
 };
 
 const subjects = [
@@ -334,7 +335,7 @@ function requestPersistentLocalStorage(): void {
 function PdfReader({
   file, title, initialPage, onPageChange, onClose,
 }: {
-  file: Blob;
+  file: Blob | string;
   title: string;
   initialPage: number;
   onPageChange: (page: number) => void;
@@ -352,6 +353,10 @@ function PdfReader({
   const [pageSearchMessage, setPageSearchMessage] = useState('');
 
   useEffect(() => {
+    if (typeof file === 'string') {
+      setNativeFallbackUrl(file);
+      return () => setNativeFallbackUrl('');
+    }
     const url = URL.createObjectURL(file);
     setNativeFallbackUrl(url);
     return () => URL.revokeObjectURL(url);
@@ -374,12 +379,32 @@ function PdfReader({
 
     async function loadPdfFromLocalBlob() {
       try {
-        if (!(file instanceof Blob) || file.size < 8) throw new Error('LOCAL_PDF_BLOB_INVALID');
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        if (!active) return;
-        const header = new TextDecoder().decode(bytes.subarray(0, Math.min(bytes.length, 1024)));
-        if (!header.includes('%PDF-')) throw new Error('LOCAL_PDF_HEADER_INVALID');
-        loadingTask = pdfjsLib.getDocument({ data: bytes, useSystemFonts: true });
+        if (typeof file === 'string') {
+          // Load only the PDF ranges needed for the first page instead of
+          // downloading the complete textbook before rendering anything.
+          const remoteUrl = new URL(file);
+          const storageHost = new URL(SUPABASE_URL).hostname;
+          if (remoteUrl.protocol !== 'https:' || remoteUrl.hostname !== storageHost
+            || !remoteUrl.pathname.includes('/storage/v1/object/sign/')) {
+            throw new Error('REMOTE_PDF_URL_INVALID');
+          }
+          loadingTask = pdfjsLib.getDocument({
+            url: file,
+            withCredentials: false,
+            disableRange: false,
+            disableStream: true,
+            disableAutoFetch: true,
+            rangeChunkSize: 64 * 1024,
+            useSystemFonts: true,
+          });
+        } else {
+          if (!(file instanceof Blob) || file.size < 8) throw new Error('LOCAL_PDF_BLOB_INVALID');
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          if (!active) return;
+          const header = new TextDecoder().decode(bytes.subarray(0, Math.min(bytes.length, 1024)));
+          if (!header.includes('%PDF-')) throw new Error('LOCAL_PDF_HEADER_INVALID');
+          loadingTask = pdfjsLib.getDocument({ data: bytes, useSystemFonts: true });
+        }
         const pdf = await loadingTask.promise;
         if (!active) { await pdf.destroy(); return; }
         if (!pdf.numPages) throw new Error('LOCAL_PDF_HAS_NO_PAGES');
@@ -558,7 +583,7 @@ export default function Library({ userId, initialSubject = null }: { userId: str
     initialSubject && subjects.some(subject => subject.name === initialSubject) ? initialSubject : null,
   );
   const [editingBook, setEditingBook] = useState<{ id: string; title: string; subject: string } | null>(null);
-  const [opened, setOpened] = useState<{ id: string; title: string; blob: Blob; lastPage: number } | null>(null);
+  const [opened, setOpened] = useState<{ id: string; title: string; blob: Blob | string; lastPage: number } | null>(null);
 
   useEffect(() => {
     setSelectedSubject(initialSubject && subjects.some(subject => subject.name === initialSubject) ? initialSubject : null);
@@ -663,6 +688,7 @@ export default function Library({ userId, initialSubject = null }: { userId: str
             break;
           }
           if (book.ownerUid !== userId) continue; // Pre-cloud local books remain device-only until explicitly re-added.
+          if (book.source === 'shared' || book.id.startsWith('shared-')) continue; // Official school books are cached per device, never uploaded as private student files.
           if (cloudIds.has(book.id)) continue;
           if (book.storagePath) {
             // A previously cloud-linked book missing from the authoritative cloud listing was deleted on another device.
@@ -903,13 +929,27 @@ export default function Library({ userId, initialSubject = null }: { userId: str
   }
 
   async function openSharedBook(book: SharedBook) {
-    setMessage('جارٍ تحميل الكتاب المدرسي...');
+    setMessage('جارٍ فتح الكتاب المدرسي...');
     try {
-      // Use the authenticated PDF stream on web and Android alike. Navigating a
-      // Capacitor WebView directly to a temporary Storage URL bypasses the
-      // in-app PDF reader and is unreliable for both viewing and downloads.
-      const blob = await fetchSharedBookBlob(book);
-      setOpened({ id: 'shared-' + book.id, title: book.title, blob, lastPage: 1 });
+      // Reuse the offline copy immediately when the student has downloaded it.
+      const cachedBook = books.find(item => item.id === 'shared-' + book.id && item.blob instanceof Blob);
+      if (cachedBook) {
+        setOpened({ id: cachedBook.id, title: book.title, blob: cachedBook.blob, lastPage: cachedBook.lastPage || 1 });
+        setMessage('');
+        return;
+      }
+
+      // Ask the authenticated Edge Function for a short-lived signed URL.
+      // PDF.js then fetches byte ranges and renders the first page without
+      // waiting for the entire textbook to download.
+      const result = await callSharedLibraryApi('create-shared-download-url', book.id);
+      const signedUrl = typeof result.signedUrl === 'string' ? result.signedUrl : '';
+      const parsedUrl = signedUrl ? new URL(signedUrl) : null;
+      if (!parsedUrl || parsedUrl.protocol !== 'https:' || parsedUrl.hostname !== new URL(SUPABASE_URL).hostname
+        || !parsedUrl.pathname.includes('/storage/v1/object/sign/')) {
+        throw new Error('SHARED_BOOK_READ_URL_INVALID');
+      }
+      setOpened({ id: 'shared-' + book.id, title: book.title, blob: signedUrl, lastPage: 1 });
       setMessage('');
     } catch (error) {
       console.error('[EduTrack] Shared book open failed:', error);
@@ -920,11 +960,15 @@ export default function Library({ userId, initialSubject = null }: { userId: str
   async function downloadSharedBook(book: SharedBook) {
     setMessage('جارٍ حفظ الكتاب داخل مكتبة EduTrack...');
     try {
+      const existing = books.find(item => item.id === 'shared-' + book.id && item.blob instanceof Blob);
+      if (existing) {
+        setMessage('الكتاب محفوظ بالفعل داخل EduTrack ويمكن فتحه دون إنترنت.');
+        return;
+      }
       requestPersistentLocalStorage();
       const blob = await fetchSharedBookBlob(book);
-      // Keep the downloaded official book in this app's private IndexedDB
-      // library. This avoids Android's external download intent / Chrome handoff
-      // and makes the book available offline inside EduTrack.
+      // Persist official books as device-local shared copies. They are excluded
+      // from the student's private cloud-sync queue.
       const localCopy: LocalBook = {
         id: 'shared-' + book.id,
         ownerUid: userId,
@@ -932,13 +976,14 @@ export default function Library({ userId, initialSubject = null }: { userId: str
         subject: book.subject,
         blob,
         savedAt: Date.now(),
+        source: 'shared',
       };
       await saveLocalBook(localCopy);
       await refreshBooks();
-      setMessage('تم حفظ الكتاب داخل مكتبة EduTrack. يمكنك فتحه دون إنترنت من ملفاتك المحفوظة.');
+      setMessage('تم تنزيل الكتاب وحفظه داخل EduTrack. أصبح متاحاً دون إنترنت في قسم الملفات الخاصة بالمادة.');
     } catch (error) {
       console.error('[EduTrack] Shared book in-app save failed:', error);
-      setMessage('تعذّر حفظ الكتاب داخل التطبيق. تحقق من مساحة التخزين والاتصال ثم أعد المحاولة.');
+      setMessage('تعذّر تنزيل الكتاب داخل التطبيق. تحقق من مساحة التخزين والاتصال ثم أعد المحاولة.');
     }
   }
 
@@ -1014,10 +1059,10 @@ export default function Library({ userId, initialSubject = null }: { userId: str
                       </div>
                       <div className="library-book-details">
                         {book.description && <p>{book.description}</p>}
-                        <small>PDF · {formatSize(Number(book.file_size) || 0)}</small>
+                        <small>PDF · {formatSize(Number(book.file_size) || 0)}{books.some(item => item.id === 'shared-' + book.id) ? ' · محفوظ على الجهاز' : ''}</small>
                         <div className="book-actions">
                           <button type="button" className="primary-btn book-action" onClick={() => void openSharedBook(book)}>فتح وقراءة</button>
-                          <button type="button" className="outline-btn book-action" onClick={() => void downloadSharedBook(book)}>تنزيل نسخة</button>
+                          <button type="button" className="outline-btn book-action" onClick={() => void downloadSharedBook(book)}>{books.some(item => item.id === 'shared-' + book.id) ? 'محفوظة على الجهاز ✓' : 'تنزيل نسخة'}</button>
                         </div>
                       </div>
                     </article>
