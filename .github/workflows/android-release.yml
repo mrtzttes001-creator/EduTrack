@@ -1,6 +1,11 @@
 name: Build signed EduTrack Android release
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - release/android-v1.0.5.json
   workflow_dispatch:
     inputs:
       version_name:
@@ -26,9 +31,9 @@ jobs:
     steps:
       - name: Validate release metadata
         env:
-          VERSION_NAME: ${{ inputs.version_name }}
-          VERSION_CODE: ${{ inputs.version_code }}
-          RELEASE_NOTES: ${{ inputs.release_notes }}
+          VERSION_NAME: ${{ inputs.version_name || '1.0.5' }}
+          VERSION_CODE: ${{ inputs.version_code || '3044' }}
+          RELEASE_NOTES: ${{ inputs.release_notes || 'إصلاح استضافة Vercel، وتحسين فتح وتنزيل الكتب المدرسية بصيغة PDF، وإضافة حفظ الملفات وفتحها عبر تطبيقات Android.' }}
         run: |
           python3 - <<'PY'
           import os, re, sys
@@ -122,8 +127,8 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          VERSION_NAME: ${{ inputs.version_name }}
-          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name || '1.0.5' }}
+          VERSION_CODE: ${{ inputs.version_code || '3044' }}
         run: |
           mkdir -p "$RUNNER_TEMP"
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/edutrack-release.jks"
@@ -172,7 +177,7 @@ jobs:
 
       - name: Prepare standalone APK and checksum
         env:
-          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_NAME: ${{ inputs.version_name || '1.0.5' }}
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk EduTrack.apk
           sha256sum EduTrack.apk | awk '{print $1}' > EduTrack.apk.sha256
@@ -195,9 +200,9 @@ jobs:
       - name: Publish versioned release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ inputs.version_name }}
-          name: EduTrack v${{ inputs.version_name }}
-          body: ${{ inputs.release_notes }}
+          tag_name: v${{ inputs.version_name || '1.0.5' }}
+          name: EduTrack v${{ inputs.version_name || '1.0.5' }}
+          body: ${{ inputs.release_notes || 'إصلاح استضافة Vercel، وتحسين فتح وتنزيل الكتب المدرسية بصيغة PDF، وإضافة حفظ الملفات وفتحها عبر تطبيقات Android.' }}
           files: |
             EduTrack.apk
             EduTrack.apk.sha256
