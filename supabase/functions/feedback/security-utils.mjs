@@ -1,5 +1,6 @@
 const ALLOWED_ORIGINS = new Set([
   "https://mrtzttes001-creator.github.io",
+  "https://edutrack-13bae.web.app",
   "https://localhost",
   "http://localhost",
   "capacitor://localhost",
