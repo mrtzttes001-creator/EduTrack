@@ -73,7 +73,7 @@ async function verifyFirebaseUser(request: Request): Promise<VerifiedUser> {
   return { uid: claims.sub, email: claims.email.trim().toLowerCase() };
 }
 
-async function readBoundedJson(request: Request, maxBytes = 8192): Promise<Record<string, unknown> | null> {
+async function readBoundedJson(request: Request, maxBytes = 4096): Promise<Record<string, unknown> | null> {
   const reader = request.body?.getReader();
   if (!reader) return null;
   const chunks: Uint8Array[] = [];
@@ -137,13 +137,13 @@ Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return respond(405, { error: "METHOD_NOT_ALLOWED" }, origin);
 
   const contentLength = Number(request.headers.get("content-length") || "0");
-  if (Number.isFinite(contentLength) && contentLength > 8192) {
+  if (Number.isFinite(contentLength) && contentLength > 4096) {
     return respond(413, { error: "REQUEST_TOO_LARGE" }, origin);
   }
 
   let body: Record<string, unknown> | null;
   try {
-    body = await readBoundedJson(request);
+    body = await readBoundedJson(request, 4096);
   } catch (error) {
     if (error instanceof Error && error.message === "REQUEST_TOO_LARGE") return respond(413, { error: "REQUEST_TOO_LARGE" }, origin);
     return respond(400, { error: "INVALID_JSON" }, origin);
