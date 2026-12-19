@@ -478,7 +478,7 @@ export default function App({ user }: { user: User }) {
     { id: 'settings' as Page, label: 'الإعدادات', icon: 'settings' },
   ];
   return (
-    <div className="app-shell" dir="rtl">
+    <div className={isAdmin ? "app-shell admin-shell" : "app-shell"} dir="rtl">
       <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
         <div className="sidebar-ambient" aria-hidden="true">
           <span className="sidebar-ambient-orb orb-one" />
