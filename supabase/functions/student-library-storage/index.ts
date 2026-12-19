@@ -68,6 +68,41 @@ async function verifyFirebaseUser(request: Request): Promise<{ uid: string }> {
   return { uid: claims.sub };
 }
 
+async function readBoundedJson(request: Request, maxBytes = 4096): Promise<Record<string, unknown> | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error("REQUEST_TOO_LARGE");
+      }
+      chunks.push(value);
+    }
+
+    const bytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    const raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    return parsed as Record<string, unknown>;
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    if (error instanceof Error && error.message === "REQUEST_TOO_LARGE") throw error;
+    return null;
+  }
+}
+
 function validateBookId(value: unknown): string {
   if (typeof value !== "string" || value.length < 1 || value.length > MAX_BOOK_ID_LENGTH) {
     throw new Error("INVALID_BOOK_ID");
@@ -89,16 +124,16 @@ Deno.serve(async (request: Request) => {
     return respond(413, { error: "REQUEST_TOO_LARGE" }, origin);
   }
 
-  let body: Record<string, unknown>;
+  let body: Record<string, unknown> | null;
   try {
-    const parsed = await request.json();
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return respond(400, { error: "INVALID_REQUEST" }, origin);
+    body = await readBoundedJson(request, 4096);
+  } catch (error) {
+    if (error instanceof Error && error.message === "REQUEST_TOO_LARGE") {
+      return respond(413, { error: "REQUEST_TOO_LARGE" }, origin);
     }
-    body = parsed as Record<string, unknown>;
-  } catch {
     return respond(400, { error: "INVALID_JSON" }, origin);
   }
+  if (!body) return respond(400, { error: "INVALID_REQUEST" }, origin);
 
   try {
     const user = await verifyFirebaseUser(request);
