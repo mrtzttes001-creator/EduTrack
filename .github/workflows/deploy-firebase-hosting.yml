@@ -85,9 +85,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          firebase hosting:sites:list --project "$PROJECT_ID" --json > "$RUNNER_TEMP/hosting-sites.json"
-          if ! jq -e --arg site "$SITE_ID" '[.. | strings] | any(. == $site or endswith("/sites/" + $site))' "$RUNNER_TEMP/hosting-sites.json" >/dev/null; then
-            firebase hosting:sites:create "$SITE_ID" --project "$PROJECT_ID" --non-interactive
+          if firebase hosting:sites:get "$SITE_ID" --project "$PROJECT_ID" --json > "$RUNNER_TEMP/hosting-site.json" 2> "$RUNNER_TEMP/hosting-site-error.txt"; then
+            cat "$RUNNER_TEMP/hosting-site.json"
+          else
+            echo "The default site is not available yet; attempting to create it."
+            cat "$RUNNER_TEMP/hosting-site-error.txt"
+            if ! firebase hosting:sites:create "$SITE_ID" --project "$PROJECT_ID" --non-interactive > "$RUNNER_TEMP/hosting-site-create.txt" 2>&1; then
+              cat "$RUNNER_TEMP/hosting-site-create.txt"
+              exit 1
+            fi
+            cat "$RUNNER_TEMP/hosting-site-create.txt"
           fi
           firebase hosting:sites:get "$SITE_ID" --project "$PROJECT_ID" --json
 
