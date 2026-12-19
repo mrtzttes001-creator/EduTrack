@@ -4,6 +4,7 @@ import {
   createCorsHeaders,
   createDailyFeedbackCountUrl,
   isAllowedOrigin,
+  isValidFeedbackRating,
   MAX_DAILY_FEEDBACK_SUBMISSIONS,
   MAX_REQUEST_BODY_BYTES,
   parseRequestBody,
@@ -116,4 +117,16 @@ test("streaming body reader accepts valid UTF-8 JSON and rejects invalid UTF-8",
     status: 400,
     error: "INVALID_REQUEST_BODY",
   });
+});
+
+test("standalone notes accept zero stars only with the other category", () => {
+  assert.equal(isValidFeedbackRating("other", 0), true);
+  assert.equal(isValidFeedbackRating("bug", 0), false);
+  assert.equal(isValidFeedbackRating("suggestion", 0), false);
+  assert.equal(isValidFeedbackRating("experience", 0), false);
+  assert.equal(isValidFeedbackRating("other", 1), true);
+  assert.equal(isValidFeedbackRating("bug", 5), true);
+  assert.equal(isValidFeedbackRating("experience", 6), false);
+  assert.equal(isValidFeedbackRating("other", -1), false);
+  assert.equal(isValidFeedbackRating("other", 2.5), false);
 });
