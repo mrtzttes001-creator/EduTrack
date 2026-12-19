@@ -9,6 +9,7 @@ const MAX_PDF_BYTES = 50 * 1024 * 1024;
 const ALLOWED_ORIGINS = new Set([
   "https://mrtzttes001-creator.github.io",
   "https://edu-track-rose.vercel.app",
+  "https://edutrack-13bae.web.app",
   "https://localhost",
   "http://localhost",
   "capacitor://localhost",
