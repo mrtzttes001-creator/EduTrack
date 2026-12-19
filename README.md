@@ -238,11 +238,10 @@ EduTrack تطبيق ويب (Web Application) يمكن الوصول إليه من
 - مزامنة إعدادات المنبهات بين الأجهزة.
 - مزامنة ملفات PDF للمكتبة عبر Firebase Storage مع نسخة محلية دون إنترنت.
 - بوابة ولي أمر للقراءة فقط، برابط دعوة محدود الصلاحيات يمكن للطالب إلغاؤه.
-- مساعد EduTrack AI عبر Cloud Functions مع مفتاح الخدمة محفوظ خادمياً.
 
 **إعداد تخزين الملفات:** أضف GitHub Repository Variable باسم `FIREBASE_STORAGE_BUCKET` مع اسم الحاوية الفعلي كما يظهر في Firebase Console → Storage. راجع الوثيقة لمعرفة الإعداد المحلي.
 
-**يتطلب النشر:** نشر `firestore.rules` و`storage.rules` وCloud Functions على مشروع Firebase الصحيح. يتطلب المساعد إضافة `OPENAI_API_KEY` و`OPENAI_MODEL`. ما زال App Check غير مفعل في الوظائف؛ يجب إعداد موفري App Check ثم تفعيل enforcement قبل الإطلاق العام. دعوة ولي الأمر تُشارك يدوياً ولا يرسل التطبيق بريداً آلياً، كما أن ربط البريد لا يثبت قانونياً صفة القرابة. راجع [وثيقة التنفيذ والحماية](docs/SECURE_FEATURE_ROADMAP.md).
+**البنية الحالية على الخطة المجانية:** Firebase Authentication وFirestore وStorage مع قواعد حماية منشورة، ومركز الملاحظات عبر Supabase Edge Function على خطة Free. تم إزالة Firebase Cloud Functions من مسار البناء والنشر لتجنب اشتراط خطة Blaze. دعوة ولي الأمر تُشارك يدوياً ولا يرسل التطبيق بريداً آلياً، كما أن ربط البريد لا يثبت قانونياً صفة القرابة. راجع [وثيقة التنفيذ والحماية](docs/SECURE_FEATURE_ROADMAP.md).
 
 ## خارطة التطوير | Roadmap
 
