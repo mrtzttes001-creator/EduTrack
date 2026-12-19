@@ -5,7 +5,8 @@ export default defineConfig(({ mode }) => {
   // Vercel hosts EduTrack at the domain root; GitHub Pages hosts it under /EduTrack/.
   // VERCEL=1 is supplied automatically by Vercel during both production and preview builds.
   const environment = loadEnv(mode, '.', '');
-  const isVercel = process.env.VERCEL === '1' || environment.VERCEL === '1';
+  const runtimeEnvironment = (globalThis as typeof globalThis & { process?: { env?: Record<string, string | undefined> } }).process?.env;
+  const isVercel = runtimeEnvironment?.VERCEL === '1' || environment.VERCEL === '1';
 
   return {
     base: isVercel ? '/' : '/EduTrack/',
