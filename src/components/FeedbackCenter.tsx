@@ -16,7 +16,7 @@ type FeedbackReport = {
   createdAt?: string;
 };
 
-const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\\/+$/, '');
+const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
 async function callSupabaseFeedback(payload: Record<string, unknown>) {
