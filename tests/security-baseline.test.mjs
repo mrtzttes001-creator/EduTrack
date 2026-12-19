@@ -25,6 +25,7 @@ test("CSP connection and frame destinations are explicit allowlists", () => {
   for (const host of [
     "https://*.googleapis.com",
     "https://*.supabase.co",
+    "https://us-central1-edutrack-13bae.cloudfunctions.net",
     "wss://*.supabase.co",
     "https://mrtzttes001-creator.github.io",
     "https://github.com",
