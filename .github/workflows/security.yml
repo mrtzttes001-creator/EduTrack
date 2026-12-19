@@ -71,11 +71,16 @@ jobs:
       - name: Audit direct and transitive dependencies
         run: npm audit --audit-level=high
 
+      - name: Set up Node.js 22 for Cloud Functions
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Install Cloud Functions dependencies
         run: npm --prefix functions install --no-fund --no-audit
 
       - name: Audit Cloud Functions dependencies
-        run: npm audit --prefix functions --audit-level=high
+        run: npm audit --prefix functions --audit-level=moderate
 
   firestore-rules-tests:
     name: Firestore security rule regression tests
