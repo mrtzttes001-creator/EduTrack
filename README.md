@@ -241,7 +241,7 @@ EduTrack تطبيق ويب (Web Application) يمكن الوصول إليه من
 
 **إعداد تخزين الملفات:** أضف GitHub Repository Variable باسم `FIREBASE_STORAGE_BUCKET` مع اسم الحاوية الفعلي كما يظهر في Firebase Console → Storage. راجع الوثيقة لمعرفة الإعداد المحلي.
 
-**البنية الحالية على الخطة المجانية:** Firebase Authentication وFirestore وStorage مع قواعد حماية منشورة، ومركز الملاحظات عبر Supabase Edge Function على خطة Free. تم إزالة Firebase Cloud Functions من مسار البناء والنشر لتجنب اشتراط خطة Blaze. دعوة ولي الأمر تُشارك يدوياً ولا يرسل التطبيق بريداً آلياً، كما أن ربط البريد لا يثبت قانونياً صفة القرابة. راجع [وثيقة التنفيذ والحماية](docs/SECURE_FEATURE_ROADMAP.md).
+**البنية الحالية على الخطة المجانية:** Firebase Authentication وFirestore وStorage مع قواعد حماية منشورة، ومركز الملاحظات عبر Supabase Edge Function على خطة Free. تم إزالة Firebase Cloud Functions من مسار البناء والنشر لتجنب اشتراط خطة Blaze. بوابة ولي الأمر ودعوات الربط غير مفعّلة في نسخة Spark الحالية؛ لن نفعّلها عبر Firebase Functions المدفوعة. راجع [وثيقة التنفيذ والحماية](docs/SECURE_FEATURE_ROADMAP.md).
 
 ## خارطة التطوير | Roadmap
 
