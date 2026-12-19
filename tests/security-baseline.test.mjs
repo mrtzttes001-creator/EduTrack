@@ -275,6 +275,8 @@ test("shared and student PDF downloads stream through the authenticated Edge Fun
   assert.ok(libraryClient.includes("create-shared-download-url"));
   assert.ok(libraryClient.includes("rangeChunkSize: 64 * 1024"));
   assert.ok(libraryClient.includes("disableRange: false"));
+  assert.ok(libraryClient.includes("disableStream: true"));
+  assert.ok(libraryClient.includes("disableAutoFetch: true"));
 });
 
 test("official shared books use the authenticated PDF stream on web and Android", () => {
