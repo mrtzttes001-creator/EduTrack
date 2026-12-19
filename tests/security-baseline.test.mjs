@@ -96,12 +96,12 @@ test("production publishing refuses to deploy without Supabase feedback settings
   assert.ok(pagesWorkflow.includes("VITE_SUPABASE_URL"));
   assert.ok(pagesWorkflow.includes("VITE_SUPABASE_ANON_KEY"));
   assert.ok(pagesWorkflow.includes("Verify free Supabase feedback configuration"));
-  assert.ok(pagesWorkflow.includes("https://rrryzffoarcplzoczgqo.supabase.co"));
+  assert.match(pagesWorkflow, /VITE_SUPABASE_URL:\s*https:\/\/rrryzffoarcplzoczgqo\.supabase\.co(?:\s|$)/);
   assert.ok(pagesWorkflow.includes("sb_publishable_"));
   assert.equal(pagesWorkflow.includes("${{ vars.VITE_SUPABASE_URL }}"), false);
   assert.equal(pagesWorkflow.includes("${{ vars.VITE_SUPABASE_ANON_KEY }}"), false);
   for (const workflow of [androidBuildWorkflow, androidReleaseWorkflow]) {
-    assert.ok(workflow.includes("https://rrryzffoarcplzoczgqo.supabase.co"));
+    assert.match(workflow, /VITE_SUPABASE_URL:\s*https:\/\/rrryzffoarcplzoczgqo\.supabase\.co(?:\s|$)/);
     assert.ok(workflow.includes("sb_publishable_ecG4q7khpj5-nl2Lq7SWpg_Se-I8DHX"));
     assert.equal(workflow.includes("${{ vars.VITE_SUPABASE_URL }}"), false);
     assert.equal(workflow.includes("${{ vars.VITE_SUPABASE_ANON_KEY }}"), false);
