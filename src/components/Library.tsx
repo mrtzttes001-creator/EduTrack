@@ -132,18 +132,6 @@ async function downloadBookFromCloud(bookId: string): Promise<Blob> {
   return fetchPrivateLibraryPdf('download-student-book', bookId);
 }
 
-async function getSharedBookSignedUrl(bookId: string, download = false): Promise<string> {
-  const result = await callSharedLibraryApi('create-shared-download-url', bookId, download);
-  const signedUrl = typeof result.signedUrl === 'string' ? result.signedUrl : '';
-  if (!signedUrl) throw new Error('BOOK_SIGNED_URL_MISSING');
-  const parsed = new URL(signedUrl);
-  if (parsed.protocol !== 'https:' || parsed.origin !== new URL(SUPABASE_URL).origin) {
-    throw new Error('BOOK_SIGNED_URL_INVALID');
-  }
-  return signedUrl;
-}
-
-
 
 function openBookDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -917,13 +905,11 @@ export default function Library({ userId, initialSubject = null }: { userId: str
   }
 
   async function openSharedBook(book: SharedBook) {
-    setMessage(Capacitor.isNativePlatform() ? 'جارٍ فتح الكتاب في متصفح الجهاز...' : 'جارٍ تحميل الكتاب من المكتبة المدرسية...');
+    setMessage('جارٍ تحميل الكتاب المدرسي...');
     try {
-      if (Capacitor.isNativePlatform()) {
-        const signedUrl = await getSharedBookSignedUrl(book.id, false);
-        window.location.assign(signedUrl);
-        return;
-      }
+      // Use the authenticated PDF stream on web and Android alike. Navigating a
+      // Capacitor WebView directly to a temporary Storage URL bypasses the
+      // in-app PDF reader and is unreliable for both viewing and downloads.
       const blob = await fetchSharedBookBlob(book);
       setOpened({ id: 'shared-' + book.id, title: book.title, blob, lastPage: 1 });
       setMessage('');
@@ -936,12 +922,8 @@ export default function Library({ userId, initialSubject = null }: { userId: str
   async function downloadSharedBook(book: SharedBook) {
     setMessage('جارٍ تجهيز تنزيل الكتاب...');
     try {
-      if (Capacitor.isNativePlatform()) {
-        const signedUrl = await getSharedBookSignedUrl(book.id, true);
-        window.location.assign(signedUrl);
-        setMessage('جارٍ فتح تنزيل الكتاب في متصفح الجهاز...');
-        return;
-      }
+      // Fetch the same authenticated PDF stream on Android and the web. Do not
+      // navigate the native WebView to a short-lived signed Storage URL.
       const blob = await fetchSharedBookBlob(book);
       const filename = book.title.toLowerCase().endsWith('.pdf') ? book.title : book.title + '.pdf';
       const url = URL.createObjectURL(blob);
