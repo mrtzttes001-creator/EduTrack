@@ -235,6 +235,7 @@ const viteConfiguration = readFileSync("vite.config.ts", "utf8");
 
 test("Vercel builds use root-relative assets while GitHub Pages keeps its project subpath", () => {
   assert.ok(viteConfiguration.includes("loadEnv(mode, '.', '')"));
+  assert.ok(viteConfiguration.includes("runtimeEnvironment?.VERCEL === '1'"));
   assert.ok(viteConfiguration.includes("environment.VERCEL === '1'"));
   assert.ok(viteConfiguration.includes("base: isVercel ? '/' : '/EduTrack/'"));
 });
@@ -244,6 +245,15 @@ test("Supabase library API explicitly allows only the configured Vercel producti
   assert.ok(sharedLibraryFunction.includes('if (origin && !ALLOWED_ORIGINS.has(origin))'));
   assert.ok(sharedLibraryFunction.includes('headers.set("Access-Control-Allow-Origin", origin)'));
   assert.equal(sharedLibraryFunction.includes('Access-Control-Allow-Origin", "*"'), false);
+});
+
+test("Android shared PDF downloads use native file storage and expose an external PDF viewer", () => {
+  assert.ok(libraryClient.includes("Capacitor.isNativePlatform()"));
+  assert.ok(libraryClient.includes("Filesystem.writeFile"));
+  assert.ok(libraryClient.includes("Directory.Documents"));
+  assert.ok(libraryClient.includes("Directory.Cache"));
+  assert.ok(libraryClient.includes("Share.share"));
+  assert.ok(libraryClient.includes("فتح بتطبيق آخر"));
 });
 
 test("shared and student PDF downloads stream through the authenticated Edge Function", () => {

@@ -25,7 +25,9 @@
     "pdfjs-dist": "6.5.438",
     "@capacitor/local-notifications": "^9.0.0",
     "@capacitor/background-runner": "4.1.0",
-    "@supabase/supabase-js": "2.120.1"
+    "@supabase/supabase-js": "2.120.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.0.0",
