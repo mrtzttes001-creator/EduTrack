@@ -35,6 +35,28 @@ jobs:
 
       - name: Test Firebase credential normalization
         run: python3 tests/normalize-gcp-service-account.test.py
+      - name: Verify Vercel production build uses root-relative assets
+        env:
+          VERCEL: "1"
+          VITE_SUPABASE_URL: https://rrryzffoarcplzoczgqo.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_ecG4q7khpj5-nl2Lq7SWpg_Se-I8DHX
+        run: |
+          npm run build
+          node --input-type=module <<'NODE'
+          import { readFileSync, readdirSync } from 'node:fs';
+          const html = readFileSync('dist/index.html', 'utf8');
+          if (!/<script[^>]+type="module"[^>]+src="\\/assets\\/[^"]+\\.js"/.test(html)) {
+            throw new Error('Vercel build did not emit a root-relative JavaScript entrypoint.');
+          }
+          if (html.includes('/EduTrack/assets/')) {
+            throw new Error('Vercel build contains the GitHub Pages project subpath.');
+          }
+          if (!readdirSync('dist/assets').some(name => name.endsWith('.js'))) {
+            throw new Error('Vercel build did not emit JavaScript assets.');
+          }
+          console.log('Vercel root-relative asset paths verified.');
+          NODE
+
       - name: Build application
         env:
           VITE_SUPABASE_URL: https://rrryzffoarcplzoczgqo.supabase.co
