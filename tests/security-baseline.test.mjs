@@ -70,3 +70,29 @@ test("legacy Android Debug cleanup is scoped to this repo and fails closed", () 
   assert.ok(cleanup.includes('gh release delete-asset android-latest app-debug.apk --repo "$GITHUB_REPOSITORY" --yes'));
   assert.equal(cleanup.includes("if ! gh release view"), false, "GitHub errors must not be mistaken for a missing release");
 });
+
+const feedbackClient = readFileSync("src/components/FeedbackCenter.tsx", "utf8");
+const firebaseConfig = JSON.parse(readFileSync("firebase.json", "utf8"));
+const pagesWorkflow = readFileSync(".github/workflows/deploy-pages.yml", "utf8");
+
+test("feedback uses Supabase only and has no Firebase callable fallback", () => {
+  assert.ok(feedbackClient.includes("/functions/v1/feedback"));
+  assert.equal(feedbackClient.includes("firebase/functions"), false);
+  assert.equal(feedbackClient.includes("httpsCallable"), false);
+  assert.equal(feedbackClient.includes("submitStudentFeedback"), false);
+});
+
+test("Spark deployment config contains no Firebase Cloud Functions target", () => {
+  assert.equal(Object.hasOwn(firebaseConfig, "functions"), false);
+  const workflowFiles = readdirSync(".github/workflows").filter(path => path.endsWith(".yml"));
+  for (const path of workflowFiles) {
+    const workflow = readFileSync(".github/workflows/" + path, "utf8");
+    assert.equal(workflow.includes("firebase deploy --only functions"), false, path + " must not deploy billable Firebase Functions");
+  }
+});
+
+test("production publishing refuses to deploy without Supabase feedback settings", () => {
+  assert.ok(pagesWorkflow.includes("VITE_SUPABASE_URL"));
+  assert.ok(pagesWorkflow.includes("VITE_SUPABASE_ANON_KEY"));
+  assert.ok(pagesWorkflow.includes("Verify free Supabase feedback configuration"));
+});
