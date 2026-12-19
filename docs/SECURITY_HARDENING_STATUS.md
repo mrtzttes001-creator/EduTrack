@@ -8,22 +8,22 @@ This document distinguishes controls verified in the repository from controls th
 ## Controls verified
 
 - Firestore rules use explicit per-collection access rules and a final deny-all rule. Sensitive student records are scoped to the authenticated UID; parent access is constrained by active links and scopes.
-- Storage rules restrict student library and evidence objects to the verified owner and enforce content type and size limits.
+- Firebase Storage is not used: its access requires the Firebase Blaze plan. Student PDFs now use the private Supabase `student-library` bucket (50 MB per object, PDF MIME only). The bucket has no client RLS policies or direct client table grants; signed upload/download URLs are minted only by `student-library-storage` after the Edge Function verifies the Firebase ID token and derives the object path from the token UID.
 - The EduTrack Supabase project was identified by its feedback table and migrations (project ref `rrryzffoarcplzoczgqo`). Its `public.feedback_reports` table has RLS enabled, a deny-client-access policy, and no SELECT grant to `anon` or `authenticated`. The Supabase security advisor returned no findings for that project during this review.
 - The Supabase feedback Edge Function intentionally has platform `verify_jwt=false` because clients authenticate with Firebase ID tokens, not Supabase Auth JWTs. The handler independently verifies the Firebase RS256 JWT issuer, audience, signature and verified-email claim; it also applies an origin allowlist, bounded request parsing, validation and a daily quota. Do not turn the Supabase gateway JWT check on without migrating the client authentication contract.
 - The browser CSP now limits connection and frame destinations to the platform's Firebase, Supabase, GitHub update and authentication endpoints.
-- GitHub Actions no longer runs `npm audit fix` during builds or deployments. Dependency auditing is a separate, non-mutating CI check for the web app and Cloud Functions.
+- GitHub Actions no longer runs `npm audit fix` during builds or deployments. Dependency auditing is a separate, non-mutating CI check for the web app.
 - Android Debug builds remain available as CI test artifacts but are no longer published by the normal Android build workflow. The legacy public `android-latest` Debug assets are retired by the next main-branch Android workflow run when the old `app-debug.apk` marker is found. The manual Release workflow verifies the APK signature and rejects a debuggable package before publishing a versioned release.
 
 ## Controls that still require provider setup
 
 ### Firebase App Check
 
-Firebase Cloud Functions were removed from the Spark deployment path because the client had only one callable usage (student feedback), now handled by the existing Supabase Edge Function. No Cloud Function is configured, built or deployed from this repository. Firebase App Check for Auth/Firestore/Storage remains a separate hardening task; it does not require enabling paid Cloud Functions. Register reCAPTCHA for web and Play Integrity for Android, initialize App Check in both clients, then test enforcement without enabling Blaze.
+Firebase Cloud Functions were removed from the Spark deployment path because the client had only one callable usage (student feedback), now handled by the existing Supabase Edge Function. No Cloud Function is configured, built or deployed from this repository. Firebase App Check for Auth/Firestore remains a separate hardening task; it does not require enabling paid Cloud Functions. Register reCAPTCHA for web and Play Integrity for Android, initialize App Check in both clients, then test enforcement without enabling Blaze.
 
 ### Free-tier architecture
 
-The connected Supabase organization is on the Free tier and the `feedback` Edge Function is active. Firebase remains on Spark for Authentication, Firestore and Storage. Firebase Cloud Functions deployment was removed because it requires Blaze. Free-tier services have quota limits; no plan upgrade or billing enablement is included in this change.
+The connected Supabase organization is on the Free tier. The `feedback` and `student-library-storage` Edge Functions are active. Firebase remains on Spark for Authentication and Firestore only. Firebase Storage and Firebase Cloud Functions were removed from the deployment path because they require Blaze. Free-tier services have quota limits; no plan upgrade or billing enablement is included in this change.
 
 ### Signed OTA manifests
 
@@ -33,19 +33,19 @@ A secure rollout requires an Ed25519 keypair: the private key must be stored onl
 
 ### Administrative roles
 
-The manager identity is still bootstrapped through a verified, fixed email address in Firestore rules, Cloud Functions and the Supabase feedback function. The email is an identifier, not a password, but this arrangement is less maintainable than Firebase Custom Claims.
+The manager identity is still bootstrapped through a verified, fixed email address in Firestore rules and the Supabase feedback function. The email is an identifier, not a password, but this arrangement is less maintainable than Firebase Custom Claims.
 
 A safe migration requires:
 1. A trusted one-time Admin SDK operation that assigns `role=admin` to the correct Firebase UID.
 2. Refreshing the manager's ID token and verifying the claim in the backend.
-3. Updating Firestore rules, Cloud Functions and the Supabase Edge Function in a coordinated release.
+3. Updating Firestore rules and the Supabase Edge Functions in a coordinated release.
 4. Removing the legacy email fallback only after the claim has been confirmed in every service.
 
 Do not change authorization rules to require a claim until the current manager account has successfully received it.
 
 ## Dependency lockfiles
 
-The current repository does not contain a root `package-lock.json` or a Cloud Functions lockfile. Therefore, switching these workflows to `npm ci` immediately would fail. Automatic `npm audit fix` has been removed because it mutates the resolved dependency tree during CI. Commit generated lockfiles for both dependency roots before moving the workflows to strict `npm ci` installs.
+The current repository does not contain a root `package-lock.json`. Therefore, switching the web workflow to `npm ci` immediately would fail. Automatic `npm audit fix` has been removed because it mutates the resolved dependency tree during CI. Commit the generated root lockfile before moving the web workflow to strict `npm ci` installs.
 
 ## Android signing continuity
 
