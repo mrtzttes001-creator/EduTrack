@@ -117,7 +117,7 @@ test("student PDF library no longer calls Firebase Storage", () => {
 test("private library storage API verifies Firebase identity and derives the object owner server-side", () => {
   assert.ok(libraryStorageFunction.includes('issuer: "https://securetoken.google.com/" + FIREBASE_PROJECT_ID'));
   assert.ok(libraryStorageFunction.includes("audience: FIREBASE_PROJECT_ID"));
-  assert.ok(libraryStorageFunction.includes("claims.email_verified === true"));
+  assert.ok(libraryStorageFunction.includes("claims.email_verified !== true"));
   assert.ok(libraryStorageFunction.includes("const objectPath = user.uid + \"/\" + bookId + \".pdf\""));
   assert.ok(libraryStorageFunction.includes('const BUCKET = "student-library"'));
   assert.ok(libraryStorageFunction.includes("createSignedUploadUrl"));
