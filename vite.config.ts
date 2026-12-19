@@ -1,15 +1,22 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({
-  base: '/EduTrack/',
-  plugins: [react()],
-  // Capacitor's current Android WebView and supported modern browsers handle
-  // ES2022 natively. Avoid unnecessary down-level destructuring transforms in
-  // native Capacitor plugins during the production bundle.
-  build: {
-    target: 'es2022',
-    manifest: 'edutrack-manifest.json',
-  },
-  server: { host: '0.0.0.0' },
+export default defineConfig(({ mode }) => {
+  // Vercel hosts EduTrack at the domain root; GitHub Pages hosts it under /EduTrack/.
+  // VERCEL=1 is supplied automatically by Vercel during both production and preview builds.
+  const environment = loadEnv(mode, '.', '');
+  const isVercel = environment.VERCEL === '1';
+
+  return {
+    base: isVercel ? '/' : '/EduTrack/',
+    plugins: [react()],
+    // Capacitor's current Android WebView and supported modern browsers handle
+    // ES2022 natively. Avoid unnecessary down-level destructuring transforms in
+    // native Capacitor plugins during the production bundle.
+    build: {
+      target: 'es2022',
+      manifest: 'edutrack-manifest.json',
+    },
+    server: { host: '0.0.0.0' },
+  };
 });
