@@ -38,6 +38,6 @@ jobs:
       - name: Build application
         env:
           VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.FIREBASE_STORAGE_BUCKET }}
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: https://rrryzffoarcplzoczgqo.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_ecG4q7khpj5-nl2Lq7SWpg_Se-I8DHX
         run: npm run build
