@@ -55,6 +55,6 @@ test("CI workflows never auto-repair dependencies during deployment", () => {
   const paths = readdirSync(".github/workflows").filter(path => path.endsWith(".yml"));
   for (const path of paths) {
     const workflow = readFileSync(`.github/workflows/${path}`, "utf8");
-    assert.doesNotMatch(workflow, /npm audit fix/, `${path} must not mutate dependencies with npm audit fix`);
+    assert.equal(workflow.includes("npm audit fix"), false, `${path} must not mutate dependencies with npm audit fix`);
   }
 });
