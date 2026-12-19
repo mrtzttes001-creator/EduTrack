@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { collection, limit, onSnapshot, orderBy, query, Timestamp, updateDoc, doc } from 'firebase/firestore';
-import { getFunctions, httpsCallable } from 'firebase/functions';
-import { auth, db } from '../firebase';
+import { auth } from '../firebase';
 import './feedback-center.css';
 
 type Category = 'bug' | 'suggestion' | 'experience' | 'other';
@@ -15,20 +13,16 @@ type FeedbackReport = {
   title: string;
   details: string;
   status: ReportStatus;
-  createdAt?: Timestamp | string;
+  createdAt?: string;
 };
-
-const functions = getFunctions(undefined, 'us-central1');
-const submitFeedback = httpsCallable<
-  { category: Category; rating: number; title: string; details: string },
-  { id: string }
->(functions, 'submitStudentFeedback');
 
 const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
-const useSupabaseFeedback = Boolean(supabaseUrl && supabaseAnonKey);
 
 async function callSupabaseFeedback(payload: Record<string, unknown>) {
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error('إعدادات خدمة الملاحظات غير مكتملة. لم يتم إرسال البيانات.');
+  }
   const user = auth.currentUser;
   if (!user) throw new Error('انتهت جلسة الدخول. سجّل الدخول مجدداً.');
   const token = await user.getIdToken();
@@ -62,17 +56,8 @@ async function callSupabaseFeedback(payload: Record<string, unknown>) {
 
 function errorMessage(error: unknown, fallback: string): string {
   const value = error && typeof error === 'object' ? error as { code?: unknown; message?: unknown } : {};
-  const code = typeof value.code === 'string' ? value.code.toLowerCase() : '';
   const message = typeof value.message === 'string' ? value.message : '';
   if (message) return message;
-  if (code.includes('not-found')) return 'خدمة إرسال الملاحظات غير منشورة على Firebase بعد. يجب نشر الدالة submitStudentFeedback.';
-  if (code.includes('unauthenticated')) return 'انتهت جلسة الدخول. سجّل الخروج ثم ادخل إلى حسابك مجدداً.';
-  if (code.includes('permission-denied')) return 'يجب توثيق بريدك الإلكتروني قبل إرسال الملاحظات.';
-  if (code.includes('failed-precondition')) return 'تعذّر حفظ الملاحظة في Firestore. لم يتم تأكيد الإرسال.';
-  if (code.includes('invalid-argument')) return 'تحقق من نوع الملاحظة والتقييم والعنوان والتفاصيل.';
-  if (code.includes('resource-exhausted')) return 'تم إيقاف المحاولات مؤقتاً. حاول بعد قليل.';
-  if (code.includes('unavailable') || code.includes('network')) return 'تعذّر الاتصال بخدمة الإرسال. تحقق من الإنترنت وحاول مجدداً.';
-  if (code.includes('internal') || code.includes('unknown')) return 'وصلت الملاحظة إلى الخدمة لكن الخادم لم يتمكن من حفظها. لم يتم تأكيد الإرسال.';
   return fallback;
 }
 
@@ -91,8 +76,7 @@ export function StudentFeedbackPanel() {
     setBusy(true); setError(''); setNotice('');
     try {
       const payload = { category, rating, title: title.trim(), details: details.trim() };
-      if (useSupabaseFeedback) await callSupabaseFeedback({ action: 'submit', ...payload });
-      else await submitFeedback(payload);
+      await callSupabaseFeedback({ action: 'submit', ...payload });
       setNotice('تم إرسال ملاحظتك بنجاح. ستصل إلى إدارة المنصة مع اسمك.');
       setCategory('experience'); setRating(5); setTitle(''); setDetails('');
     } catch (reason) {
@@ -149,9 +133,9 @@ const statusLabels: Record<ReportStatus, string> = {
   new: 'جديد', 'in-progress': 'قيد المتابعة', resolved: 'تمت المعالجة',
 };
 
-function formatCreatedAt(value?: Timestamp | string): string {
+function formatCreatedAt(value?: string): string {
   if (!value) return 'وقت الإرسال غير متاح';
-  const date = typeof value === 'string' ? new Date(value) : value.toDate();
+  const date = new Date(value);
   return Number.isNaN(date.getTime()) ? 'وقت الإرسال غير متاح' : date.toLocaleString('ar-JO');
 }
 
@@ -161,45 +145,24 @@ export function AdminFeedbackCenter() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
-    if (useSupabaseFeedback) {
-      let active = true;
-      callSupabaseFeedback({ action: 'list' }).then(result => {
-        if (!active) return;
-        setReports(Array.isArray(result.reports) ? result.reports as FeedbackReport[] : []);
-        setError('');
-      }).catch(reason => {
-        if (!active) return;
-        console.error('[EduTrack] Could not load Supabase feedback reports:', reason);
-        setError(errorMessage(reason, 'تعذّر تحميل الملاحظات. تأكد من الدخول بحساب المدير المعتمد.'));
-      }).finally(() => { if (active) setLoading(false); });
-      return () => { active = false; };
-    }
-
-    const reportsQuery = query(collection(db, 'feedbackReports'), orderBy('createdAt', 'desc'), limit(100));
-    const unsubscribe = onSnapshot(reportsQuery, snapshot => {
-      setReports(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as FeedbackReport)));
-      setLoading(false);
+    callSupabaseFeedback({ action: 'list' }).then(result => {
+      if (!active) return;
+      setReports(Array.isArray(result.reports) ? result.reports as FeedbackReport[] : []);
       setError('');
-    }, reason => {
-      console.error('[EduTrack] Could not load feedback reports:', reason);
+    }).catch(reason => {
+      if (!active) return;
+      console.error('[EduTrack] Could not load Supabase feedback reports:', reason);
       setError(errorMessage(reason, 'تعذّر تحميل الملاحظات. تأكد من الدخول بحساب المدير المعتمد.'));
-      setLoading(false);
-    });
-    return unsubscribe;
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
   async function updateStatus(reportId: string, status: ReportStatus) {
     try {
-      if (useSupabaseFeedback) {
-        await callSupabaseFeedback({ action: 'update-status', reportId, status });
-        setReports(current => current.map(report => report.id === reportId ? { ...report, status } : report));
-      } else {
-        await updateDoc(doc(db, 'feedbackReports', reportId), {
-          status,
-          updatedAt: Timestamp.now(),
-        });
-      }
+      await callSupabaseFeedback({ action: 'update-status', reportId, status });
+      setReports(current => current.map(report => report.id === reportId ? { ...report, status } : report));
     } catch (reason) {
       setError(errorMessage(reason, 'تعذّر تحديث حالة البلاغ.'));
     }

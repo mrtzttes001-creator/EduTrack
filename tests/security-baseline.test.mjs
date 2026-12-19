@@ -25,7 +25,6 @@ test("CSP connection and frame destinations are explicit allowlists", () => {
   for (const host of [
     "https://*.googleapis.com",
     "https://*.supabase.co",
-    "https://us-central1-edutrack-13bae.cloudfunctions.net",
     "wss://*.supabase.co",
     "https://mrtzttes001-creator.github.io",
     "https://github.com",
@@ -69,4 +68,92 @@ test("legacy Android Debug cleanup is scoped to this repo and fails closed", () 
   assert.ok(cleanup.includes('gh release delete-asset android-latest EduTrack.apk --repo "$GITHUB_REPOSITORY" --yes'));
   assert.ok(cleanup.includes('gh release delete-asset android-latest app-debug.apk --repo "$GITHUB_REPOSITORY" --yes'));
   assert.equal(cleanup.includes("if ! gh release view"), false, "GitHub errors must not be mistaken for a missing release");
+});
+
+const feedbackClient = readFileSync("src/components/FeedbackCenter.tsx", "utf8");
+const firebaseConfig = JSON.parse(readFileSync("firebase.json", "utf8"));
+const pagesWorkflow = readFileSync(".github/workflows/deploy-pages.yml", "utf8");
+const androidBuildWorkflow = readFileSync(".github/workflows/android-apk.yml", "utf8");
+const androidReleaseWorkflow = readFileSync(".github/workflows/android-release.yml", "utf8");
+
+test("feedback uses Supabase only and has no Firebase callable fallback", () => {
+  assert.ok(feedbackClient.includes("/functions/v1/feedback"));
+  assert.equal(feedbackClient.includes("firebase/functions"), false);
+  assert.equal(feedbackClient.includes("httpsCallable"), false);
+  assert.equal(feedbackClient.includes("submitStudentFeedback"), false);
+});
+
+test("Spark deployment config contains no Firebase Cloud Functions target", () => {
+  assert.equal(Object.hasOwn(firebaseConfig, "functions"), false);
+  const workflowFiles = readdirSync(".github/workflows").filter(path => path.endsWith(".yml"));
+  for (const path of workflowFiles) {
+    const workflow = readFileSync(".github/workflows/" + path, "utf8");
+    assert.equal(workflow.includes("firebase deploy --only functions"), false, path + " must not deploy billable Firebase Functions");
+  }
+});
+
+test("production publishing refuses to deploy without Supabase feedback settings", () => {
+  assert.ok(pagesWorkflow.includes("VITE_SUPABASE_URL"));
+  assert.ok(pagesWorkflow.includes("VITE_SUPABASE_ANON_KEY"));
+  assert.ok(pagesWorkflow.includes("Verify free Supabase feedback configuration"));
+  assert.match(pagesWorkflow, /VITE_SUPABASE_URL:\s*https:\/\/rrryzffoarcplzoczgqo\.supabase\.co(?:\s|$)/);
+  assert.ok(pagesWorkflow.includes("sb_publishable_"));
+  assert.equal(pagesWorkflow.includes("${{ vars.VITE_SUPABASE_URL }}"), false);
+  assert.equal(pagesWorkflow.includes("${{ vars.VITE_SUPABASE_ANON_KEY }}"), false);
+  for (const workflow of [androidBuildWorkflow, androidReleaseWorkflow]) {
+    assert.match(workflow, /VITE_SUPABASE_URL:\s*https:\/\/rrryzffoarcplzoczgqo\.supabase\.co(?:\s|$)/);
+    assert.ok(workflow.includes("sb_publishable_ecG4q7khpj5-nl2Lq7SWpg_Se-I8DHX"));
+    assert.equal(workflow.includes("${{ vars.VITE_SUPABASE_URL }}"), false);
+    assert.equal(workflow.includes("${{ vars.VITE_SUPABASE_ANON_KEY }}"), false);
+  }
+});
+
+const libraryClient = readFileSync("src/components/Library.tsx", "utf8");
+const libraryStorageFunction = readFileSync("supabase/functions/student-library-storage/index.ts", "utf8");
+const firebaseClient = readFileSync("src/firebase.ts", "utf8");
+const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
+
+test("student PDF library no longer calls Firebase Storage", () => {
+  assert.equal(libraryClient.includes("firebase/storage"), false);
+  assert.equal(libraryClient.includes("getStorage("), false);
+  assert.ok(libraryClient.includes("uploadToSignedUrl"));
+  assert.ok(libraryClient.includes("student-library"));
+  assert.equal(firebaseClient.includes("VITE_FIREBASE_STORAGE_BUCKET"), false);
+  assert.equal(packageJson.dependencies["@supabase/supabase-js"], "2.120.1");
+});
+
+test("private library storage API verifies Firebase identity and derives the object owner server-side", () => {
+  assert.ok(libraryStorageFunction.includes('issuer: "https://securetoken.google.com/" + FIREBASE_PROJECT_ID'));
+  assert.ok(libraryStorageFunction.includes("audience: FIREBASE_PROJECT_ID"));
+  assert.ok(libraryStorageFunction.includes("claims.email_verified !== true"));
+  assert.ok(libraryStorageFunction.includes("const objectPath = user.uid + \"/\" + bookId + \".pdf\""));
+  assert.ok(libraryStorageFunction.includes('const BUCKET = "student-library"'));
+  assert.ok(libraryStorageFunction.includes("createSignedUploadUrl"));
+  assert.ok(libraryStorageFunction.includes("createSignedUrl(objectPath, 120)"));
+  assert.ok(libraryStorageFunction.includes("storage.remove([objectPath])"));
+  assert.ok(libraryStorageFunction.includes("readBoundedJson(request, 4096)"));
+  assert.ok(libraryStorageFunction.includes("consume_student_library_api_limit"));
+  assert.ok(libraryStorageFunction.includes("p_daily_limit: 300"));
+  assert.equal(libraryStorageFunction.includes("request.json().then"), false);
+});
+
+test("Firebase Spark configuration does not configure or deploy Firebase Storage", () => {
+  assert.equal(firebaseConfig.storage, undefined);
+  assert.equal(firebaseClient.includes("storageBucket:"), false);
+  assert.equal(readdirSync(".github/workflows").some(path => {
+    const workflow = readFileSync(".github/workflows/" + path, "utf8");
+    return workflow.includes("firebase deploy --only storage") || workflow.includes("VITE_FIREBASE_STORAGE_BUCKET");
+  }), false);
+});
+
+const libraryQuotaMigration = readFileSync("supabase/migrations/202612190001_student_library_api_quota.sql", "utf8");
+
+test("private Supabase PDF bucket has strict upload and request limits", () => {
+  assert.ok(libraryStorageFunction.includes('const BUCKET = "student-library"'));
+  assert.ok(libraryQuotaMigration.includes("enable row level security"));
+  assert.ok(libraryQuotaMigration.includes("revoke all privileges on table public.student_library_api_usage from public, anon, authenticated"));
+  assert.ok(libraryQuotaMigration.includes("grant execute on function public.consume_student_library_api_limit(text, date, integer) to service_role"));
+  assert.ok(libraryStorageFunction.includes("p_daily_limit: 300"));
+  assert.ok(libraryClient.includes("legacyFilesNeedingReimport"));
+  assert.ok(libraryClient.includes("أعد إضافة ملفات PDF الأصلية"));
 });

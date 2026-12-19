@@ -249,7 +249,7 @@ service cloud.firestore {
       allow read, delete: if ownsStudentRecord(studentId);
       allow create, update: if ownsStudentRecord(studentId)
         && request.resource.data.keys().hasOnly([
-          'title', 'subject', 'savedAt', 'lastPage', 'storagePath',
+          'title', 'subject', 'savedAt', 'lastPage', 'storagePath', 'storageProvider',
           'size', 'contentType', 'updatedAt'
         ])
         && request.resource.data.keys().hasAll([
@@ -265,7 +265,8 @@ service cloud.firestore {
         && request.resource.data.lastPage is number
         && request.resource.data.lastPage >= 1
         && request.resource.data.lastPage <= 5000
-        && request.resource.data.storagePath == 'studentLibraries/' + studentId + '/' + bookId + '.pdf'
+        && request.resource.data.storageProvider == 'supabase'
+        && request.resource.data.storagePath == studentId + '/' + bookId + '.pdf'
         && request.resource.data.size is number
         && request.resource.data.size > 0
         && request.resource.data.size <= 50 * 1024 * 1024

@@ -71,16 +71,6 @@ jobs:
       - name: Audit direct and transitive dependencies
         run: npm audit --audit-level=high
 
-      - name: Set up Node.js 22 for Cloud Functions
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Install Cloud Functions dependencies
-        run: npm --prefix functions install --no-fund --no-audit
-
-      - name: Audit Cloud Functions dependencies
-        run: npm audit --prefix functions --audit-level=moderate
 
   firestore-rules-tests:
     name: Firestore security rule regression tests
@@ -101,4 +91,4 @@ jobs:
         run: npm install --no-fund --no-audit
 
       - name: Test Firestore rules in the local emulator
-        run: npx --yes firebase-tools@15.38.1 emulators:exec --only firestore,storage --project demo-edutrack-security-rules "node --test tests/firestore.rules.test.mjs tests/storage.rules.test.mjs"
+        run: npx --yes firebase-tools@15.38.1 emulators:exec --only firestore --project demo-edutrack-security-rules "node --test tests/firestore.rules.test.mjs"

@@ -34,13 +34,29 @@ jobs:
         run: npm install --no-fund --no-audit
 
 
+      - name: Verify free Supabase feedback configuration
+        env:
+          VITE_SUPABASE_URL: https://rrryzffoarcplzoczgqo.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_ecG4q7khpj5-nl2Lq7SWpg_Se-I8DHX
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$VITE_SUPABASE_URL" || -z "$VITE_SUPABASE_ANON_KEY" ]]; then
+            echo "::error::The Supabase public client configuration in this workflow is missing."
+            exit 1
+          fi
+          if [[ ! "$VITE_SUPABASE_URL" =~ ^https://[a-z0-9-]+\.supabase\.co$ ]]; then
+            echo "::error::VITE_SUPABASE_URL must be the HTTPS URL of the configured Supabase project."
+            exit 1
+          fi
+          echo "Supabase feedback configuration is present."
+
       # Build the normal website for GitHub Pages.
       - name: Build website
         env:
           VITE_BUILD_VERSION: ${{ github.sha }}
-          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.FIREBASE_STORAGE_BUCKET }}
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: https://rrryzffoarcplzoczgqo.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_ecG4q7khpj5-nl2Lq7SWpg_Se-I8DHX
         run: npm run build
 
       # Preserve the website while the mobile bundle is built separately.
@@ -51,9 +67,8 @@ jobs:
       - name: Build mobile update bundle
         env:
           VITE_BUILD_VERSION: ${{ github.sha }}
-          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.FIREBASE_STORAGE_BUCKET }}
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: https://rrryzffoarcplzoczgqo.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_ecG4q7khpj5-nl2Lq7SWpg_Se-I8DHX
         run: npm run build:mobile
 
       # Keep the versioned ZIP on GitHub Pages so Android can download it

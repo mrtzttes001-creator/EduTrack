@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
-import { deleteObject, getBytes, getStorage, ref, uploadBytes } from 'firebase/storage';
-import { db } from '../firebase';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { auth, db } from '../firebase';
 import * as pdfjsLib from 'pdfjs-dist';
 import './library-covers.css';
 import './library-visual-theme.css';
@@ -16,6 +16,7 @@ type LocalBook = {
   savedAt: number;
   lastPage?: number;
   storagePath?: string;
+  storageProvider?: 'supabase' | 'firebase';
   ownerUid?: string;
 };
 
@@ -30,6 +31,67 @@ const DB_NAME = 'EduTrackBooks';
 const STORE_NAME = 'offlineBooks';
 const MAX_PDF_FILE_BYTES = 50 * 1024 * 1024;
 const MAX_PDF_CANVAS_PIXELS = 8_000_000;
+
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+const SUPABASE_LIBRARY_BUCKET = 'student-library';
+let supabaseStorageClient: SupabaseClient | null = null;
+
+function getSupabaseStorageClient(): SupabaseClient {
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+    throw new Error('SUPABASE_STORAGE_NOT_CONFIGURED');
+  }
+  if (!supabaseStorageClient) {
+    supabaseStorageClient = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+  }
+  return supabaseStorageClient;
+}
+
+async function callLibraryStorage(
+  action: 'create-upload-url' | 'create-download-url' | 'delete',
+  bookId: string,
+): Promise<Record<string, unknown>> {
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+    throw new Error('SUPABASE_STORAGE_NOT_CONFIGURED');
+  }
+  const user = auth.currentUser;
+  if (!user) throw new Error('AUTH_REQUIRED');
+  const token = await user.getIdToken();
+  const response = await fetch(SUPABASE_URL + '/functions/v1/student-library-storage', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      Authorization: 'Bearer ' + token,
+    },
+    body: JSON.stringify({ action, bookId }),
+    cache: 'no-store',
+  });
+  const result = await response.json().catch(() => ({})) as Record<string, unknown>;
+  if (!response.ok) {
+    const code = typeof result.error === 'string' ? result.error : 'STORAGE_REQUEST_FAILED';
+    throw new Error(code);
+  }
+  return result;
+}
+
+async function downloadBookFromCloud(bookId: string): Promise<Blob> {
+  const response = await callLibraryStorage('create-download-url', bookId);
+  const signedUrl = typeof response.signedUrl === 'string' ? response.signedUrl : '';
+  if (!signedUrl) throw new Error('BOOK_DOWNLOAD_URL_MISSING');
+  const fileResponse = await fetch(signedUrl, { cache: 'no-store' });
+  if (!fileResponse.ok) throw new Error('BOOK_DOWNLOAD_FAILED');
+  const blob = await fileResponse.blob();
+  if (!(blob instanceof Blob) || blob.size < 8 || blob.size > MAX_PDF_FILE_BYTES) {
+    throw new Error('BOOK_FILE_SIZE_INVALID');
+  }
+  const header = new TextDecoder().decode(await blob.slice(0, 1024).arrayBuffer());
+  if (!header.includes('%PDF-')) throw new Error('BOOK_FILE_NOT_PDF');
+  return new Blob([blob], { type: 'application/pdf' });
+}
+
 
 function openBookDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -57,23 +119,42 @@ function openBookDatabase(): Promise<IDBDatabase> {
 async function uploadBookToCloud(userId: string, book: LocalBook): Promise<LocalBook> {
   if (book.ownerUid !== userId) throw new Error('BOOK_OWNER_MISMATCH');
   if (typeof navigator !== 'undefined' && !navigator.onLine) throw new Error('OFFLINE_CLOUD_SYNC');
-  const storagePath = 'studentLibraries/' + userId + '/' + book.id + '.pdf';
-  const storageRef = ref(getStorage(db.app), storagePath);
+  if (!(book.blob instanceof Blob) || book.blob.size < 8 || book.blob.size > MAX_PDF_FILE_BYTES) {
+    throw new Error('BOOK_FILE_SIZE_INVALID');
+  }
+  const header = new TextDecoder().decode(await book.blob.slice(0, 1024).arrayBuffer());
+  if (!header.includes('%PDF-')) throw new Error('BOOK_FILE_NOT_PDF');
+
+  const signed = await callLibraryStorage('create-upload-url', book.id);
+  const storagePath = typeof signed.path === 'string' ? signed.path : '';
+  const uploadToken = typeof signed.token === 'string' ? signed.token : '';
+  if (!storagePath || !uploadToken || storagePath !== userId + '/' + book.id + '.pdf') {
+    throw new Error('BOOK_UPLOAD_URL_INVALID');
+  }
+
+  const { error } = await getSupabaseStorageClient()
+    .storage
+    .from(SUPABASE_LIBRARY_BUCKET)
+    .uploadToSignedUrl(storagePath, uploadToken, book.blob, {
+      contentType: 'application/pdf',
+    });
+  if (error) throw error;
+
   try {
-    await uploadBytes(storageRef, book.blob, { contentType: 'application/pdf' });
     await setDoc(doc(db, 'studentWorkspace', userId, 'libraryBooks', book.id), {
       title: book.title.slice(0, 180),
       subject: book.subject.slice(0, 80),
       savedAt: book.savedAt,
       lastPage: Math.max(1, Number(book.lastPage) || 1),
       storagePath,
+      storageProvider: 'supabase',
       size: book.blob.size,
       contentType: 'application/pdf',
       updatedAt: serverTimestamp(),
     });
-    return { ...book, storagePath };
+    return { ...book, storagePath, storageProvider: 'supabase' };
   } catch (error) {
-    await deleteObject(storageRef).catch(() => undefined);
+    await callLibraryStorage('delete', book.id).catch(() => undefined);
     throw error;
   }
 }
@@ -446,6 +527,7 @@ export default function Library({ userId, initialSubject = null }: { userId: str
         setBooks(localBooks);
 
         let syncFailures = 0;
+        let legacyFilesNeedingReimport = 0;
         const cloudIds = new Set(docs.map(item => item.id));
         for (const remote of docs) {
           if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -455,26 +537,47 @@ export default function Library({ userId, initialSubject = null }: { userId: str
           try {
           const data = remote.data;
           const storagePath = typeof data.storagePath === 'string' ? data.storagePath : '';
-          if (!storagePath || !storagePath.startsWith('studentLibraries/' + userId + '/')) continue;
+          const isSupabaseFile = data.storageProvider === 'supabase'
+            && storagePath === userId + '/' + remote.id + '.pdf';
           const existing = localBooks.find(book => book.id === remote.id && book.ownerUid === userId);
+
+          // Legacy Firebase Storage is inaccessible on the Spark plan. If this
+          // device still has the original PDF locally, migrate it to Supabase.
+          // If not, preserve the Firestore record and ask the student to re-add
+          // the original PDF instead of silently deleting their book metadata.
+          if (!isSupabaseFile) {
+            if (existing?.blob instanceof Blob) {
+              const migrated = await uploadBookToCloud(userId, existing);
+              await saveLocalBook(migrated);
+              localBooks = localBooks.map(book => book.id === migrated.id ? migrated : book);
+            } else {
+              syncFailures += 1;
+              legacyFilesNeedingReimport += 1;
+            }
+            continue;
+          }
+
           if (!existing) {
-            const bytes = await getBytes(ref(getStorage(db.app), storagePath), MAX_PDF_FILE_BYTES);
+            const blob = await downloadBookFromCloud(remote.id);
             const restored: LocalBook = {
               id: remote.id,
               ownerUid: userId,
               title: typeof data.title === 'string' ? data.title : 'كتاب EduTrack.pdf',
               subject: typeof data.subject === 'string' ? data.subject : 'اللغة العربية',
-              blob: new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }),
+              blob,
               savedAt: Number(data.savedAt) || Date.now(),
               lastPage: Math.max(1, Number(data.lastPage) || 1),
               storagePath,
+              storageProvider: 'supabase',
             };
             await saveLocalBook(restored);
             localBooks = [...localBooks, restored];
           } else {
             const cloudPage = Math.max(1, Number(data.lastPage) || 1);
-            if (existing.storagePath !== storagePath || existing.lastPage !== cloudPage) {
-              const updated = { ...existing, storagePath, lastPage: cloudPage };
+            if (existing.storagePath !== storagePath
+              || existing.storageProvider !== 'supabase'
+              || existing.lastPage !== cloudPage) {
+              const updated: LocalBook = { ...existing, storagePath, storageProvider: 'supabase', lastPage: cloudPage };
               await saveLocalBook(updated);
               localBooks = localBooks.map(book => book.id === updated.id ? updated : book);
             }
@@ -510,7 +613,11 @@ export default function Library({ userId, initialSubject = null }: { userId: str
 
         if (active) {
           setBooks(await getLocalBooks(userId));
-          setCloudSyncStatus(syncFailures ? 'بعض الكتب لم تتزامن؛ بقيت النسخ المحلية متاحة دون إنترنت.' : 'تمت مزامنة المكتبة مع حسابك.');
+          if (legacyFilesNeedingReimport > 0) {
+            setCloudSyncStatus('توجد كتب قديمة كانت محفوظة في Firebase Storage ولم تعد قابلة للتنزيل على الخطة المجانية. أعد إضافة ملفات PDF الأصلية من جهازك لنقلها إلى المكتبة السحابية الجديدة.');
+          } else {
+            setCloudSyncStatus(syncFailures ? 'بعض الكتب لم تتزامن؛ بقيت النسخ المحلية متاحة دون إنترنت.' : 'تمت مزامنة المكتبة مع حسابك.');
+          }
         }
       } catch (error) {
         console.error('[EduTrack] Cloud library sync failed:', error);
@@ -660,7 +767,12 @@ export default function Library({ userId, initialSubject = null }: { userId: str
           setMessage('يلزم الاتصال بالإنترنت لحذف الكتاب من جميع الأجهزة. لم يتم حذف أي نسخة.');
           return;
         }
-        await deleteObject(ref(getStorage(db.app), book.storagePath));
+        if (book.storageProvider === 'supabase') {
+          await callLibraryStorage('delete', book.id);
+        }
+        // Legacy Firebase Storage objects cannot be removed while this project
+        // stays on Spark. Remove their metadata and local copy if the owner
+        // explicitly deletes the book; do not call a billable Firebase API.
         await deleteDoc(doc(db, 'studentWorkspace', userId, 'libraryBooks', book.id));
       }
       await deleteLocalBook(book.id);
@@ -692,7 +804,7 @@ export default function Library({ userId, initialSubject = null }: { userId: str
       </div>
 
       <div className="library-private-note">
-        تُحفظ نسخة محلية للقراءة دون إنترنت، وتُزامَن ملفات PDF مع مساحة Firebase الخاصة بحسابك عند توفر الاتصال.
+        تُحفظ نسخة محلية للقراءة دون إنترنت، وتُزامَن ملفات PDF مع مساحة Supabase الخاصة بحسابك عند توفر الاتصال.
         <small>{cloudSyncStatus}</small>
       </div>
 
