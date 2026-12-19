@@ -144,6 +144,7 @@ test("shared school library is manager-controlled and private by default", () =>
   assert.ok(sharedLibraryFunction.includes('const ADMIN_EMAIL = "hsamalsmwr0@gmail.com"'));
   assert.ok(sharedLibraryFunction.includes("function isAdmin(user: VerifiedUser)"));
   assert.ok(sharedLibraryFunction.includes('action === "student-list" || action === "admin-list"'));
+  assert.ok(sharedLibraryFunction.includes('.in("grade", ["الحادي عشر", "جميع الصفوف"])'));
   assert.ok(sharedLibraryFunction.includes('action === "create-shared-upload-url"'));
   assert.ok(sharedLibraryFunction.includes('action === "publish-shared-book"'));
   assert.ok(sharedLibraryFunction.includes('action === "update-shared-book"'));
