@@ -128,11 +128,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 
 
-/* Six compact items fit the mobile navigation while preserving the new News entry. */
+/* Seven compact items keep feedback directly reachable on mobile. */
 @media(max-width:760px){
   .mobile-bottom-nav{
     display:grid!important;
-    grid-template-columns:repeat(6,minmax(0,1fr))!important;
+    grid-template-columns:repeat(7,minmax(0,1fr))!important;
     gap:2px!important;
   }
   .mobile-bottom-nav button{
