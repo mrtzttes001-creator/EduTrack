@@ -374,7 +374,7 @@ function PdfReader({
       } catch (reason) {
         console.error('EduTrack local PDF reader failed:', reason);
         if (active) {
-          setError('تعذّر فتح نسخة الكتاب المحفوظة. قد تكون النسخة المحلية تالفة أو لم تكتمل مزامنتها. يمكنك إعادة إضافة الملف الأصلي دون حذف النسخة الحالية.');
+          setError('تعذّر تشغيل عارض PDF الداخلي لهذا الملف. يمكنك استخدام العارض البديل أدناه أو فتح الملف في عارض الجهاز.');
           setLoading(false);
         }
       }
