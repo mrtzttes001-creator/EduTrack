@@ -1,0 +1,58 @@
+# EduTrack security hardening status
+
+**Review date:** 2026-12-19  
+**Scope:** GitHub repository, Firebase rules and functions source, and the active Supabase project used by EduTrack.
+
+This document distinguishes controls verified in the repository from controls that still require provider-side setup. A code change is not considered deployed or secure merely because it is committed.
+
+## Controls verified
+
+- Firestore rules use explicit per-collection access rules and a final deny-all rule. Sensitive student records are scoped to the authenticated UID; parent access is constrained by active links and scopes.
+- Storage rules restrict student library and evidence objects to the verified owner and enforce content type and size limits.
+- The EduTrack Supabase project was identified by its feedback table and migrations (project ref `rrryzffoarcplzoczgqo`). Its `public.feedback_reports` table has RLS enabled, a deny-client-access policy, and no SELECT grant to `anon` or `authenticated`. The Supabase security advisor returned no findings for that project during this review.
+- The Supabase feedback Edge Function intentionally has platform `verify_jwt=false` because clients authenticate with Firebase ID tokens, not Supabase Auth JWTs. The handler independently verifies the Firebase RS256 JWT issuer, audience, signature and verified-email claim; it also applies an origin allowlist, bounded request parsing, validation and a daily quota. Do not turn the Supabase gateway JWT check on without migrating the client authentication contract.
+- The browser CSP now limits connection and frame destinations to the platform's Firebase, Supabase, GitHub update and authentication endpoints.
+- GitHub Actions no longer runs `npm audit fix` during builds or deployments. Dependency auditing is a separate, non-mutating CI check for the web app and Cloud Functions.
+- Android Debug builds remain available as CI test artifacts but are no longer published by the normal Android build workflow. The legacy public `android-latest` Debug assets are retired by the next main-branch Android workflow run when the old `app-debug.apk` marker is found. The manual Release workflow verifies the APK signature and rejects a debuggable package before publishing a versioned release.
+
+## Controls that still require provider setup
+
+### Firebase App Check
+
+App Check enforcement remains disabled in Cloud Functions. This is deliberate: no verified App Check provider registration and compatible tokens from both the web client and Android WebView/native app were available to this repository change. Enabling `enforceAppCheck: true` before both clients are configured can block legitimate calls, including AI, feedback and parent invitation flows.
+
+Before enforcement:
+1. Register the web app with an appropriate reCAPTCHA Enterprise or reCAPTCHA v3 provider in Firebase App Check.
+2. Register the Android app with Play Integrity and confirm its package name and signing certificate fingerprints.
+3. Initialize App Check before any callable Cloud Function use in each supported client.
+4. Test valid tokens in production-like staging, then enable enforcement gradually and monitor rejected calls.
+
+### Signed OTA manifests
+
+OTA bundles currently use SHA-256 integrity checks, but the checksum is fetched from the same manifest as the URL. This detects accidental corruption; it does not independently authenticate the publisher if the manifest itself is replaced.
+
+A secure rollout requires an Ed25519 keypair: the private key must be stored only as a protected GitHub Actions secret, while the public key is pinned in every verifier (foreground web client, Android update manager and background runner). The publishing workflow must sign a canonical manifest payload; all clients must reject absent or invalid signatures. Do not switch clients to fail-closed verification until the private secret and all verifier paths are deployed together, otherwise legitimate updates may stop.
+
+### Administrative roles
+
+The manager identity is still bootstrapped through a verified, fixed email address in Firestore rules, Cloud Functions and the Supabase feedback function. The email is an identifier, not a password, but this arrangement is less maintainable than Firebase Custom Claims.
+
+A safe migration requires:
+1. A trusted one-time Admin SDK operation that assigns `role=admin` to the correct Firebase UID.
+2. Refreshing the manager's ID token and verifying the claim in the backend.
+3. Updating Firestore rules, Cloud Functions and the Supabase Edge Function in a coordinated release.
+4. Removing the legacy email fallback only after the claim has been confirmed in every service.
+
+Do not change authorization rules to require a claim until the current manager account has successfully received it.
+
+## Dependency lockfiles
+
+The current repository does not contain a root `package-lock.json` or a Cloud Functions lockfile. Therefore, switching these workflows to `npm ci` immediately would fail. Automatic `npm audit fix` has been removed because it mutates the resolved dependency tree during CI. Commit generated lockfiles for both dependency roots before moving the workflows to strict `npm ci` installs.
+
+## Android signing continuity
+
+The historical public Android asset was generated by `assembleDebug`, not by the signed Release workflow. A signed Release APK may not install over an already installed Debug-signed APK because Android requires matching signing certificates for in-place updates. The Release workflow now records the signing certificate fingerprint in `EduTrack.apk.signing.txt`; compare it with the installed app's signer before attempting an in-place upgrade. If the signer differs, back up any local-only data and plan a controlled reinstall.
+
+## Operational rule
+
+Never publish a change that enables a security control before its corresponding clients, keys, provider configuration, tests and rollback path are ready. For App Check, OTA signatures and Custom Claims, a coordinated deployment is required.

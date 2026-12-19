@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { test } from "node:test";
+
+const html = readFileSync("index.html", "utf8");
+const androidCi = readFileSync(".github/workflows/android-apk.yml", "utf8");
+const androidRelease = readFileSync(".github/workflows/android-release.yml", "utf8");
+
+function directive(name) {
+  const match = html.match(/Content-Security-Policy" content="([^"]+)"/i);
+  assert.ok(match, "Content-Security-Policy meta tag must exist");
+  const value = match[1].split(";").map(item => item.trim()).find(item => item.startsWith(name + " "));
+  assert.ok(value, "CSP directive " + name + " must exist");
+  return value;
+}
+
+test("CSP connection and frame destinations are explicit allowlists", () => {
+  const connect = directive("connect-src").split(/\s+/);
+  const frames = directive("frame-src").split(/\s+/);
+
+  assert.equal(connect.includes("https:"), false, "connect-src must not allow every HTTPS host");
+  assert.equal(connect.includes("wss:"), false, "connect-src must not allow every secure WebSocket host");
+  assert.equal(frames.includes("https:"), false, "frame-src must not allow every HTTPS host");
+
+  for (const host of [
+    "https://*.googleapis.com",
+    "https://*.supabase.co",
+    "https://us-central1-edutrack-13bae.cloudfunctions.net",
+    "wss://*.supabase.co",
+    "https://mrtzttes001-creator.github.io",
+    "https://github.com",
+  ]) assert.ok(connect.includes(host), "connect-src must allow " + host);
+
+  for (const host of [
+    "https://accounts.google.com",
+    "https://www.google.com",
+    "https://recaptcha.google.com",
+  ]) assert.ok(frames.includes(host), "frame-src must allow " + host);
+});
+
+test("Debug Android builds are CI artifacts, never public releases", () => {
+  assert.ok(androidCi.includes("assembleDebug"));
+  assert.ok(androidCi.includes("edutrack-android-debug-qa"));
+  assert.equal(androidCi.includes("softprops/action-gh-release"), false);
+  assert.equal(androidCi.includes("Publish standalone APK for everyone"), false);
+  assert.ok(androidCi.includes("retire-legacy-debug-release"));
+});
+
+test("the public Android release workflow signs and verifies a non-debug APK", () => {
+  assert.ok(androidRelease.includes("assembleRelease"));
+  assert.ok(androidRelease.includes("apksigner"));
+  assert.ok(androidRelease.includes("verify --verbose --print-certs"));
+  assert.ok(androidRelease.includes("application-debuggable"));
+});
+
+test("CI workflows never auto-repair dependencies during deployment", () => {
+  const paths = readdirSync(".github/workflows").filter(path => path.endsWith(".yml"));
+  for (const path of paths) {
+    const workflow = readFileSync(".github/workflows/" + path, "utf8");
+    assert.equal(workflow.includes("npm audit fix"), false, path + " must not mutate dependencies with npm audit fix");
+  }
+});

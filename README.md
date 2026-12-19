@@ -145,22 +145,14 @@ EduTrack ليست نظام إدارة مدرسة متكاملاً لإدارة �
 
 ## تنزيل تطبيق Android | Android APK
 
-يمكن تنزيل نسخة Android المنشورة مباشرة من صفحة الإصدارات العامة على GitHub:
+توزيع ملفات Android العامة متوقف مؤقتاً إلى أن يُنشر إصدار إنتاج موقّع ويُتحقق من هوية شهادة التوقيع.
 
-- **تنزيل مباشر:** [EduTrack.apk](https://github.com/mrtzttes001-creator/EduTrack/releases/download/android-latest/EduTrack.apk)
 - **صفحة الإصدارات:** https://github.com/mrtzttes001-creator/EduTrack/releases
+- **مسار إصدار Android الموقّع:** [android-release.yml](https://github.com/mrtzttes001-creator/EduTrack/blob/main/.github/workflows/android-release.yml)
 
-### طريقة التثبيت
-1. افتح رابط التنزيل المباشر من هاتف Android.
-2. نزّل ملف `EduTrack.apk`.
-3. افتح الملف من مجلد التنزيلات.
-4. إذا طلب Android الإذن، اسمح بالتثبيت من هذا المصدر الذي استخدمته لتنزيل الملف.
-5. أكمل التثبيت ثم افتح EduTrack.
+**تنبيه أمني:** كانت قناة التنزيل القديمة `android-latest` تحتوي حزمة ناتجة عن `assembleDebug`. لا تستخدم أي ملف Debug للتثبيت الإنتاجي. أصبحت حزم Debug مخصصة لاختبارات GitHub Actions فقط، ولا تُنشر كإصدار عام. يصدر مسار Release حزمة موقّعة بعد التحقق من التوقيع وعدم تفعيل وضع Debug.
 
-إذا منع الهاتف التثبيت، راجع إعدادات Android الخاصة بتثبيت التطبيقات من المصدر المستخدم، ولا تمنح هذا الإذن لمصادر غير موثوقة.
-
-### ملاحظة حول نوع الإصدار
-الملف المنشور حالياً يُبنى بواسطة مهمة Android في GitHub Actions باستخدام `assembleDebug`. لذلك فهو **APK قابل للتثبيت والاختبار**، وليس إصدار إنتاج (Production) موقّعاً بمفتاح نشر خاص. قبل التوزيع الرسمي واسع النطاق، ينبغي إعداد توقيع إصدار Release، وحفظ مفاتيح التوقيع خارج المستودع، واختبار النسخة الموقعة.
+قد لا تُثبت الحزمة الموقّعة كتحديث فوق نسخة Debug سابقة بسبب اختلاف شهادة التوقيع. قبل الانتقال، يجب مقارنة بصمة شهادة النسخة المثبتة بالنسخة الجديدة أو أخذ نسخة احتياطية ثم إعادة التثبيت عند الحاجة.
 
 ## تشغيل المشروع محلياً | Local Setup
 
@@ -198,7 +190,6 @@ EduTrack/
 ├── firestore.rules
 ├── index.html
 ├── package.json
-├── package-lock.json
 ├── tsconfig.json
 ├── vite.config.ts
 └── README.md

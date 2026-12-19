@@ -61,17 +61,26 @@ jobs:
       - name: Install dependencies
         run: npm install --no-fund --no-audit
 
-      - name: Apply compatible dependency security patches
-        run: npm audit fix --no-fund
 
       - name: Test background update notification behavior
-        run: npm run test:background
+        run: npm test
 
       - name: Inspect security-sensitive dependency versions
         run: npm ls @grpc/grpc-js esbuild postcss pdfjs-dist tar --all
 
       - name: Audit direct and transitive dependencies
         run: npm audit --audit-level=high
+
+      - name: Set up Node.js 22 for Cloud Functions
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Cloud Functions dependencies
+        run: npm --prefix functions install --no-fund --no-audit
+
+      - name: Audit Cloud Functions dependencies
+        run: npm audit --prefix functions --audit-level=moderate
 
   firestore-rules-tests:
     name: Firestore security rule regression tests
