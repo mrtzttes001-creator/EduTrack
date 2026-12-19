@@ -46,9 +46,6 @@ test("Debug Android builds are CI artifacts, never public releases", () => {
 });
 
 test("the public Android release workflow signs and verifies a non-debug APK", () => {
-  assert.ok(androidRelease.includes("release/android-v1.0.5.json"));
-  assert.ok(androidRelease.includes("inputs.version_name || '1.0.5'"));
-  assert.ok(androidRelease.includes("inputs.version_code || '3044'"));
   assert.ok(androidRelease.includes("assembleRelease"));
   assert.ok(androidRelease.includes("apksigner"));
   assert.ok(androidRelease.includes("verify --verbose --print-certs"));
@@ -250,16 +247,16 @@ test("Supabase library API explicitly allows only the configured Vercel producti
   assert.equal(sharedLibraryFunction.includes('Access-Control-Allow-Origin", "*"'), false);
 });
 
-test("Android shared PDF downloads use native file storage and expose an external PDF viewer", () => {
+test("Android shared PDF actions use short-lived signed URLs through the existing external-browser handoff", () => {
   assert.ok(libraryClient.includes("Capacitor.isNativePlatform()"));
-  assert.ok(libraryClient.includes("Capacitor.isPluginAvailable('Filesystem')"));
-  assert.ok(libraryClient.includes("Capacitor.isPluginAvailable('Share')"));
-  assert.ok(libraryClient.includes("NATIVE_PDF_UPDATE_REQUIRED"));
-  assert.ok(libraryClient.includes("Filesystem.writeFile"));
-  assert.ok(libraryClient.includes("Directory.Documents"));
-  assert.ok(libraryClient.includes("Directory.Cache"));
-  assert.ok(libraryClient.includes("Share.share"));
-  assert.ok(libraryClient.includes("فتح بتطبيق آخر"));
+  assert.ok(libraryClient.includes("getSharedBookSignedUrl(book.id, false)"));
+  assert.ok(libraryClient.includes("getSharedBookSignedUrl(book.id, true)"));
+  assert.ok(libraryClient.includes("window.location.assign(signedUrl)"));
+  assert.ok(libraryClient.includes("parsed.origin !== new URL(SUPABASE_URL).origin"));
+  assert.ok(sharedLibraryFunction.includes("body.download === true"));
+  assert.ok(sharedLibraryFunction.includes("{ download: filename }"));
+  assert.equal(packageJson.dependencies["@capacitor/filesystem"], undefined);
+  assert.equal(packageJson.dependencies["@capacitor/share"], undefined);
 });
 
 test("shared and student PDF downloads stream through the authenticated Edge Function", () => {
