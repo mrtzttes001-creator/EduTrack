@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { Directory, Filesystem } from '@capacitor/filesystem';
-import { Share } from '@capacitor/share';
 import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { auth, db } from '../firebase';
@@ -85,7 +83,7 @@ async function callLibraryStorage(
   return result;
 }
 
-async function callSharedLibraryApi(action: 'student-list' | 'create-shared-download-url', bookId?: string): Promise<Record<string, unknown>> {
+async function callSharedLibraryApi(action: 'student-list' | 'create-shared-download-url', bookId?: string, download = false): Promise<Record<string, unknown>> {
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) throw new Error('SUPABASE_STORAGE_NOT_CONFIGURED');
   const user = auth.currentUser;
   if (!user) throw new Error('AUTH_REQUIRED');
@@ -93,7 +91,7 @@ async function callSharedLibraryApi(action: 'student-list' | 'create-shared-down
   const response = await fetch(SUPABASE_URL + '/functions/v1/student-library-storage', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + token },
-    body: JSON.stringify({ action, ...(bookId ? { bookId } : {}) }),
+    body: JSON.stringify({ action, ...(bookId ? { bookId } : {}), ...(download ? { download: true } : {}) }),
     cache: 'no-store',
   });
   const result = await response.json().catch(() => ({})) as Record<string, unknown>;
@@ -134,46 +132,15 @@ async function downloadBookFromCloud(bookId: string): Promise<Blob> {
   return fetchPrivateLibraryPdf('download-student-book', bookId);
 }
 
-async function blobToBase64(blob: Blob): Promise<string> {
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  const chunkSize = 0x8000;
-  let binary = '';
-  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length)));
+async function getSharedBookSignedUrl(bookId: string, download = false): Promise<string> {
+  const result = await callSharedLibraryApi('create-shared-download-url', bookId, download);
+  const signedUrl = typeof result.signedUrl === 'string' ? result.signedUrl : '';
+  if (!signedUrl) throw new Error('BOOK_SIGNED_URL_MISSING');
+  const parsed = new URL(signedUrl);
+  if (parsed.protocol !== 'https:' || parsed.origin !== new URL(SUPABASE_URL).origin) {
+    throw new Error('BOOK_SIGNED_URL_INVALID');
   }
-  return btoa(binary);
-}
-
-function hasNativePdfFileSupport(): boolean {
-  return Capacitor.isNativePlatform()
-    && Capacitor.isPluginAvailable('Filesystem')
-    && Capacitor.isPluginAvailable('Share');
-}
-
-function safePdfFilename(title: string): string {
-  const cleaned = title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(0, 140) || 'book';
-  return cleaned.toLowerCase().endsWith('.pdf') ? cleaned : cleaned + '.pdf';
-}
-
-async function savePdfToAndroid(blob: Blob, title: string, directory: Directory): Promise<string> {
-  if (!hasNativePdfFileSupport()) throw new Error('NATIVE_PDF_UPDATE_REQUIRED');
-  const filename = safePdfFilename(title);
-  const saved = await Filesystem.writeFile({
-    path: 'EduTrack/' + filename,
-    data: await blobToBase64(blob),
-    directory,
-    recursive: true,
-  });
-  return saved.uri;
-}
-
-async function openPdfWithAndroidViewer(blob: Blob, title: string): Promise<void> {
-  const uri = await savePdfToAndroid(blob, title, Directory.Cache);
-  await Share.share({
-    title,
-    url: uri,
-    dialogTitle: 'فتح الكتاب باستخدام تطبيق PDF',
-  });
+  return signedUrl;
 }
 
 
@@ -539,14 +506,6 @@ function PdfReader({
             <strong>{title}</strong>
             <small>{pdfDocument ? 'كتاب PDF · ' + pdfDocument.numPages + ' صفحة' : 'عارض الكتب'}</small>
           </div>
-          {hasNativePdfFileSupport() && (
-            <button type="button" className="pdf-reader-page-button" onClick={() => {
-              void openPdfWithAndroidViewer(file, title).catch(reason => {
-                console.error('[EduTrack] Android PDF handoff failed:', reason);
-                setError('تعذّر فتح الملف في تطبيق خارجي. تحقق من وجود قارئ PDF على الجهاز.');
-              });
-            }}>فتح بتطبيق آخر</button>
-          )}
         </div>
         <div className="pdf-reader-controls">
           <button type="button" className="pdf-reader-page-button pdf-reader-top-page-button" disabled={!pdfDocument || page <= 1} onClick={() => changePage(page - 1)}>السابق</button>
@@ -958,8 +917,13 @@ export default function Library({ userId, initialSubject = null }: { userId: str
   }
 
   async function openSharedBook(book: SharedBook) {
-    setMessage('جارٍ تحميل الكتاب من المكتبة المدرسية...');
+    setMessage(Capacitor.isNativePlatform() ? 'جارٍ فتح الكتاب في متصفح الجهاز...' : 'جارٍ تحميل الكتاب من المكتبة المدرسية...');
     try {
+      if (Capacitor.isNativePlatform()) {
+        const signedUrl = await getSharedBookSignedUrl(book.id, false);
+        window.location.assign(signedUrl);
+        return;
+      }
       const blob = await fetchSharedBookBlob(book);
       setOpened({ id: 'shared-' + book.id, title: book.title, blob, lastPage: 1 });
       setMessage('');
@@ -972,17 +936,14 @@ export default function Library({ userId, initialSubject = null }: { userId: str
   async function downloadSharedBook(book: SharedBook) {
     setMessage('جارٍ تجهيز تنزيل الكتاب...');
     try {
-      const blob = await fetchSharedBookBlob(book);
-      const filename = safePdfFilename(book.title);
       if (Capacitor.isNativePlatform()) {
-        if (!hasNativePdfFileSupport()) {
-          setMessage('يتطلب حفظ الكتب داخل التطبيق تحديث EduTrack 1.0.5. يمكنك استخدام نسخة الويب مؤقتاً.');
-          return;
-        }
-        await savePdfToAndroid(blob, filename, Directory.Documents);
-        setMessage('تم حفظ الكتاب في مجلد المستندات على جهازك.');
+        const signedUrl = await getSharedBookSignedUrl(book.id, true);
+        window.location.assign(signedUrl);
+        setMessage('جارٍ فتح تنزيل الكتاب في متصفح الجهاز...');
         return;
       }
+      const blob = await fetchSharedBookBlob(book);
+      const filename = book.title.toLowerCase().endsWith('.pdf') ? book.title : book.title + '.pdf';
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
