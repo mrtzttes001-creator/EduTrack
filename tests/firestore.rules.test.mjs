@@ -321,6 +321,17 @@ test('cloud library metadata is private and accepts only bounded PDF references'
     contentType: 'application/pdf',
     updatedAt: serverTimestamp(),
   }));
+  await assertFails(setDoc(doc(studentA, 'studentWorkspace/student-a/libraryBooks/legacy-firebase'), {
+    title: 'legacy.pdf',
+    subject: 'Business',
+    savedAt: Date.now(),
+    lastPage: 1,
+    storagePath: 'studentLibraries/student-a/legacy-firebase.pdf',
+    storageProvider: 'firebase',
+    size: 1024,
+    contentType: 'application/pdf',
+    updatedAt: serverTimestamp(),
+  }));
 });
 
 test('alarm preferences are private to the owner and bounded', async () => {
