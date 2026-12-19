@@ -40,7 +40,14 @@ function respond(status: number, body: Record<string, unknown>, origin: string |
 
 function pdfDownloadHeaders(origin: string | null, filename: string, contentLength: string | null): Headers {
   const headers = corsHeaders(origin);
-  const safeAsciiName = filename.replace(/[\\\\/\r\n"]/g, "_").replace(/[^\x20-\x7E]/g, "_").slice(0, 140) || "book.pdf";
+  const safeAsciiName = filename
+    .split(String.fromCharCode(92)).join("_")
+    .split("/").join("_")
+    .split(String.fromCharCode(13)).join("_")
+    .split(String.fromCharCode(10)).join("_")
+    .replace(/"/g, "_")
+    .replace(/[^\x20-\x7E]/g, "_")
+    .slice(0, 140) || "book.pdf";
   const encodedName = encodeURIComponent(filename).replace(/['()*]/g, (char) => "%" + char.charCodeAt(0).toString(16).toUpperCase());
   headers.set("Content-Type", "application/pdf");
   headers.set("Content-Disposition", 'attachment; filename="' + safeAsciiName + '"; filename*=UTF-8\'\'' + encodedName);
