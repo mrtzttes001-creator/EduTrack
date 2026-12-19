@@ -289,3 +289,120 @@
     border-radius:11px 14px 14px 11px!important;
   }
 }
+
+
+/* Distinct school-owned catalogue and student-owned private shelf. */
+.library-page .library-shared-subject-section{
+  display:grid;
+  gap:10px;
+  padding:16px;
+  border:1px solid rgba(222,181,111,.24);
+  border-radius:17px;
+  background:linear-gradient(145deg,rgba(24,21,16,.86),rgba(10,11,11,.92));
+}
+.library-page .library-shared-description{
+  margin:0;
+  color:#c8b99e;
+  font-size:12px;
+  line-height:1.8;
+}
+.library-page .library-personal-heading{
+  margin-top:10px!important;
+}
+.library-page .library-official-book-card{
+  border-color:rgba(236,199,129,.42)!important;
+}
+.library-page .library-official-book-card .library-book-cover:after{
+  content:"كتاب الإدارة";
+  position:absolute;
+  z-index:3;
+  top:10px;
+  left:10px;
+  padding:5px 8px;
+  border:1px solid rgba(238,204,145,.42);
+  border-radius:999px;
+  color:#f5dfb8;
+  background:rgba(7,8,8,.78);
+  font-size:9px;
+  font-weight:800;
+}
+.library-page .library-book-edit-overlay{
+  position:fixed;
+  inset:0;
+  z-index:1600;
+  display:grid;
+  place-items:center;
+  padding:16px;
+  background:rgba(0,0,0,.78);
+  backdrop-filter:blur(8px);
+}
+.library-page .library-book-edit-dialog{
+  display:grid;
+  gap:14px;
+  width:min(480px,100%);
+  max-height:min(86vh,720px);
+  overflow:auto;
+  padding:20px;
+  border:1px solid rgba(222,181,111,.36);
+  border-radius:18px;
+  color:#f3ecdf;
+  background:linear-gradient(145deg,#1d1a15,#0d0e0e);
+  box-shadow:0 24px 70px rgba(0,0,0,.6);
+}
+.library-page .library-book-edit-dialog label{
+  display:grid;
+  gap:7px;
+  color:#e9d7b9;
+  font-size:12px;
+  font-weight:700;
+}
+.library-page .library-book-edit-dialog input,
+.library-page .library-book-edit-dialog select{
+  width:100%;
+  min-height:44px;
+  padding:10px 12px;
+  border:1px solid rgba(222,181,111,.3);
+  border-radius:10px;
+  color:#f3ecdf;
+  background:#090a0a;
+  font:inherit;
+}
+.library-page .library-book-edit-dialog p{
+  margin:0;
+  color:#b8ad9a;
+  font-size:11px;
+  line-height:1.8;
+}
+.library-page .library-book-edit-dialog .book-actions{
+  display:flex;
+  gap:9px;
+  flex-wrap:wrap;
+}
+.library-page .library-book-edit-dialog .book-action{
+  min-width:120px;
+}
+.pdf-reader-stage iframe{
+  display:block;
+  width:100%;
+  min-height:65vh;
+  border:0;
+  background:#fff;
+}
+.pdfjs-error a{
+  display:inline-flex;
+  align-self:center;
+  margin-top:8px;
+  padding:9px 14px;
+  border:1px solid rgba(222,181,111,.4);
+  border-radius:9px;
+  color:#f1d7a2;
+  background:#17140f;
+  text-decoration:none;
+  font-weight:700;
+}
+@media(max-width:600px){
+  .library-page .library-shared-subject-section{padding:11px;border-radius:14px}
+  .library-page .library-book-edit-dialog{padding:15px}
+  .library-page .library-book-edit-dialog .book-actions{flex-direction:column}
+  .library-page .library-book-edit-dialog .book-action{width:100%}
+}
