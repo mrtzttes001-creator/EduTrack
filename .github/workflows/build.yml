@@ -35,6 +35,10 @@ jobs:
 
       - name: Test Firebase credential normalization
         run: python3 tests/normalize-gcp-service-account.test.py
+      - name: Set up Node.js 22 for Firebase Functions
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Build Firebase Cloud Functions
         run: npm --prefix functions install --no-fund --no-audit && npm --prefix functions run build
       - name: Build application
