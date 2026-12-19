@@ -319,7 +319,7 @@ test("Firebase Hosting publishes the Vite build as a root-served single-page app
   assert.equal(firebaseConfig.hosting.public, "dist");
   assert.ok(firebaseConfig.hosting.rewrites.some(rule => rule.source === "**" && rule.destination === "/index.html"));
   assert.ok(viteConfiguration.includes("environment.FIREBASE_BUILD === '1'"));
-  assert.ok(firebaseHostingWorkflow.includes('FIREBASE_BUILD: "1"'));
+  assert.ok(firebaseHostingWorkflow.includes("FIREBASE_BUILD: '1'"));
   assert.ok(firebaseHostingWorkflow.includes("firebase deploy --only hosting"));
   assert.ok(firebaseHostingWorkflow.includes("edutrack-13bae"));
 });
