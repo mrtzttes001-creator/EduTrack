@@ -49,7 +49,6 @@ jobs:
           if (!scriptMatch || !scriptMatch[1].startsWith('/assets/')) {
             throw new Error('Vercel build did not emit a root-relative JavaScript entrypoint.');
           }
-          }
           if (html.includes('/EduTrack/assets/')) {
             throw new Error('Vercel build contains the GitHub Pages project subpath.');
           }
