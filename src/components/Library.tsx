@@ -8,6 +8,11 @@ import './library-visual-theme.css';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
+type SharedBook = {
+  id: string; title: string; subject: string; grade: string; description: string;
+  file_size: number; published: boolean; created_at: string;
+};
+
 type LocalBook = {
   id: string;
   title: string;
@@ -74,6 +79,22 @@ async function callLibraryStorage(
     const code = typeof result.error === 'string' ? result.error : 'STORAGE_REQUEST_FAILED';
     throw new Error(code);
   }
+  return result;
+}
+
+async function callSharedLibraryApi(action: 'student-list' | 'create-shared-download-url', bookId?: string): Promise<Record<string, unknown>> {
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) throw new Error('SUPABASE_STORAGE_NOT_CONFIGURED');
+  const user = auth.currentUser;
+  if (!user) throw new Error('AUTH_REQUIRED');
+  const token = await user.getIdToken();
+  const response = await fetch(SUPABASE_URL + '/functions/v1/student-library-storage', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + token },
+    body: JSON.stringify({ action, ...(bookId ? { bookId } : {}) }),
+    cache: 'no-store',
+  });
+  const result = await response.json().catch(() => ({})) as Record<string, unknown>;
+  if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'SHARED_LIBRARY_REQUEST_FAILED');
   return result;
 }
 
@@ -490,6 +511,9 @@ function PdfReader({
 
 export default function Library({ userId, initialSubject = null }: { userId: string; initialSubject?: string | null }) {
   const [books, setBooks] = useState<LocalBook[]>([]);
+  const [sharedBooks, setSharedBooks] = useState<SharedBook[]>([]);
+  const [sharedBooksLoading, setSharedBooksLoading] = useState(true);
+  const [sharedBooksError, setSharedBooksError] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveProgress, setSaveProgress] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -508,6 +532,20 @@ export default function Library({ userId, initialSubject = null }: { userId: str
   useEffect(() => {
     setSelectedSubject(initialSubject && subjects.some(subject => subject.name === initialSubject) ? initialSubject : null);
   }, [initialSubject]);
+
+  useEffect(() => {
+    let active = true;
+    void callSharedLibraryApi('student-list').then(result => {
+      if (!active) return;
+      const rows = Array.isArray(result.books) ? result.books as SharedBook[] : [];
+      setSharedBooks(rows.filter(book => book && book.published === true));
+      setSharedBooksError('');
+    }).catch(error => {
+      console.error('[EduTrack] Shared school library could not be loaded:', error);
+      if (active) setSharedBooksError('تعذّر تحميل الكتب المنشورة. تحقق من الاتصال ثم أعد المحاولة.');
+    }).finally(() => { if (active) setSharedBooksLoading(false); });
+    return () => { active = false; };
+  }, [userId]);
 
   useEffect(() => {
     requestPersistentLocalStorage();
@@ -793,6 +831,50 @@ export default function Library({ userId, initialSubject = null }: { userId: str
     setOpened({ id: book.id, title: book.title, blob: book.blob, lastPage: book.lastPage || 1 });
   }
 
+  async function fetchSharedBookBlob(book: SharedBook): Promise<Blob> {
+    const response = await callSharedLibraryApi('create-shared-download-url', book.id);
+    const signedUrl = typeof response.signedUrl === 'string' ? response.signedUrl : '';
+    if (!signedUrl) throw new Error('BOOK_DOWNLOAD_URL_MISSING');
+    const fileResponse = await fetch(signedUrl, { cache: 'no-store' });
+    if (!fileResponse.ok) throw new Error('BOOK_DOWNLOAD_FAILED');
+    const blob = await fileResponse.blob();
+    if (blob.size < 8 || blob.size > MAX_PDF_FILE_BYTES) throw new Error('BOOK_FILE_SIZE_INVALID');
+    const header = new TextDecoder().decode(await blob.slice(0, 1024).arrayBuffer());
+    if (!header.includes('%PDF-')) throw new Error('BOOK_FILE_NOT_PDF');
+    return new Blob([blob], { type: 'application/pdf' });
+  }
+
+  async function openSharedBook(book: SharedBook) {
+    setMessage('جارٍ تحميل الكتاب من المكتبة المدرسية...');
+    try {
+      const blob = await fetchSharedBookBlob(book);
+      setOpened({ id: 'shared-' + book.id, title: book.title, blob, lastPage: 1 });
+      setMessage('');
+    } catch (error) {
+      console.error('[EduTrack] Shared book open failed:', error);
+      setMessage('تعذّر فتح الكتاب السحابي. تحقق من الاتصال ثم أعد المحاولة.');
+    }
+  }
+
+  async function downloadSharedBook(book: SharedBook) {
+    setMessage('جارٍ تجهيز تنزيل الكتاب...');
+    try {
+      const blob = await fetchSharedBookBlob(book);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = book.title.toLowerCase().endsWith('.pdf') ? book.title : book.title + '.pdf';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      setMessage('بدأ تنزيل الكتاب إلى جهازك.');
+    } catch (error) {
+      console.error('[EduTrack] Shared book download failed:', error);
+      setMessage('تعذّر تنزيل الكتاب. تحقق من الاتصال ثم أعد المحاولة.');
+    }
+  }
+
   const selectedSubjectDetails = subjects.find(subject => subject.name === selectedSubject) || null;
 
   return (
@@ -806,6 +888,36 @@ export default function Library({ userId, initialSubject = null }: { userId: str
       <div className="library-private-note">
         تُحفظ نسخة محلية للقراءة دون إنترنت، وتُزامَن ملفات PDF مع مساحة Supabase الخاصة بحسابك عند توفر الاتصال.
         <small>{cloudSyncStatus}</small>
+      </div>
+
+      <div className="library-shared-section">
+        <div className="section-heading library-books-heading">
+          <div><span className="section-kicker">SCHOOL PUBLISHED BOOKS</span><h2>كتب الإدارة المنشورة</h2></div>
+          <span className="muted-date">{sharedBooks.length} كتاب مشترك</span>
+        </div>
+        <p className="library-shared-description">كتب ترفعها إدارة EduTrack مرة واحدة وتتاح لجميع الطلاب من مساحة سحابية مشتركة.</p>
+        {sharedBooksLoading ? <p className="library-message">جارٍ تحميل الكتب المنشورة...</p>
+          : sharedBooksError ? <p className="library-message" role="alert">{sharedBooksError}</p>
+          : sharedBooks.length ? <div className="library-book-grid">{sharedBooks.map(book => {
+            const details = subjects.find(subject => subject.name === book.subject);
+            return <article className="library-book-card" key={book.id}>
+              <div className={'library-book-cover library-cover--' + (details?.art || 'arabic')}>
+                <small>EDUTRACK · مكتبة المدرسة</small>
+                <span className="library-book-cover-mark" aria-hidden="true">{details?.icon || 'ك'}</span>
+                <strong>{book.title.replace(/\.pdf$/i, '')}</strong>
+                <em>{book.subject} · {book.grade}</em>
+                <span className="library-book-cover-bottom">EDU · {new Date(book.created_at).getFullYear()}</span>
+              </div>
+              <div className="library-book-details">
+                {book.description && <p>{book.description}</p>}
+                <small>PDF · {(Number(book.file_size) / (1024 * 1024)).toFixed(1)} MB</small>
+                <div className="book-actions">
+                  <button type="button" className="primary-btn book-action" onClick={() => void openSharedBook(book)}>فتح وقراءة</button>
+                  <button type="button" className="outline-btn book-action" onClick={() => void downloadSharedBook(book)}>تنزيل PDF</button>
+                </div>
+              </div>
+            </article>;
+          })}</div> : <div className="library-empty-card"><span aria-hidden="true">▤</span><b>لا توجد كتب منشورة حالياً</b><p>ستظهر هنا الكتب التي تنشرها إدارة المنصة لجميع الطلاب.</p></div>}
       </div>
 
       {!selectedSubject && (
