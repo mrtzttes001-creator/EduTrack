@@ -28,7 +28,9 @@ jobs:
         with:
           node-version: 24
       - name: Install dependencies
-        run: npm install      - name: Run standalone security and background regression tests
+        run: npm install --no-fund --no-audit
+
+      - name: Run standalone security and background regression tests
         run: npm test
 
       - name: Test Firebase credential normalization
