@@ -56,7 +56,6 @@ async function callSupabaseFeedback(payload: Record<string, unknown>) {
 
 function errorMessage(error: unknown, fallback: string): string {
   const value = error && typeof error === 'object' ? error as { code?: unknown; message?: unknown } : {};
-  const code = typeof value.code === 'string' ? value.code.toLowerCase() : '';
   const message = typeof value.message === 'string' ? value.message : '';
   if (message) return message;
   return fallback;
