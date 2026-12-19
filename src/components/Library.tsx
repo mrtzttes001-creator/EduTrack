@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Capacitor } from '@capacitor/core';
 import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { auth, db } from '../firebase';
