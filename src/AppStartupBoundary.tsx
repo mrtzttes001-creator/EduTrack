@@ -14,7 +14,10 @@ export default class AppStartupBoundary extends React.Component<Props, State> {
 
   static getDerivedStateFromError(error: unknown): State {
     return {
-      error: error instanceof Error ? error.message : String(error),
+      // Detailed exception messages are intentionally restricted to development.
+      error: import.meta.env.DEV
+        ? (error instanceof Error ? error.message : String(error))
+        : 'STARTUP_FAILED',
     };
   }
 
@@ -33,7 +36,9 @@ export default class AppStartupBoundary extends React.Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
-    console.error('[EduTrack] Application startup failed:', error, info.componentStack);
+    if (import.meta.env.DEV) {
+      console.error('[EduTrack] Application startup failed:', error, info.componentStack);
+    }
   }
 
   render() {
@@ -60,22 +65,24 @@ export default class AppStartupBoundary extends React.Component<Props, State> {
           <p style={{ margin: 0, color: '#b8ad9a', lineHeight: 1.8 }}>
             حدث خطأ أثناء تجهيز الواجهة. لم يتم تأكيد سلامة حزمة التحديث الحالية.
           </p>
-          <pre
-            style={{
-              maxWidth: 'min(680px, 84vw)',
-              overflowWrap: 'anywhere',
-              whiteSpace: 'pre-wrap',
-              direction: 'ltr',
-              color: '#f0b8ae',
-              background: '#15130f',
-              borderRadius: '12px',
-              padding: '12px',
-              fontSize: '12px',
-              textAlign: 'left',
-            }}
-          >
-            {this.state.error}
-          </pre>
+          {import.meta.env.DEV && (
+            <pre
+              style={{
+                maxWidth: 'min(680px, 84vw)',
+                overflowWrap: 'anywhere',
+                whiteSpace: 'pre-wrap',
+                direction: 'ltr',
+                color: '#f0b8ae',
+                background: '#15130f',
+                borderRadius: '12px',
+                padding: '12px',
+                fontSize: '12px',
+                textAlign: 'left',
+              }}
+            >
+              {this.state.error}
+            </pre>
+          )}
           <button
             type="button"
             onClick={() => window.location.reload()}
