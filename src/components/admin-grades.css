@@ -19,8 +19,13 @@
 .admin-student-workspace{display:grid;gap:14px;min-width:0}
 .admin-student-profile{background:linear-gradient(120deg,#143a38,#122c33)}
 .admin-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.admin-section-heading h2{margin:7px 0 4px;color:#e6efec;font-size:20px}
-.admin-section-heading p{margin:0;color:#91aaa6;font-size:10px;direction:ltr;text-align:right}
+.admin-section-heading h2{margin:7px 0 12px;color:#e6efec;font-size:20px}
+.admin-student-identity{flex:1;min-width:0}
+.admin-student-meta{display:grid;gap:8px;max-width:620px;margin-top:10px}
+.admin-student-meta-row{display:grid;grid-template-columns:116px minmax(0,1fr);align-items:start;gap:12px;padding:8px 10px;border:1px solid #31504d;border-radius:9px;background:#0d252b70}
+.admin-student-meta-row>span{color:#9db5ae;font-size:10px;line-height:1.6}
+.admin-student-meta-value{min-width:0;color:#e2ece5;font-size:11px;font-weight:600;line-height:1.7;overflow-wrap:anywhere}
+.admin-student-meta-value.is-ltr{direction:ltr;text-align:right;unicode-bidi:plaintext;font-family:Manrope,Arial,sans-serif;letter-spacing:.1px}
 .admin-student-tag{padding:7px 10px;border:1px solid #456c5d;border-radius:30px;color:#a6d4bc;background:#1b4039;font-size:9px;white-space:nowrap}
 .admin-name-editor{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid #35534d}
 .admin-name-editor .primary-btn{min-width:120px}
@@ -51,4 +56,4 @@
 .grade-readonly-note p{margin:0;color:#9cb2ae;font-size:11px;line-height:1.9}
 .grade-readonly-status{color:#8fc5aa;font-size:10px}
 @media(max-width:900px){.admin-grades-layout{grid-template-columns:1fr}.admin-roster{position:static}.admin-student-list{max-height:300px}}
-@media(max-width:650px){.admin-overview{grid-template-columns:1fr}.admin-name-editor{grid-template-columns:1fr}.admin-name-editor .primary-btn{width:100%}.admin-form-grid{grid-template-columns:1fr}.admin-form-wide{grid-column:auto}.admin-grade-row{grid-template-columns:minmax(0,1fr) auto}.admin-grade-actions{grid-column:1/-1;justify-content:flex-start}.admin-section-heading h2{font-size:16px}}
+@media(max-width:650px){.admin-overview{grid-template-columns:1fr}.admin-student-meta-row{grid-template-columns:1fr;gap:3px;padding:9px 10px}.admin-student-meta-value.is-ltr{text-align:left}.admin-name-editor{grid-template-columns:1fr}.admin-name-editor .primary-btn{width:100%}.admin-form-grid{grid-template-columns:1fr}.admin-form-wide{grid-column:auto}.admin-grade-row{grid-template-columns:minmax(0,1fr) auto}.admin-grade-actions{grid-column:1/-1;justify-content:flex-start}.admin-section-heading h2{font-size:16px}}
