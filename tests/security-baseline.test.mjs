@@ -343,6 +343,7 @@ test("public canonical URLs identify GitHub Pages as the primary website", () =>
 
 
 const vercelConfig = JSON.parse(readFileSync("vercel.json", "utf8"));
+const adminGradesSource = readFileSync("src/components/AdminGrades.tsx", "utf8");
 const firebaseSource = readFileSync("src/firebase.ts", "utf8");
 const indexHtml = readFileSync("index.html", "utf8");
 const mainStartup = readFileSync("src/main.tsx", "utf8");
@@ -412,4 +413,13 @@ test("GitHub Pages main site keeps the supported HTML security policies", () => 
   assert.ok(indexHtml.includes("default-src 'self'"));
   assert.ok(indexHtml.includes("object-src 'none'"));
   assert.ok(indexHtml.includes("form-action 'self'"));
+});
+
+
+test("admin roster archives only incomplete legacy profiles duplicated by a complete same-email profile", () => {
+  assert.ok(adminGradesSource.includes("function findLegacyDuplicateProfiles(rows: StudentProfile[])"));
+  assert.ok(adminGradesSource.includes("completeByEmail.has(email)"));
+  assert.ok(adminGradesSource.includes("student.archived !== true"));
+  assert.ok(adminGradesSource.includes("archivedBy: adminUid"));
+  assert.ok(adminGradesSource.includes("legacyArchiveStartedRef"));
 });
