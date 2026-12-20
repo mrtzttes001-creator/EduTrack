@@ -313,28 +313,32 @@ test("shared textbooks use local-first opening and range-based remote reading wi
 });
 
 const feedbackCors = readFileSync("supabase/functions/feedback/security-utils.mjs", "utf8");
-const firebaseHostingWorkflow = readFileSync(".github/workflows/deploy-firebase-hosting.yml", "utf8");
 
-test("Firebase Hosting publishes the Vite build as a root-served single-page application", () => {
-  assert.equal(firebaseConfig.hosting.public, "dist");
-  assert.ok(firebaseConfig.hosting.rewrites.some(rule => rule.source === "**" && rule.destination === "/index.html"));
-  assert.ok(viteConfiguration.includes("environment.FIREBASE_BUILD === '1'"));
-  assert.ok(firebaseHostingWorkflow.includes("FIREBASE_BUILD: '1'"));
-  assert.ok(firebaseHostingWorkflow.includes("firebase deploy --only hosting"));
-  assert.ok(firebaseHostingWorkflow.includes("edutrack-13bae"));
+
+test("GitHub Pages is the production website deployment workflow", () => {
+  assert.ok(pagesWorkflow.includes("npm run build"));
+  assert.ok(pagesWorkflow.includes("actions/configure-pages@v5"));
+  assert.ok(pagesWorkflow.includes("actions/upload-pages-artifact@v3"));
+  assert.ok(pagesWorkflow.includes("actions/deploy-pages@v5"));
+  assert.ok(pagesWorkflow.includes("PAGES_BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"));
+  assert.equal(
+    readdirSync(".github/workflows").includes("deploy-firebase-hosting.yml"),
+    false,
+    "the inactive Firebase Hosting workflow must be removed"
+  );
 });
 
-test("the Firebase Hosting origin is allowed by both authenticated Supabase edge services", () => {
-  assert.ok(feedbackCors.includes('"https://edutrack-13bae.web.app"'));
-  assert.ok(sharedLibraryFunction.includes('"https://edutrack-13bae.web.app"'));
+test("the GitHub Pages production origin is allowed by both authenticated Supabase edge services", () => {
+  assert.ok(feedbackCors.includes('"https://mrtzttes001-creator.github.io"'));
+  assert.ok(sharedLibraryFunction.includes('"https://mrtzttes001-creator.github.io"'));
   assert.equal(feedbackCors.includes('Access-Control-Allow-Origin", "*"'), false);
   assert.equal(sharedLibraryFunction.includes('Access-Control-Allow-Origin", "*"'), false);
 });
 
-test("public canonical URLs identify Firebase Hosting as the primary website", () => {
-  assert.ok(html.includes('rel="canonical" href="https://edutrack-13bae.web.app/"'));
-  assert.ok(html.includes('property="og:url" content="https://edutrack-13bae.web.app/"'));
-  assert.equal(html.includes("mrtzttes001-creator.github.io/EduTrack/"), false);
+test("public canonical URLs identify GitHub Pages as the primary website", () => {
+  assert.ok(html.includes('rel="canonical" href="https://mrtzttes001-creator.github.io/EduTrack/"'));
+  assert.ok(html.includes('property="og:url" content="https://mrtzttes001-creator.github.io/EduTrack/"'));
+  assert.ok(html.includes('mrtzttes001-creator.github.io/EduTrack/'));
 });
 
 
