@@ -62,6 +62,12 @@ beforeEach(async () => {
         publicId: 'ET-student-b',
         role: 'student',
       }),
+      setDoc(doc(db, 'studentProfiles/legacy-student'), {
+        uid: 'legacy-student',
+        email: 'student.a@example.test',
+        name: 'اسم غير محدد',
+        role: 'student',
+      }),
       setDoc(doc(db, 'studentRecords/student-a/grades/grade-a'), {
         subject: 'Business',
         title: 'Assessment',
