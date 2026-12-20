@@ -313,7 +313,7 @@ test("shared textbooks use local-first opening and range-based remote reading wi
 });
 
 const feedbackCors = readFileSync("supabase/functions/feedback/security-utils.mjs", "utf8");
-const pagesWorkflow = readFileSync(".github/workflows/deploy-pages.yml", "utf8");
+
 
 test("GitHub Pages is the production website deployment workflow", () => {
   assert.ok(pagesWorkflow.includes("npm run build"));
