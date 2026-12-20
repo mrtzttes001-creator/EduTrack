@@ -423,3 +423,13 @@ test("admin roster archives only incomplete legacy profiles duplicated by a comp
   assert.ok(adminGradesSource.includes("archivedBy: adminUid"));
   assert.ok(adminGradesSource.includes("legacyArchiveStartedRef"));
 });
+
+
+test("admin student identity metadata is displayed in separate responsive rows", () => {
+  assert.ok(adminGradesSource.includes('className="admin-student-meta"'));
+  assert.ok(adminGradesSource.includes('className="admin-student-meta-row"'));
+  assert.ok(adminGradesSource.includes('البريد الإلكتروني'));
+  assert.ok(adminGradesSource.includes('اسم المستخدم'));
+  assert.ok(adminGradesSource.includes('المعرّف الفريد'));
+  assert.ok(adminGradesSource.includes('admin-student-meta-value is-ltr'));
+});

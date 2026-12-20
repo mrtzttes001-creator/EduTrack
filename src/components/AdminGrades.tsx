@@ -488,7 +488,24 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
             : <>
               <div className="content-card admin-student-profile">
                 <div className="admin-section-heading">
-                  <div><span className="section-kicker">STUDENT PROFILE</span><h2>{selectedStudent.name || 'اسم الطالب غير محدد'}</h2><p>{selectedStudent.email}</p><p>اسم المستخدم: @{selectedStudent.username || 'غير مضاف'}</p><p>المعرّف الفريد: {selectedStudent.publicId || `ET-${selectedStudent.uid}`}</p></div>
+                  <div className="admin-student-identity">
+                    <span className="section-kicker">STUDENT PROFILE</span>
+                    <h2>{selectedStudent.name || 'اسم الطالب غير محدد'}</h2>
+                    <div className="admin-student-meta" aria-label="معلومات الطالب">
+                      <div className="admin-student-meta-row">
+                        <span>البريد الإلكتروني</span>
+                        <b className="admin-student-meta-value is-ltr">{selectedStudent.email || 'غير متاح'}</b>
+                      </div>
+                      <div className="admin-student-meta-row">
+                        <span>اسم المستخدم</span>
+                        <b className="admin-student-meta-value is-ltr">@{selectedStudent.username || 'غير مضاف'}</b>
+                      </div>
+                      <div className="admin-student-meta-row">
+                        <span>المعرّف الفريد</span>
+                        <b className="admin-student-meta-value is-ltr">{selectedStudent.publicId || `ET-${selectedStudent.uid}`}</b>
+                      </div>
+                    </div>
+                  </div>
                   <span className="admin-student-tag">طالب مسجل</span>
                 </div>
                 <div className="admin-name-editor">
