@@ -96,6 +96,41 @@ function managerDb() {
   }).firestore();
 }
 
+test('only the verified manager can archive an incomplete legacy duplicate profile', async () => {
+  const manager = managerDb();
+  const legacyProfile = doc(manager, 'studentProfiles/legacy-student');
+  await assertSucceeds(setDoc(legacyProfile, {
+    uid: 'legacy-student',
+    email: 'student.a@example.test',
+    role: 'student',
+    archived: true,
+    archivedAt: serverTimestamp(),
+    archivedBy: 'manager-uid',
+  }, { merge: true }));
+});
+
+test('manager cannot archive a complete student profile', async () => {
+  const manager = managerDb();
+  await assertFails(setDoc(doc(manager, 'studentProfiles/student-a'), {
+    archived: true,
+    archivedAt: serverTimestamp(),
+    archivedBy: 'manager-uid',
+  }, { merge: true }));
+});
+
+test('a student cannot archive even an incomplete legacy profile', async () => {
+  const student = studentDb();
+  await assertFails(setDoc(doc(student, 'studentProfiles/legacy-student'), {
+    uid: 'legacy-student',
+    email: 'legacy@example.test',
+    role: 'student',
+    name: 'اسم غير محدد',
+    archived: true,
+    archivedAt: serverTimestamp(),
+    archivedBy: 'student-a',
+  }, { merge: true }));
+});
+
 test('username claim documents are readable only by their owner or manager', async () => {
   const studentA = studentDb();
   await assertSucceeds(getDoc(doc(studentA, 'usernames/student.a')));
