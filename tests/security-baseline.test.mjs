@@ -343,6 +343,7 @@ test("public canonical URLs identify GitHub Pages as the primary website", () =>
 
 
 const vercelConfig = JSON.parse(readFileSync("vercel.json", "utf8"));
+const firebaseSource = readFileSync("src/firebase.ts", "utf8");
 const mainStartup = readFileSync("src/main.tsx", "utf8");
 const startupBoundary = readFileSync("src/AppStartupBoundary.tsx", "utf8");
 const securityHardeningMigration = readFileSync(
@@ -393,4 +394,12 @@ test("Vercel applies the same defensive response headers to every route", () => 
   assert.ok(csp.includes("default-src 'self'"));
   assert.ok(csp.includes("frame-ancestors 'none'"));
   assert.ok(csp.includes("upgrade-insecure-requests"));
+});
+
+
+test("saved-account cleanup persists deduplication and preserves known display names", () => {
+  assert.ok(firebaseSource.includes("if (deduplicated.length !== valid.length) writeAccounts(deduplicated)"));
+  assert.ok(firebaseSource.includes("user.displayName?.trim() || existingAccount?.displayName || ''"));
+  assert.ok(firebaseSource.includes("const sameEmail = email.length > 0"));
+  assert.ok(firebaseSource.includes("item.uid !== user.uid && item.appName !== activeAppName"));
 });

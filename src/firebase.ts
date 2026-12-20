@@ -112,7 +112,11 @@ function readAccounts(): SavedAccount[] {
         : -1;
       if (!previous || score > previousScore) byIdentity.set(identity, account);
     }
-    return [...byIdentity.values()];
+    const deduplicated = [...byIdentity.values()];
+    // Persist the cleanup so the stale duplicate is removed from this device,
+    // not merely hidden while rendering the saved-account list.
+    if (deduplicated.length !== valid.length) writeAccounts(deduplicated);
+    return deduplicated;
   } catch { return []; }
 }
 
@@ -127,19 +131,23 @@ export function getSavedAccounts(): SavedAccount[] {
 
 export function rememberActiveAccount(user: User): void {
   const accounts = readAccounts();
+  const email = (user.email || '').trim().toLowerCase();
+  const existingAccount = email
+    ? accounts.find(item => item.email.trim().toLowerCase() === email)
+    : accounts.find(item => item.uid === user.uid);
   const entry: SavedAccount = {
     appName: activeAppName,
     uid: user.uid,
     email: user.email || '',
-    displayName: user.displayName || '',
+    // A blank Firebase displayName must not erase a real name previously
+    // saved for the same email on this device.
+    displayName: user.displayName?.trim() || existingAccount?.displayName || '',
     lastUsedAt: Date.now(),
   };
-  const email = entry.email.trim().toLowerCase();
-  writeAccounts([entry, ...accounts.filter(item =>
-    item.email.trim().toLowerCase() !== email
-    && item.uid !== user.uid
-    && item.appName !== activeAppName
-  )]);
+  writeAccounts([entry, ...accounts.filter(item => {
+    const sameEmail = email.length > 0 && item.email.trim().toLowerCase() === email;
+    return !sameEmail && item.uid !== user.uid && item.appName !== activeAppName;
+  })]);
 }
 
 function appNameForEmail(email: string): string {
