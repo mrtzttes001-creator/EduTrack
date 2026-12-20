@@ -91,11 +91,28 @@ function notifyActiveAuthChanged() {
 function readAccounts(): SavedAccount[] {
   try {
     const value = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]');
-    return Array.isArray(value) ? value.filter(item =>
+    if (!Array.isArray(value)) return [];
+
+    // Firebase sessions can leave multiple local app records for the same
+    // email after older account-switching flows. Show one canonical entry:
+    // prefer the record with a real display name, then the most recently used.
+    const valid = value.filter(item =>
       item && typeof item.appName === 'string'
       && typeof item.uid === 'string'
       && typeof item.email === 'string'
-    ) : [];
+    ) as SavedAccount[];
+    const byIdentity = new Map<string, SavedAccount>();
+    for (const account of valid) {
+      const email = account.email.trim().toLowerCase();
+      const identity = email || account.uid;
+      const previous = byIdentity.get(identity);
+      const score = (account.displayName?.trim() ? 1_000_000_000_000 : 0) + (account.lastUsedAt || 0);
+      const previousScore = previous
+        ? (previous.displayName?.trim() ? 1_000_000_000_000 : 0) + (previous.lastUsedAt || 0)
+        : -1;
+      if (!previous || score > previousScore) byIdentity.set(identity, account);
+    }
+    return [...byIdentity.values()];
   } catch { return []; }
 }
 
@@ -117,7 +134,12 @@ export function rememberActiveAccount(user: User): void {
     displayName: user.displayName || '',
     lastUsedAt: Date.now(),
   };
-  writeAccounts([entry, ...accounts.filter(item => item.appName !== activeAppName && item.uid !== user.uid)]);
+  const email = entry.email.trim().toLowerCase();
+  writeAccounts([entry, ...accounts.filter(item =>
+    item.email.trim().toLowerCase() !== email
+    && item.uid !== user.uid
+    && item.appName !== activeAppName
+  )]);
 }
 
 function appNameForEmail(email: string): string {
