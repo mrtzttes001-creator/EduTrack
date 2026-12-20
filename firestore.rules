@@ -66,6 +66,24 @@ service cloud.firestore {
           && request.resource.data.name.size() >= 2
           && request.resource.data.name.size() <= 80
         ) || (
+          isAccountManager()
+          && resource.data.role == 'student'
+          && (!('name' in resource.data)
+            || resource.data.name == ''
+            || resource.data.name == 'غير محدد'
+            || resource.data.name == 'اسم غير محدد'
+            || resource.data.name == 'اسم الطالب غير محدد')
+          && (!('username' in resource.data) || resource.data.username == '')
+          && (!('publicId' in resource.data) || resource.data.publicId == '')
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['archived', 'archivedAt', 'archivedBy'])
+          && request.resource.data.archived == true
+          && request.resource.data.archivedAt is timestamp
+          && request.resource.data.archivedBy == request.auth.uid
+        ) || (
           ownsStudentRecord(studentId)
           && (!('username' in resource.data)
             || !('publicId' in resource.data)
