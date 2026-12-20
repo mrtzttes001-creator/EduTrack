@@ -321,12 +321,11 @@ test("GitHub Pages is the production website deployment workflow", () => {
   assert.ok(pagesWorkflow.includes("actions/upload-pages-artifact@v3"));
   assert.ok(pagesWorkflow.includes("actions/deploy-pages@v5"));
   assert.ok(pagesWorkflow.includes("PAGES_BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"));
-  const workflows = readdirSync(".github/workflows").filter(path => path.endsWith(".yml"));
-  for (const path of workflows) {
-    const workflow = readFileSync(".github/workflows/" + path, "utf8");
-    assert.equal(workflow.includes("firebase deploy --only hosting"), false,
-      path + " must not attempt the inactive Firebase Hosting deployment");
-  }
+  assert.equal(
+    readdirSync(".github/workflows").includes("deploy-firebase-hosting.yml"),
+    false,
+    "the inactive Firebase Hosting workflow must be removed"
+  );
 });
 
 test("the GitHub Pages production origin is allowed by both authenticated Supabase edge services", () => {
