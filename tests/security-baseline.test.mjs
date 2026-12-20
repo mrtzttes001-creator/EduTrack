@@ -338,6 +338,7 @@ test("public canonical URLs identify Firebase Hosting as the primary website", (
 });
 
 
+const vercelConfig = JSON.parse(readFileSync("vercel.json", "utf8"));
 const mainStartup = readFileSync("src/main.tsx", "utf8");
 const startupBoundary = readFileSync("src/AppStartupBoundary.tsx", "utf8");
 const securityHardeningMigration = readFileSync(
@@ -374,4 +375,18 @@ test("server-only library tables remain explicitly inaccessible to browser roles
   assert.ok(securityHardeningMigration.includes("shared_library_books_deny_client_access"));
   assert.ok(securityHardeningMigration.includes("USING (false)"));
   assert.ok(securityHardeningMigration.includes("WITH CHECK (false)"));
+});
+
+
+test("Vercel applies the same defensive response headers to every route", () => {
+  const configured = vercelConfig.headers.find(item => item.source === "/(.*)")?.headers || [];
+  const header = name => configured.find(item => item.key.toLowerCase() === name.toLowerCase())?.value;
+  assert.equal(header("X-Content-Type-Options"), "nosniff");
+  assert.equal(header("X-Frame-Options"), "DENY");
+  assert.equal(header("Referrer-Policy"), "strict-origin-when-cross-origin");
+  assert.match(header("Strict-Transport-Security") || "", /max-age=31536000/);
+  const csp = header("Content-Security-Policy") || "";
+  assert.ok(csp.includes("default-src 'self'"));
+  assert.ok(csp.includes("frame-ancestors 'none'"));
+  assert.ok(csp.includes("upgrade-insecure-requests"));
 });
