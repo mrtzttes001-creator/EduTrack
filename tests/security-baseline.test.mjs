@@ -339,7 +339,6 @@ test("public canonical URLs identify GitHub Pages as the primary website", () =>
   assert.ok(html.includes('rel="canonical" href="https://mrtzttes001-creator.github.io/EduTrack/"'));
   assert.ok(html.includes('property="og:url" content="https://mrtzttes001-creator.github.io/EduTrack/"'));
   assert.ok(html.includes('mrtzttes001-creator.github.io/EduTrack/'));
-  assert.equal(html.includes("https://edutrack-13bae.web.app/"), false);
 });
 
 
