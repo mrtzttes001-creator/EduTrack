@@ -23,6 +23,7 @@ type StudentProfile = {
   username?: string;
   publicId?: string;
   legacyUid?: string;
+  archived?: boolean;
 };
 
 type Grade = {
@@ -54,6 +55,38 @@ const subjects = [
   'التربية الإسلامية',
   'الحاسوب',
 ];
+
+function isPlaceholderStudentName(value: string | undefined): boolean {
+  const name = (value || '').trim();
+  return !name || ['غير محدد', 'اسم غير محدد', 'اسم الطالب غير محدد'].includes(name);
+}
+
+function hasCompleteStudentIdentity(student: StudentProfile): boolean {
+  return !isPlaceholderStudentName(student.name)
+    && (!!student.username?.trim() || !!student.publicId?.trim());
+}
+
+function isIncompleteLegacyStudent(student: StudentProfile): boolean {
+  return isPlaceholderStudentName(student.name)
+    && !student.username?.trim()
+    && !student.publicId?.trim()
+    && !student.legacyUid;
+}
+
+function findLegacyDuplicateProfiles(rows: StudentProfile[]): StudentProfile[] {
+  const completeByEmail = new Set(
+    rows
+      .filter(hasCompleteStudentIdentity)
+      .map(student => (student.email || '').trim().toLowerCase())
+      .filter(Boolean),
+  );
+  return rows.filter(student => {
+    const email = (student.email || '').trim().toLowerCase();
+    return !!email
+      && isIncompleteLegacyStudent(student)
+      && completeByEmail.has(email);
+  });
+}
 
 function formatScore(value: number): string {
   if (!Number.isFinite(value)) return '—';
@@ -130,6 +163,7 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const legacyMigrationStartedRef = useRef(new Set<string>());
+  const legacyArchiveStartedRef = useRef(new Set<string>());
 
   useEffect(() => {
     let active = true;
@@ -145,10 +179,31 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
           } as StudentProfile;
         })
         .filter(student => student.role === 'student' && student.uid);
-      rows.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
-      setStudents(rows);
+      const visibleRows = rows.filter(student => student.archived !== true);
+      visibleRows.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+      setStudents(visibleRows);
       setStudentsLoading(false);
       setStudentsError('');
+
+      // Archive only an incomplete legacy profile when a complete profile with
+      // the exact same normalized email exists. The archive is reversible and
+      // preserves the original Firestore document and any associated student data.
+      const duplicateLegacyProfiles = findLegacyDuplicateProfiles(rows)
+        .filter(student => !student.archived && !legacyArchiveStartedRef.current.has(student.uid));
+      for (const student of duplicateLegacyProfiles) {
+        legacyArchiveStartedRef.current.add(student.uid);
+        void updateDoc(doc(db, 'studentProfiles', student.uid), {
+          archived: true,
+          archivedAt: serverTimestamp(),
+          archivedBy: adminUid,
+        }).then(() => {
+          if (active) setNotice('تمت أرشفة سجل الحساب التجريبي القديم المكرر مع الاحتفاظ ببياناته.');
+        }).catch(error => {
+          legacyArchiveStartedRef.current.delete(student.uid);
+          console.error(`EduTrack legacy duplicate profile archive failed for ${student.uid}:`, error);
+          if (active) setNotice('تعذّرت أرشفة السجل التجريبي القديم. تحقق من نشر قواعد Firestore.');
+        });
+      }
 
       // Restore every affected student's old records automatically when the manager opens the roster.
       const legacyStudents = rows.filter(student => student.legacyUid && student.legacyUid !== student.uid)
