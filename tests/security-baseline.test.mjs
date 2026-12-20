@@ -336,3 +336,57 @@ test("public canonical URLs identify Firebase Hosting as the primary website", (
   assert.ok(html.includes('property="og:url" content="https://edutrack-13bae.web.app/"'));
   assert.equal(html.includes("mrtzttes001-creator.github.io/EduTrack/"), false);
 });
+
+
+const vercelConfig = JSON.parse(readFileSync("vercel.json", "utf8"));
+const mainStartup = readFileSync("src/main.tsx", "utf8");
+const startupBoundary = readFileSync("src/AppStartupBoundary.tsx", "utf8");
+const securityHardeningMigration = readFileSync(
+  "supabase/migrations/20261220135924_tighten_server_only_library_rls_and_function_path.sql",
+  "utf8",
+);
+
+test("Firebase Hosting config applies defensive HTTP security headers", () => {
+  const configured = firebaseConfig.hosting.headers.find(item => item.source === "**")?.headers || [];
+  const header = name => configured.find(item => item.key.toLowerCase() === name.toLowerCase())?.value;
+  assert.equal(header("X-Content-Type-Options"), "nosniff");
+  assert.equal(header("X-Frame-Options"), "DENY");
+  assert.equal(header("Referrer-Policy"), "strict-origin-when-cross-origin");
+  assert.match(header("Strict-Transport-Security") || "", /max-age=31536000/);
+  const csp = header("Content-Security-Policy") || "";
+  assert.ok(csp.includes("default-src 'self'"));
+  assert.ok(csp.includes("object-src 'none'"));
+  assert.ok(csp.includes("frame-ancestors 'none'"));
+  assert.ok(csp.includes("upgrade-insecure-requests"));
+  assert.equal(csp.includes("connect-src https:"), false);
+});
+
+test("production startup failures do not reveal raw exceptions or stack traces", () => {
+  assert.ok(mainStartup.includes("if (import.meta.env.DEV)"));
+  assert.ok(mainStartup.includes("setFailure('حدث خطأ داخلي أثناء تشغيل EduTrack."));
+  assert.ok(startupBoundary.includes("error: import.meta.env.DEV"));
+  assert.ok(startupBoundary.includes("import.meta.env.DEV && ("));
+  assert.ok(startupBoundary.includes("if (import.meta.env.DEV)"));
+});
+
+test("server-only library tables remain explicitly inaccessible to browser roles", () => {
+  assert.ok(securityHardeningMigration.includes("SET search_path = ''"));
+  assert.ok(securityHardeningMigration.includes("student_library_api_usage_deny_client_access"));
+  assert.ok(securityHardeningMigration.includes("shared_library_books_deny_client_access"));
+  assert.ok(securityHardeningMigration.includes("USING (false)"));
+  assert.ok(securityHardeningMigration.includes("WITH CHECK (false)"));
+});
+
+
+test("Vercel applies the same defensive response headers to every route", () => {
+  const configured = vercelConfig.headers.find(item => item.source === "/(.*)")?.headers || [];
+  const header = name => configured.find(item => item.key.toLowerCase() === name.toLowerCase())?.value;
+  assert.equal(header("X-Content-Type-Options"), "nosniff");
+  assert.equal(header("X-Frame-Options"), "DENY");
+  assert.equal(header("Referrer-Policy"), "strict-origin-when-cross-origin");
+  assert.match(header("Strict-Transport-Security") || "", /max-age=31536000/);
+  const csp = header("Content-Security-Policy") || "";
+  assert.ok(csp.includes("default-src 'self'"));
+  assert.ok(csp.includes("frame-ancestors 'none'"));
+  assert.ok(csp.includes("upgrade-insecure-requests"));
+});

@@ -75,8 +75,12 @@ function AppBootstrap() {
     }).catch(error => {
       window.clearTimeout(startupTimeout);
       if (!active) return;
-      console.error('[EduTrack] Could not load application modules:', error);
-      setFailure(errorMessage(error));
+      if (import.meta.env.DEV) {
+        console.error('[EduTrack] Could not load application modules:', error);
+        setFailure(errorMessage(error));
+      } else {
+        setFailure('حدث خطأ داخلي أثناء تشغيل EduTrack. أعد تحميل الصفحة أو حاول لاحقاً.');
+      }
       hideNativeSplash();
     });
 
