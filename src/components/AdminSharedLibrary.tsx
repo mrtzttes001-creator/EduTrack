@@ -35,7 +35,8 @@ function uploadSignedPdfWithProgress(
       + '?token=' + encodeURIComponent(token);
 
     xhr.open('PUT', uploadUrl, true);
-    xhr.setRequestHeader('Content-Type', 'application/pdf');
+    xhr.setRequestHeader('apikey', SUPABASE_KEY);
+    xhr.setRequestHeader('Authorization', 'Bearer ' + SUPABASE_KEY);
     xhr.upload.onprogress = event => {
       if (event.lengthComputable && event.total > 0) {
         onProgress(Math.min(90, Math.round((event.loaded / event.total) * 90)));
@@ -46,12 +47,16 @@ function uploadSignedPdfWithProgress(
         onProgress(90);
         resolve();
       } else {
+        console.error('Supabase signed PDF upload failed.', xhr.status, xhr.responseText);
         reject(new Error('BOOK_UPLOAD_FAILED'));
       }
     };
     xhr.onerror = () => reject(new Error('BOOK_UPLOAD_NETWORK_ERROR'));
     xhr.onabort = () => reject(new Error('BOOK_UPLOAD_ABORTED'));
-    xhr.send(file);
+    const body = new FormData();
+    body.append('cacheControl', '3600');
+    body.append('', file);
+    xhr.send(body);
   });
 }
 
