@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { auth } from '../firebase';
 import './admin-content.css';
 
@@ -21,14 +20,39 @@ const EMPTY_DRAFT: Draft = { title: '', subject: 'اللغة العربية', gr
 const MAX_PDF_BYTES = 50 * 1024 * 1024;
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
-let storageClient: SupabaseClient | null = null;
+function uploadSignedPdfWithProgress(
+  path: string,
+  token: string,
+  file: File,
+  onProgress: (percentage: number) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const encodedPath = path.split('/').map(segment => encodeURIComponent(segment)).join('/');
+    const uploadUrl = SUPABASE_URL
+      + '/storage/v1/object/upload/sign/student-library/'
+      + encodedPath
+      + '?token=' + encodeURIComponent(token);
 
-function getStorageClient() {
-  if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error('SUPABASE_STORAGE_NOT_CONFIGURED');
-  if (!storageClient) storageClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    xhr.open('PUT', uploadUrl, true);
+    xhr.setRequestHeader('Content-Type', 'application/pdf');
+    xhr.upload.onprogress = event => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(Math.min(90, Math.round((event.loaded / event.total) * 90)));
+      }
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress(90);
+        resolve();
+      } else {
+        reject(new Error('BOOK_UPLOAD_FAILED'));
+      }
+    };
+    xhr.onerror = () => reject(new Error('BOOK_UPLOAD_NETWORK_ERROR'));
+    xhr.onabort = () => reject(new Error('BOOK_UPLOAD_ABORTED'));
+    xhr.send(file);
   });
-  return storageClient;
 }
 
 async function callSharedLibraryApi(action: string, payload: Record<string, unknown> = {}) {
@@ -58,6 +82,9 @@ function explainError(error: unknown) {
     BOOK_FILE_NOT_PDF: 'الملف المحدد ليس ملف PDF صالحاً.',
     UPLOAD_URL_UNAVAILABLE: 'تعذّر تجهيز مساحة رفع الكتاب.',
     BOOK_UPLOAD_NOT_FOUND: 'لم يكتمل رفع ملف الكتاب إلى السحابة.',
+    BOOK_UPLOAD_FAILED: 'فشل رفع ملف الكتاب إلى التخزين السحابي. أعد المحاولة.',
+    BOOK_UPLOAD_NETWORK_ERROR: 'انقطع الاتصال أثناء رفع الكتاب. تحقق من الإنترنت ثم أعد المحاولة.',
+    BOOK_UPLOAD_ABORTED: 'تم إيقاف رفع الكتاب قبل اكتماله.',
     BOOK_METADATA_SAVE_FAILED: 'رُفع الملف لكن تعذّر حفظ بياناته. حاول مرة أخرى.',
     STORAGE_DAILY_LIMIT_EXCEEDED: 'تم بلوغ حد العمليات اليومي. حاول غداً.',
   };
@@ -70,6 +97,8 @@ export default function AdminSharedLibrary() {
   const [file, setFile] = useState<File | null>(null);
   const [editingId, setEditingId] = useState('');
   const [saving, setSaving] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadStatus, setUploadStatus] = useState('');
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -97,6 +126,8 @@ export default function AdminSharedLibrary() {
   }
 
   function editBook(book: SharedBook) {
+    setUploadProgress(null);
+    setUploadStatus('');
     setEditingId(book.id);
     setDraft({ title: book.title, subject: book.subject, grade: book.grade, description: book.description || '' });
     setFile(null);
@@ -110,6 +141,7 @@ export default function AdminSharedLibrary() {
       setError('أدخل اسم الكتاب والمادة والصف.'); return;
     }
     setSaving(true); setError(''); setNotice('');
+    setUploadProgress(null); setUploadStatus('');
     try {
       if (editingId) {
         await callSharedLibraryApi('update-shared-book', {
@@ -128,20 +160,25 @@ export default function AdminSharedLibrary() {
         const path = typeof upload.path === 'string' ? upload.path : '';
         const token = typeof upload.token === 'string' ? upload.token : '';
         if (!path || !token || path !== 'shared/' + bookId + '.pdf') throw new Error('UPLOAD_URL_UNAVAILABLE');
-        const { error: uploadError } = await getStorageClient().storage.from('student-library')
-          .uploadToSignedUrl(path, token, file, { contentType: 'application/pdf', upsert: false });
-        if (uploadError) throw uploadError;
+        setUploadProgress(0);
+        setUploadStatus('جارٍ رفع ملف الكتاب إلى السحابة...');
+        await uploadSignedPdfWithProgress(path, token, file, percentage => setUploadProgress(percentage));
+        setUploadProgress(95);
+        setUploadStatus('اكتمل رفع الملف، جارٍ اعتماد الكتاب ونشره للطلاب...');
         try {
           await callSharedLibraryApi('publish-shared-book', { bookId, ...draft, fileSize: file.size });
         } catch (publishError) {
           await callSharedLibraryApi('delete-shared-book', { bookId }).catch(() => undefined);
           throw publishError;
         }
+        setUploadProgress(100);
+        setUploadStatus('اكتمل رفع الكتاب ونشره لجميع الطلاب بنجاح.');
         setNotice('تم رفع الكتاب ونشره في مكتبة جميع الطلاب.');
       }
       resetForm();
       await loadBooks();
     } catch (reason) {
+      if (uploadProgress !== null) setUploadStatus('توقف الإجراء قبل اكتمال النشر.');
       setError(explainError(reason));
     } finally {
       setSaving(false);
@@ -149,6 +186,7 @@ export default function AdminSharedLibrary() {
   }
 
   async function setPublished(book: SharedBook, published: boolean) {
+    setUploadProgress(null); setUploadStatus('');
     setSaving(true); setError(''); setNotice('');
     try {
       await callSharedLibraryApi('update-shared-book', {
@@ -163,6 +201,7 @@ export default function AdminSharedLibrary() {
 
   async function removeBook(book: SharedBook) {
     if (!window.confirm('سيُحذف ملف الكتاب من السحابة ويختفي من مكتبة جميع الطلاب. هل تريد المتابعة؟')) return;
+    setUploadProgress(null); setUploadStatus('');
     setSaving(true); setError(''); setNotice('');
     try {
       await callSharedLibraryApi('delete-shared-book', { bookId: book.id });
@@ -200,6 +239,27 @@ export default function AdminSharedLibrary() {
           <small className="muted-date">PDF فقط · الحد الأقصى 50 ميغابايت · الرفع والنشر متاحان لحساب المدير فقط.</small>
           {error && <p className="admin-error" role="alert">{error}</p>}
           {notice && <p className="admin-notice" role="status">{notice}</p>}
+          {uploadProgress !== null && (
+            <div className={`ac-upload-progress${uploadProgress === 100 ? ' is-complete' : ''}`} role="status" aria-live="polite">
+              <div className="ac-upload-progress-head">
+                <div className="ac-upload-progress-copy">
+                  <b>{uploadStatus}</b>
+                  <small>{uploadProgress === 100 ? 'أصبح الكتاب متاحًا في مكتبة الطلاب.' : 'تقدّم رفع الكتاب واعتماده'}</small>
+                </div>
+                <strong>{uploadProgress}%</strong>
+              </div>
+              <div
+                className="ac-upload-progress-track"
+                role="progressbar"
+                aria-label="نسبة رفع الكتاب ونشره"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={uploadProgress}
+              >
+                <span style={{ width: uploadProgress + '%' }} />
+              </div>
+            </div>
+          )}
           <div className="ac-form-actions">
             <button type="submit" className="primary-btn" disabled={saving}>{saving ? 'جارٍ تنفيذ العملية...' : editingId ? 'حفظ التعديلات' : 'رفع ونشر لجميع الطلاب'}</button>
           </div>
