@@ -67,3 +67,16 @@
 .ac-criterion-outcome{grid-column:auto}
 .ac-editor-empty{margin:0;padding:12px;border:1px dashed #38545a;border-radius:10px;color:#91a6a8;font-size:11px;text-align:center}
 @media(max-width:760px){.ac-structured-heading{align-items:stretch;flex-direction:column}.ac-structured-heading button{width:100%}.ac-criterion-fields{grid-template-columns:1fr}.ac-criterion-outcome{grid-column:auto}.ac-entry-head{align-items:flex-start}}
+
+/* Real upload progress for administrator-published school books */
+.ac-upload-progress{margin-top:15px;padding:13px 14px;border:1px solid #31534f;border-radius:12px;background:linear-gradient(120deg,#10262d,#142e32)}
+.ac-upload-progress-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.ac-upload-progress-copy{display:grid;gap:4px;min-width:0}
+.ac-upload-progress-copy b{color:#e5eee7;font-size:11px;line-height:1.8}
+.ac-upload-progress-copy small{color:#91aaa5;font-size:9px;line-height:1.7}
+.ac-upload-progress-head>strong{flex:0 0 auto;color:#e7c574;font:800 18px Manrope, sans-serif;font-variant-numeric:tabular-nums}
+.ac-upload-progress-track{height:9px;margin-top:11px;overflow:hidden;border-radius:999px;background:#263d40;direction:rtl}
+.ac-upload-progress-track>span{display:block;height:100%;min-width:0;border-radius:inherit;background:linear-gradient(90deg,#8ebc9d,#e1c174);transition:width .18s ease}
+.ac-upload-progress.is-complete{border-color:#527b63}
+.ac-upload-progress.is-complete .ac-upload-progress-track>span{background:linear-gradient(90deg,#83c49a,#c4dfa0)}
+@media(max-width:520px){.ac-upload-progress{padding:12px}.ac-upload-progress-copy b{font-size:10px}.ac-upload-progress-head>strong{font-size:16px}}
