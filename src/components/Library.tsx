@@ -1087,7 +1087,7 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
             <button type="button" className="library-back-button" onClick={() => setSelectedSubject(null)}>جميع المواد ←</button>
           </header>
 
-          <section className="library-shared-subject-section library-section-panel library-section-panel--official">
+          <section className="library-shared-subject-section">
             <div className="library-section-heading">
               <div><span className="section-kicker">محتوى الإدارة</span><h2>الكتب المدرسية الأساسية</h2></div>
               <small>{sharedBooks.filter(book => book.subject === selectedSubject).length} كتاب</small>
