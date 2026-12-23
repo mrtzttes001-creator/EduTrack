@@ -37,7 +37,8 @@
     "tailwindcss": "3.4.19",
     "typescript": "5.9.3",
     "vite": "6.4.6",
-    "@firebase/rules-unit-testing": "^4.0.1"
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "plist-upstream": "npm:plist@5.0.1"
   },
   "overrides": {
     "plist": "file:vendor/plist-compat",
