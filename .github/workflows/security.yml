@@ -66,7 +66,7 @@ jobs:
         run: npm test
 
       - name: Inspect security-sensitive dependency versions
-        run: npm ls @grpc/grpc-js esbuild postcss pdfjs-dist tar --all
+        run: npm ls plist plist-upstream @capacitor/cli @grpc/grpc-js esbuild postcss pdfjs-dist tar --all
 
       - name: Audit direct and transitive dependencies
         run: npm audit --audit-level=high
