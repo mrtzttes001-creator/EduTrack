@@ -1087,7 +1087,7 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
             <button type="button" className="library-back-button" onClick={() => setSelectedSubject(null)}>جميع المواد ←</button>
           </header>
 
-          <section className="library-section-panel library-section-panel--official">
+          <section className="library-shared-subject-section library-section-panel library-section-panel--official">
             <div className="library-section-heading">
               <div><span className="section-kicker">محتوى الإدارة</span><h2>الكتب المدرسية الأساسية</h2></div>
               <small>{sharedBooks.filter(book => book.subject === selectedSubject).length} كتاب</small>
@@ -1124,7 +1124,7 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
                   </div>}
           </section>
 
-          <section className="library-section-panel library-section-panel--personal">
+          <section className="library-personal-heading library-section-panel library-section-panel--personal">
             <div className="library-section-heading">
               <div><span className="section-kicker">مكتبتك الخاصة</span><h2>ملفاتك وملخصاتك</h2></div>
               <small>{books.filter(book => book.subject === selectedSubject).length} ملف</small>
