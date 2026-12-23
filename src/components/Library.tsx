@@ -1218,40 +1218,4 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
       )}
     </section>
   );
-}    <div className="card-heading">
-              <div><span className="section-kicker">YOUR PRIVATE FILE</span><h3 id="library-book-edit-title">تعديل ملفك الخاص</h3></div>
-              <button type="button" className="outline-btn" onClick={() => setEditingBook(null)}>إغلاق</button>
-            </div>
-            <label>اسم الملف
-              <input autoFocus maxLength={180} required value={editingBook.title} onChange={event => setEditingBook(current => current ? { ...current, title: event.target.value } : current)} />
-            </label>
-            <label>المادة
-              <select value={editingBook.subject} onChange={event => setEditingBook(current => current ? { ...current, subject: event.target.value } : current)}>
-                {subjects.map(subject => <option key={subject.name} value={subject.name}>{subject.name}</option>)}
-              </select>
-            </label>
-            <p>يمكنك تعديل اسم ملفك أو نقله إلى مادة أخرى. هذا التعديل لا يؤثر في الكتب الأساسية التي تنشرها الإدارة.</p>
-            <div className="book-actions">
-              <button type="submit" className="primary-btn book-action">حفظ التعديلات</button>
-              <button type="button" className="outline-btn book-action" onClick={() => setEditingBook(null)}>إلغاء</button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {opened && (
-        <div className="pdf-viewer-overlay" role="dialog" aria-modal="true" aria-label={opened.title}>
-          <PdfReader key={opened.id} file={opened.blob} title={opened.title} initialPage={opened.lastPage}
-            onClose={() => setOpened(null)}
-            onPageChange={nextPage => {
-              setOpened(current => current?.id === opened.id ? { ...current, lastPage: nextPage } : current);
-              if (!opened.id.startsWith('shared-')) {
-                setBooks(current => current.map(book => book.id === opened.id ? { ...book, lastPage: nextPage } : book));
-                void saveBookLastPage(opened.id, nextPage, userId).catch(error => console.error('EduTrack last-page bookmark save failed:', error));
-              }
-            }} />
-        </div>
-      )}
-    </section>
-  );
 }
