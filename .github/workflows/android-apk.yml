@@ -9,6 +9,7 @@ on:
       - feature/android-capacitor-app
     paths:
       - 'package.json'
+      - 'vendor/plist-compat/**'
       - 'capacitor.config.ts'
       - 'src/vite-env.d.ts'
       - 'src/LiveUpdateNotice.tsx'
