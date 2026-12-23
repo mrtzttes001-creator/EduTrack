@@ -125,6 +125,7 @@ export default function App({ user }: { user: User }) {
   const [pageHistory, setPageHistory] = useState<Page[]>([homePage]);
   const pageHistoryRef = useRef<Page[]>([homePage]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [librarySearchEntries, setLibrarySearchEntries] = useState<SmartSearchEntry[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [activeSearchIndex, setActiveSearchIndex] = useState(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -158,6 +159,7 @@ export default function App({ user }: { user: User }) {
 
   const smartSearchEntries = useMemo<SmartSearchEntry[]>(() => {
     const entries: SmartSearchEntry[] = [
+      ...librarySearchEntries,
       { id: 'settings', page: 'settings', title: 'الإعدادات', description: 'إدارة الحساب والملف الشخصي وخيارات المنصة.', keywords: ['الحساب', 'الملف الشخصي', 'تاريخ الميلاد', 'خيارات', 'الخصوصية'] },
       { id: 'updates', page: 'updates', title: 'تحديثات EduTrack', description: 'معرفة إصدار المنصة وفحص التحديثات المتاحة.', keywords: ['تحديث', 'إصدار', 'نسخة جديدة', 'تثبيت', 'update'] },
     ];
@@ -242,7 +244,7 @@ export default function App({ user }: { user: User }) {
     });
 
     return entries;
-  }, [isAdmin, schoolDirectory, timetableForDisplay, grades]);
+  }, [isAdmin, schoolDirectory, timetableForDisplay, grades, librarySearchEntries]);
 
   const smartSearchResults = useMemo(
     () => searchEduTrack(searchQuery, smartSearchEntries, 7),
@@ -996,7 +998,7 @@ export default function App({ user }: { user: User }) {
 
         {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} />}
 
-        {page === 'library' && <Library key={user.uid} userId={user.uid} initialSubject={librarySubject} />}
+        {page === 'library' && <Library key={user.uid} userId={user.uid} initialSubject={librarySubject} onSearchIndexChange={setLibrarySearchEntries} />}
           </div>
         </Suspense>
       </main>
