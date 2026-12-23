@@ -6,12 +6,8 @@ import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
 import './index.css';
 import './live-updates.css';
-import './sidebar-theme.css';
 import './account-switcher.css';
-import './modern-redesign.css';
-import './edu-track-luxury.css';
 import './touch-interactions.css';
-import './photographic-gold-theme.css';
 
 type RuntimeModules = {
   AuthGate: (typeof import('./AuthGate'))['default'];
@@ -116,15 +112,15 @@ function AppBootstrap() {
           justifyItems: 'center',
           gap: '14px',
           padding: '28px',
-          background: '#070809',
-          color: '#f4f7f8',
+          background: '#DCECF2',
+          color: '#263F59',
           fontFamily: '"IBM Plex Sans Arabic", sans-serif',
           textAlign: 'center',
         }}
       >
-        <strong style={{ color: '#d9b477', letterSpacing: '.12em' }}>EduTrack</strong>
+        <strong style={{ color: '#B66E87', letterSpacing: '.12em' }}>EduTrack</strong>
         <h1 style={{ margin: 0, fontSize: '23px' }}>تعذّر تحميل المنصة</h1>
-        <p style={{ maxWidth: '520px', margin: 0, color: '#b8ad9a', lineHeight: 1.8 }}>
+        <p style={{ maxWidth: '520px', margin: 0, color: '#537083', lineHeight: 1.8 }}>
           لم نتمكن من تحميل أحد ملفات التشغيل. تحقق من اتصال الإنترنت ثم أعد المحاولة.
         </p>
         <pre
@@ -134,8 +130,8 @@ function AppBootstrap() {
             overflowWrap: 'anywhere',
             whiteSpace: 'pre-wrap',
             direction: 'ltr',
-            color: '#f0b8ae',
-            background: '#15130f',
+            color: '#7F4A60',
+            background: '#C4DDE8',
             borderRadius: '12px',
             padding: '12px',
             fontSize: '12px',
@@ -151,7 +147,7 @@ function AppBootstrap() {
             border: 0,
             borderRadius: '12px',
             padding: '13px 22px',
-            background: '#d9b477',
+            background: '#B66E87',
             color: '#21180e',
             font: 'inherit',
             fontWeight: 700,
@@ -174,13 +170,13 @@ function AppBootstrap() {
         alignContent: 'center',
         justifyItems: 'center',
         gap: '12px',
-        background: '#070809',
-        color: '#f4f7f8',
+        background: '#DCECF2',
+        color: '#263F59',
         fontFamily: '"IBM Plex Sans Arabic", sans-serif',
       }}
     >
-      <strong style={{ color: '#d9b477', letterSpacing: '.12em' }}>EduTrack</strong>
-      <p style={{ color: '#b8ad9a' }}>يتم تجهيز المنصة...</p>
+      <strong style={{ color: '#B66E87', letterSpacing: '.12em' }}>EduTrack</strong>
+      <p style={{ color: '#537083' }}>يتم تجهيز المنصة...</p>
     </main>
   );
 }

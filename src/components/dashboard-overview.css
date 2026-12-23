@@ -1,369 +1,57 @@
-.clean-dashboard{display:grid;gap:15px;margin-top:17px}
+/* Dashboard cards — constructed UI, no raster artwork or baked-in lettering. */
+.clean-dashboard{display:grid;gap:26px;margin-top:18px;min-width:0}
+.dashboard-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;min-width:0}
+.dashboard-metric{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px 13px;min-width:0;min-height:112px;padding:17px 19px;border:1px solid #D5E6EC;border-radius:21px;background:linear-gradient(145deg,rgba(248,252,253,.9),rgba(196,221,232,.62));box-shadow:0 9px 23px rgba(38,63,89,.07),inset 0 1px rgba(255,255,255,.9)}
+.dashboard-metric:after{content:"";position:absolute;left:14px;bottom:14px;width:44px;height:44px;border-radius:50%;background:rgba(169,207,222,.18);pointer-events:none}
+.dashboard-metric-icon{grid-row:1/3;display:grid;place-items:center;width:43px;height:43px;border-radius:15px;background:#E8B8C8;color:#7F4A60;font-size:18px;font-weight:900}
+.dashboard-metric--2 .dashboard-metric-icon{background:#A9CFDE;color:#263F59}.dashboard-metric--3 .dashboard-metric-icon{background:#C4DDE8;color:#263F59}
+.dashboard-metric-value{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}
+.dashboard-metric strong{color:#263F59;font-size:25px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums}
+.dashboard-metric-value span{color:#263F59;font-size:12px;font-weight:800}
+.dashboard-metric>small{grid-column:2;color:#537083;font-size:10px;line-height:1.5}
 .dashboard-shortcuts{min-width:0}
-.dashboard-section-heading{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:0 2px 13px}
-.dashboard-section-heading>div>span{color:#d8b76e;font-size:10px;font-weight:800;letter-spacing:.2px}
-.dashboard-section-heading h2{margin:5px 0 0;color:#f1eee7;font-size:19px;font-weight:800}
-.dashboard-section-heading>p{margin:0;color:#98a5b7;font-size:10px}
+.dashboard-section-heading{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:0 2px 14px}
+.dashboard-section-heading>div>span{color:#B66E87;font-size:10px;font-weight:800}
+.dashboard-section-heading h2{margin:4px 0 0;color:#263F59;font-size:21px;font-weight:900}
+.dashboard-section-heading>p{margin:0;color:#537083;font-size:11px}
 .dashboard-shortcut-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
-.dashboard-shortcut{
-  position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;
-  min-width:0;min-height:222px;aspect-ratio:1.2/1;overflow:hidden;padding:16px;
-  border:1px solid rgba(229,196,125,.36);border-radius:21px;
-  background-color:#162238;background-position:center;background-size:cover;
-  color:#f5f0e5;text-align:right;cursor:pointer;touch-action:manipulation;
-  box-shadow:0 14px 30px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.08);
-  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
-}
-.dashboard-shortcut:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,rgba(7,13,25,.12) 4%,rgba(7,13,25,.12) 32%,rgba(7,13,25,.84) 78%,rgba(7,13,25,.97) 100%)}
-.dashboard-shortcut:after{content:"";position:absolute;z-index:-1;inset:7px;border:1px solid rgba(245,218,163,.15);border-radius:15px;pointer-events:none}
-.dashboard-shortcut:hover{transform:translateY(-3px);border-color:rgba(245,218,163,.7);box-shadow:0 18px 36px rgba(0,0,0,.32),0 0 22px rgba(205,164,83,.1)}
-.dashboard-shortcut:active{transform:translateY(-1px)}
-.dashboard-shortcut:focus-visible{outline:2px solid #f1d795;outline-offset:3px}
-.dashboard-shortcut--library{background-image:url('../assets/library-art.svg')}
-.dashboard-shortcut--history{background-image:url('../assets/history-art.svg')}
-.dashboard-shortcut--islamic{background-image:url('../assets/islamic-art.svg')}
-.dashboard-shortcut--arabic{background-image:url('../assets/arabic-art.svg')}
-.dashboard-shortcut--english{background-image:url('../assets/english-art.svg')}
-.dashboard-shortcut--business{background-image:url('../assets/business-art.svg')}
-.dashboard-card-topline{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.dashboard-shortcut-icon{display:grid;place-items:center;width:47px;height:47px;flex:0 0 47px;border:1px solid rgba(249,222,168,.72);border-radius:50%;background:rgba(9,16,28,.55);backdrop-filter:blur(8px);color:#f4d493;font-size:21px;font-weight:800;box-shadow:0 5px 18px rgba(0,0,0,.25),inset 0 0 15px rgba(240,205,135,.08)}
-.dashboard-card-spark{color:#f2d28f;text-shadow:0 0 13px rgba(238,194,105,.8);font-size:18px}
-.dashboard-shortcut-copy{display:grid;gap:6px;min-width:0;margin-top:auto;padding-top:20px}
-.dashboard-shortcut-copy strong{color:#fff8e9;font-size:clamp(14px,1.35vw,18px);font-weight:800;text-shadow:0 2px 10px #0009}
-.dashboard-shortcut-copy small{color:#e1d9cb;font-size:11px;line-height:1.65;text-shadow:0 2px 8px #000}
-.dashboard-shortcut-cta{display:flex;align-items:center;justify-content:space-between;gap:8px;align-self:flex-start;min-width:118px;margin-top:13px;padding:9px 13px;border:1px solid rgba(255,238,204,.48);border-radius:999px;background:linear-gradient(135deg,#f5e2b7,#c99b58);color:#211b16;font-size:11px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.2)}
-.dashboard-shortcut-cta b{font-size:16px;line-height:1}
-.dashboard-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;overflow:hidden;border:1px solid rgba(229,196,125,.3);border-radius:18px;background:linear-gradient(145deg,rgba(25,36,57,.97),rgba(12,21,37,.99));box-shadow:0 12px 28px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.05)}
-.dashboard-metric{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:10px;row-gap:4px;min-width:0;padding:15px 17px;text-align:right}
-.dashboard-metric+.dashboard-metric:before{content:"";position:absolute;right:0;top:18%;bottom:18%;width:1px;background:rgba(229,196,125,.24)}
-.dashboard-metric-icon{grid-row:1/3;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(229,196,125,.12);border:1px solid rgba(229,196,125,.24);color:#f1d795;font-size:20px}
-.dashboard-metric>div{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;min-width:0}
-.dashboard-metric strong{color:#f3d995;font:800 23px Manrope,sans-serif;font-variant-numeric:tabular-nums}
-.dashboard-metric>div span{color:#eee8dc;font-size:11px;font-weight:800}
-.dashboard-metric>small{grid-column:2;color:#929fb1;font-size:9px;line-height:1.5}
-@media(max-width:1000px){.dashboard-shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-shortcut{min-height:210px}}
+.dashboard-shortcut{position:relative;isolation:isolate;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr auto;align-items:start;gap:12px;min-width:0;min-height:178px;padding:18px;overflow:hidden;border:1px solid #D5E6EC;border-radius:22px;background:#DCECF2;color:#263F59;text-align:right;cursor:pointer;box-shadow:0 9px 22px rgba(38,63,89,.065),inset 0 1px rgba(255,255,255,.82);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.dashboard-shortcut:before{content:"";position:absolute;z-index:-1;top:-46px;left:-30px;width:142px;height:142px;border:1px solid rgba(38,63,89,.08);border-radius:50%;box-shadow:0 0 0 17px rgba(255,255,255,.13),0 0 0 36px rgba(255,255,255,.10)}
+.dashboard-shortcut:after{content:"";position:absolute;z-index:-1;right:0;bottom:0;width:100%;height:4px;background:#A9CFDE}
+.dashboard-shortcut--rose{background:linear-gradient(140deg,#F2DCE4,#E8B8C8)}
+.dashboard-shortcut--aqua{background:linear-gradient(140deg,#E8F3F6,#C4DDE8)}
+.dashboard-shortcut--blue{background:linear-gradient(140deg,#EAF4F7,#B9D7E3)}
+.dashboard-shortcut--lavender{background:linear-gradient(140deg,#EDF0F6,#DCE6F0)}
+.dashboard-shortcut--rose-soft{background:linear-gradient(140deg,#F4E8EC,#EED0DC)}
+.dashboard-shortcut--aqua-soft{background:linear-gradient(140deg,#E9F3F6,#DCECF2)}
+.dashboard-shortcut--rose:after,.dashboard-shortcut--rose-soft:after{background:#B66E87}
+.dashboard-shortcut--aqua:after,.dashboard-shortcut--blue:after,.dashboard-shortcut--aqua-soft:after{background:#79AFC3}
+.dashboard-shortcut--lavender:after{background:#7F91AD}
+.dashboard-shortcut:hover{transform:translateY(-3px);border-color:rgba(182,110,135,.45);box-shadow:0 14px 29px rgba(38,63,89,.12)}
+.dashboard-shortcut:active{transform:scale(.99)}.dashboard-shortcut:focus-visible{outline:2px solid #B66E87;outline-offset:3px}
+.dashboard-card-index{grid-column:2;justify-self:end;color:rgba(38,63,89,.5);font-size:10px;font-weight:800;letter-spacing:.08em}
+.dashboard-shortcut-icon{grid-column:1;grid-row:1/3;display:grid;place-items:center;width:52px;height:52px;border:1px solid rgba(255,255,255,.75);border-radius:17px;background:rgba(250,253,254,.58);color:#263F59;font-size:17px;font-weight:900;box-shadow:0 5px 14px rgba(38,63,89,.07)}
+.dashboard-shortcut--rose .dashboard-shortcut-icon,.dashboard-shortcut--rose-soft .dashboard-shortcut-icon{color:#8B4C65}
+.dashboard-shortcut-copy{grid-column:1/-1;display:grid;gap:6px;align-self:end;min-width:0;margin-top:12px}
+.dashboard-shortcut-copy strong{color:#263F59;font-size:16px;font-weight:900;line-height:1.45}
+.dashboard-shortcut-copy small{color:#537083;font-size:10px;line-height:1.65}
+.dashboard-shortcut-cta{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px;color:#7F4A60;font-size:10px;font-weight:800}
+.dashboard-shortcut-cta b{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:rgba(255,255,255,.54);color:#263F59;font-size:15px}
+@media(max-width:1000px){.dashboard-shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){
- .clean-dashboard{gap:13px;margin-top:15px}
+ .clean-dashboard{gap:20px;margin-top:15px}
+ .dashboard-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .dashboard-metric{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;min-height:112px;padding:11px;border-radius:17px}
+ .dashboard-metric-icon{width:31px;height:31px;border-radius:11px;font-size:13px}
+ .dashboard-metric-value{display:grid;gap:3px}.dashboard-metric strong{font-size:22px}.dashboard-metric-value span{font-size:9px}.dashboard-metric>small{font-size:8px;line-height:1.45}
+ .dashboard-metric:after{width:30px;height:30px;left:8px;bottom:8px}
  .dashboard-section-heading{align-items:flex-start;flex-direction:column;gap:5px;margin:0 1px 11px}
- .dashboard-section-heading h2{font-size:17px}
- .dashboard-section-heading>p{font-size:9px}
+ .dashboard-section-heading h2{font-size:18px}.dashboard-section-heading>p{font-size:9px}
  .dashboard-shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
- .dashboard-shortcut{min-height:196px;aspect-ratio:.86/1;padding:12px;border-radius:17px}
- .dashboard-shortcut:after{inset:5px;border-radius:12px}
- .dashboard-shortcut-icon{width:39px;height:39px;flex-basis:39px;font-size:18px}
- .dashboard-shortcut-copy{gap:4px;padding-top:13px}
- .dashboard-shortcut-copy strong{font-size:13px;line-height:1.45}
- .dashboard-shortcut-copy small{font-size:9px;line-height:1.55}
- .dashboard-shortcut-cta{min-width:104px;margin-top:9px;padding:8px 10px;font-size:9px}
- .dashboard-metric{padding:12px 9px;column-gap:7px;row-gap:3px}
- .dashboard-metric-icon{width:31px;height:31px;border-radius:9px;font-size:16px}
- .dashboard-metric strong{font-size:19px}
- .dashboard-metric>div span{font-size:9px}
- .dashboard-metric>small{font-size:7px}
+ .dashboard-shortcut{min-height:174px;padding:13px;border-radius:18px;gap:9px}
+ .dashboard-shortcut-icon{width:42px;height:42px;border-radius:14px;font-size:14px}
+ .dashboard-shortcut-copy{margin-top:8px;gap:4px}.dashboard-shortcut-copy strong{font-size:13px}.dashboard-shortcut-copy small{font-size:9px;line-height:1.55}
+ .dashboard-shortcut-cta{font-size:9px}
 }
-@media(max-width:370px){.dashboard-shortcut{min-height:180px;padding:10px}.dashboard-shortcut-copy strong{font-size:12px}.dashboard-shortcut-cta{min-width:0}}
+@media(max-width:360px){.dashboard-metrics{gap:5px}.dashboard-metric{padding:9px}.dashboard-metric-value span{font-size:8px}.dashboard-shortcut{min-height:165px;padding:11px}}
 @media(prefers-reduced-motion:reduce){.dashboard-shortcut{transition:none}}
-
-/* Real photographic cards from the current EduTrack visual artwork. */
-.dashboard-shortcut{
-  background-image:url('../assets/subjects-sprite.webp')!important;
-  background-size:200% 300%!important;
-  background-repeat:no-repeat!important;
-}
-.dashboard-shortcut--library{background-position:0% 0%!important}
-.dashboard-shortcut--history{background-position:100% 0%!important}
-.dashboard-shortcut--islamic{background-position:0% 50%!important}
-.dashboard-shortcut--arabic{background-position:100% 50%!important}
-.dashboard-shortcut--english{background-position:0% 100%!important}
-.dashboard-shortcut--business{background-position:100% 100%!important}
-.dashboard-shortcut:before{
-  z-index:0!important;
-  background:
-    linear-gradient(180deg,rgba(5,6,7,.08) 0%,rgba(5,6,7,.1) 36%,rgba(5,6,7,.72) 61%,rgba(5,6,7,.98) 82%,#050607 100%)!important;
-}
-.dashboard-card-topline{
-  position:absolute!important;z-index:2!important;top:30%!important;left:50%!important;
-  width:auto!important;transform:translate(-50%,-50%)!important;justify-content:center!important;
-}
-.dashboard-shortcut-icon{
-  width:47px!important;height:47px!important;flex:0 0 47px!important;
-  background:#0a0b0c!important;border:1.5px solid rgba(245,211,145,.96)!important;
-  color:#f5d89d!important;box-shadow:0 0 0 5px rgba(8,9,10,.34),0 7px 20px rgba(0,0,0,.55),0 0 17px rgba(221,173,91,.2)!important;
-}
-.dashboard-card-spark{display:none!important}
-.dashboard-shortcut-copy,.dashboard-shortcut-cta{position:relative;z-index:2!important}
-.dashboard-shortcut-copy{margin-top:auto!important;padding-top:80px!important}
-.dashboard-shortcut-copy strong{color:#fff7e8!important;text-shadow:0 2px 12px #000!important}
-.dashboard-shortcut-copy small{color:#e5d8c1!important;text-shadow:0 2px 9px #000!important}
-.dashboard-shortcut-cta{
-  color:#17120b!important;background:linear-gradient(135deg,#f6e6c4,#e4bd7c 62%,#c89148)!important;
-  border:1px solid rgba(255,239,206,.88)!important;box-shadow:0 7px 20px rgba(0,0,0,.5),0 0 15px rgba(226,180,103,.15)!important;
-}
-@media(max-width:760px){
- .dashboard-shortcut{min-height:198px!important}
- .dashboard-shortcut:before{background:linear-gradient(180deg,rgba(5,6,7,.04) 0%,rgba(5,6,7,.1) 38%,rgba(5,6,7,.76) 62%,rgba(5,6,7,.99) 82%,#050607 100%)!important}
- .dashboard-card-topline{top:29%!important}
- .dashboard-shortcut-icon{width:43px!important;height:43px!important;flex-basis:43px!important}
- .dashboard-shortcut-copy{padding-top:72px!important}
-}
-
-
-/* Home cards: use only the photographic portion of each artwork tile.
-   The source sprite contains its own emblem, title and CTA; cropping to the
-   clean photo band prevents those baked-in elements from duplicating the
-   real, accessible HTML content rendered over the card. */
-.dashboard-shortcut{
-  background-image:url('../assets/subjects-sprite.webp')!important;
-  background-size:200% 1300%!important;
-  background-repeat:no-repeat!important;
-  background-color:#090a0b!important;
-}
-.dashboard-shortcut--library{background-position:0% 0%!important}
-.dashboard-shortcut--history{background-position:100% 0%!important}
-.dashboard-shortcut--islamic{background-position:0% 38.46%!important}
-.dashboard-shortcut--arabic{background-position:100% 38.46%!important}
-.dashboard-shortcut--english{background-position:0% 76.92%!important}
-.dashboard-shortcut--business{background-position:100% 76.92%!important}
-.dashboard-shortcut:before{
-  z-index:0!important;
-  background:linear-gradient(180deg,
-    rgba(5,6,7,.02) 0%,
-    rgba(5,6,7,.12) 22%,
-    rgba(5,6,7,.48) 43%,
-    rgba(5,6,7,.88) 68%,
-    #070808 100%)!important;
-}
-.dashboard-shortcut:after{
-  z-index:1!important;inset:6px!important;
-  border:1px solid rgba(235,198,132,.28)!important;
-  border-radius:15px!important;
-  box-shadow:inset 0 1px rgba(255,255,255,.09)!important;
-}
-.dashboard-card-topline{
-  top:32%!important;left:50%!important;z-index:2!important;
-}
-.dashboard-shortcut-icon{
-  width:48px!important;height:48px!important;flex-basis:48px!important;
-  background:rgba(8,9,9,.88)!important;
-  border:1px solid rgba(242,211,153,.9)!important;
-  color:#f3d69e!important;
-  box-shadow:0 5px 18px rgba(0,0,0,.52),0 0 13px rgba(218,174,101,.16)!important;
-  backdrop-filter:blur(5px)!important;
-}
-.dashboard-shortcut-copy{
-  z-index:2!important;padding-top:82px!important;
-}
-.dashboard-shortcut-copy strong{
-  color:#fff8eb!important;font-size:clamp(15px,1.35vw,18px)!important;
-  text-shadow:0 2px 12px rgba(0,0,0,.95)!important;
-}
-.dashboard-shortcut-copy small{
-  color:#e6d9c3!important;font-size:11px!important;
-  text-shadow:0 2px 9px rgba(0,0,0,.98)!important;
-}
-.dashboard-shortcut-cta{
-  z-index:2!important;min-width:124px!important;
-  padding:10px 14px!important;margin-top:12px!important;
-  border:1px solid rgba(255,239,209,.78)!important;
-  background:linear-gradient(135deg,#f7e8ca 0%,#e5c184 62%,#c18b48 100%)!important;
-  color:#21170d!important;font-size:11px!important;font-weight:800!important;
-  box-shadow:0 7px 19px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.45)!important;
-}
-.dashboard-shortcut-cta b{font-size:15px!important}
-@media(max-width:760px){
-  .dashboard-shortcut{min-height:204px!important;aspect-ratio:.88/1!important;padding:12px!important}
-  .dashboard-shortcut:before{background:linear-gradient(180deg,
-    rgba(5,6,7,.01) 0%,rgba(5,6,7,.13) 22%,rgba(5,6,7,.52) 44%,
-    rgba(5,6,7,.91) 69%,#070808 100%)!important}
-  .dashboard-card-topline{top:31%!important}
-  .dashboard-shortcut-icon{width:43px!important;height:43px!important;flex-basis:43px!important}
-  .dashboard-shortcut-copy{padding-top:75px!important;gap:5px!important}
-  .dashboard-shortcut-copy strong{font-size:13px!important}
-  .dashboard-shortcut-copy small{font-size:9px!important}
-  .dashboard-shortcut-cta{min-width:112px!important;margin-top:9px!important;padding:8px 11px!important;font-size:9px!important}
-}
-
-
-/* High-resolution photographic home cards.
-   All photographs are direct Unsplash CDN assets, not illustrations or text-baked tiles:
-   Library — Fer Troulik; Jerash — Hongbin; Islamic architecture — Mario La Pergola;
-   Arabic manuscript — The Cleveland Museum of Art (public-domain manuscript);
-   London — Muhammed Fardeen Finos; Business skyline — NIR HIMI.
-*/
-.dashboard-shortcut{
-  background-color:#08090a!important;
-  background-image:var(--dashboard-photo)!important;
-  background-size:cover!important;
-  background-repeat:no-repeat!important;
-  background-attachment:scroll!important;
-  background-position:center center!important;
-  filter:none!important;
-}
-.dashboard-shortcut--library{
-  --dashboard-photo:url("https://images.unsplash.com/photo-1760166699654-5d0e10f51994?auto=format&fit=crop&w=1600&q=85");
-  background-position:center 44%!important;
-}
-.dashboard-shortcut--history{
-  --dashboard-photo:url("https://images.unsplash.com/photo-1706847139278-1cb6c848e617?auto=format&fit=crop&w=1600&q=85");
-  background-position:center 48%!important;
-}
-.dashboard-shortcut--islamic{
-  --dashboard-photo:url("https://images.unsplash.com/photo-1621419202928-c6b8c1493043?auto=format&fit=crop&w=1600&q=85");
-  background-position:center 46%!important;
-}
-.dashboard-shortcut--arabic{
-  --dashboard-photo:url("https://images.unsplash.com/photo-1720701575651-3d84bb362cf1?auto=format&fit=crop&w=1600&q=85");
-  background-position:center 52%!important;
-}
-.dashboard-shortcut--english{
-  --dashboard-photo:url("https://images.unsplash.com/photo-1790877362226-5f69eb0bee75?auto=format&fit=crop&w=1600&q=85");
-  background-position:center 48%!important;
-}
-.dashboard-shortcut--business{
-  --dashboard-photo:url("https://images.unsplash.com/photo-1774112168746-8e9ab237c4d7?auto=format&fit=crop&w=1600&q=85");
-  background-position:center 50%!important;
-}
-.dashboard-shortcut:before{
-  z-index:0!important;
-  background:linear-gradient(180deg,
-    rgba(4,5,7,.04) 0%,
-    rgba(4,5,7,.08) 27%,
-    rgba(4,5,7,.28) 47%,
-    rgba(4,5,7,.78) 70%,
-    rgba(4,5,7,.97) 100%)!important;
-}
-.dashboard-card-topline{
-  top:27%!important;
-  left:50%!important;
-  z-index:2!important;
-}
-.dashboard-shortcut-copy{
-  z-index:2!important;
-  padding-top:72px!important;
-}
-.dashboard-shortcut-copy strong{
-  font-size:clamp(14px,1.35vw,18px)!important;
-  text-shadow:0 2px 12px rgba(0,0,0,.96)!important;
-}
-.dashboard-shortcut-copy small{
-  font-size:11px!important;
-  text-shadow:0 2px 10px rgba(0,0,0,.98)!important;
-}
-.dashboard-shortcut-cta{
-  z-index:2!important;
-  border:1px solid rgba(255,239,209,.8)!important;
-  background:linear-gradient(135deg,#f7e8ca 0%,#e5c184 62%,#c18b48 100%)!important;
-  color:#21170d!important;
-  box-shadow:0 7px 19px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.45)!important;
-}
-@media(max-width:760px){
-  .dashboard-shortcut{
-    min-height:204px!important;
-    aspect-ratio:.88/1!important;
-    background-size:cover!important;
-  }
-  .dashboard-shortcut:before{
-    background:linear-gradient(180deg,
-      rgba(4,5,7,.03) 0%,
-      rgba(4,5,7,.1) 27%,
-      rgba(4,5,7,.34) 47%,
-      rgba(4,5,7,.82) 70%,
-      rgba(4,5,7,.98) 100%)!important;
-  }
-  .dashboard-card-topline{top:26%!important}
-  .dashboard-shortcut-copy{padding-top:70px!important;gap:5px!important}
-}
-
-
-/* Stable grid sizing: keep each photographic card in its own grid cell.
-   Explicit stretch sizing and auto rows avoid the former min-height/aspect-ratio
-   conflict on narrow Android WebViews, where cards could visually collide. */
-.dashboard-shortcut-grid{
-  display:grid!important;
-  grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  grid-auto-rows:minmax(222px,auto)!important;
-  align-items:stretch!important;
-  justify-items:stretch!important;
-  gap:15px!important;
-  min-width:0!important;
-}
-.dashboard-shortcut{
-  display:flex!important;
-  position:relative!important;
-  width:100%!important;
-  height:100%!important;
-  min-width:0!important;
-  min-height:0!important;
-  max-width:100%!important;
-  box-sizing:border-box!important;
-  align-self:stretch!important;
-  justify-self:stretch!important;
-  aspect-ratio:auto!important;
-  margin:0!important;
-  transform:none;
-}
-.dashboard-shortcut-copy{
-  min-width:0!important;
-  overflow-wrap:anywhere!important;
-}
-.dashboard-shortcut-cta{
-  max-width:100%!important;
-  flex:0 0 auto!important;
-}
-@media(max-width:1000px){
-  .dashboard-shortcut-grid{
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    grid-auto-rows:minmax(210px,auto)!important;
-    gap:13px!important;
-  }
-}
-@media(max-width:760px){
-  .dashboard-shortcut-grid{
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    grid-auto-rows:minmax(204px,auto)!important;
-    gap:12px!important;
-  }
-  .dashboard-shortcut{
-    width:100%!important;
-    height:100%!important;
-    min-height:204px!important;
-    aspect-ratio:auto!important;
-    padding:12px!important;
-    border-radius:17px!important;
-    transform:none!important;
-  }
-  .dashboard-shortcut:hover,
-  .dashboard-shortcut:active{
-    transform:none!important;
-  }
-  .dashboard-shortcut-copy{
-    padding-top:70px!important;
-    gap:5px!important;
-  }
-  .dashboard-shortcut-copy strong{
-    font-size:13px!important;
-    line-height:1.5!important;
-  }
-  .dashboard-shortcut-copy small{
-    font-size:10px!important;
-    line-height:1.6!important;
-  }
-  .dashboard-shortcut-cta{
-    min-width:0!important;
-    width:max-content!important;
-    max-width:100%!important;
-    margin-top:9px!important;
-    padding:9px 12px!important;
-    white-space:normal!important;
-  }
-}
-@media(max-width:340px){
-  .dashboard-shortcut-grid{
-    grid-template-columns:minmax(0,1fr)!important;
-    grid-auto-rows:minmax(190px,auto)!important;
-    gap:12px!important;
-  }
-  .dashboard-shortcut{
-    min-height:190px!important;
-  }
-}

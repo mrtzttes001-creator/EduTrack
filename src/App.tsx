@@ -36,8 +36,6 @@ const AdminSharedLibrary = lazy(() => import('./components/AdminSharedLibrary'))
 const StudentBusinessUnits = lazy(() => import('./components/StudentPublishedContent').then(module => ({ default: module.StudentBusinessUnits })));
 const StudentFinalExams = lazy(() => import('./components/StudentPublishedContent').then(module => ({ default: module.StudentFinalExams })));
 import './components/alarm.css';
-import './home-experience.css';
-import './app-photographic-shell.css';
 import { searchEduTrack, type SmartSearchEntry } from './smart-search';
 import './app-smart-navigation.css';
 import './aqua-rose-theme.css';
@@ -873,19 +871,33 @@ export default function App({ user }: { user: User }) {
 
         {page === 'dashboard' && <section className="page-content home-page-content">
           <div className="welcome-panel home-welcome-panel">
-            <div className="home-hero-brand">
-              <span className="home-hero-mark" aria-hidden="true">
-                <svg viewBox="0 0 64 48"><path d="M4 8c10-5 19-4 28 3v31C23 35 14 34 4 39zM60 8c-10-5-19-4-28 3v31c9-7 18-8 28-3z" /><path d="M11 15c6-2 11-1 16 2M53 15c-6-2-11-1-16 2M28 8l4-5 4 5" /></svg>
-              </span>
-              <strong>EduTrack</strong>
-              <small>منصة المعرفة والتعلّم</small>
-              <span className="home-hero-motto">تعلّم .. اكتشف .. ارتقِ</span>
+            <div className="home-hero-topline">
+              <div className="home-hero-brand">
+                <span className="home-hero-mark" aria-hidden="true">
+                  <svg viewBox="0 0 64 48"><path d="M4 8c10-5 19-4 28 3v31C23 35 14 34 4 39zM60 8c-10-5-19-4-28 3v31c9-7 18-8 28-3z"/><path d="M11 15c6-2 11-1 16 2M53 15c-6-2-11-1-16 2M28 8l4-5 4 5"/></svg>
+                </span>
+                <span className="home-hero-brand-copy"><strong>EduTrack</strong><small>منصة المعرفة والتعلّم</small></span>
+              </div>
+              <span className="home-date-pill">{new Intl.DateTimeFormat('ar-JO', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</span>
             </div>
-            <div className="home-hero-greeting">
-              <span className="home-hero-eyebrow">✦ مساحة التعلّم الخاصة بك</span>
-              <h1>مرحباً بك مجدداً{studentName ? '، ' + studentName.split(/\s+/)[0] : ''}</h1>
-              <p>ابدأ رحلتك التعليمية، واكتشف موادك ومواردك الدراسية في مكان واحد.</p>
-              <button className="primary-btn" onClick={() => openLibrary()}>استكشف المكتبة <span>←</span></button>
+            <div className="home-hero-main">
+              <div className="home-hero-greeting">
+                <span className="home-hero-eyebrow">مساحتك الدراسية</span>
+                <h1>أهلاً بك، {studentName ? studentName.split(/\s+/)[0] : 'طالبنا'} 👋</h1>
+                <p>تابع موادك، افتح كتبك، ونظّم وقت دراستك من مكان واحد.</p>
+                <button className="primary-btn" type="button" onClick={() => openLibrary()}>اذهب إلى المكتبة <span>←</span></button>
+              </div>
+              <div className="home-hero-art" aria-hidden="true">
+                <svg viewBox="0 0 300 220">
+                  <ellipse cx="150" cy="190" rx="112" ry="17" fill="#263F59" opacity=".08"/>
+                  <circle cx="228" cy="52" r="23" fill="#E8B8C8" opacity=".8"/>
+                  <circle cx="61" cy="64" r="12" fill="#A9CFDE"/>
+                  <path d="M74 157V72c24-12 49-9 76 7 27-16 52-19 76-7v85c-24-12-49-9-76 7-27-16-52-19-76-7Z" fill="#F7FBFC" stroke="#263F59" strokeWidth="4" strokeLinejoin="round"/>
+                  <path d="M150 79v85M88 91c18-7 35-4 49 5M88 111c18-7 35-4 49 5M163 96c18-7 35-4 49 5M163 116c18-7 35-4 49 5" fill="none" stroke="#A9CFDE" strokeWidth="5" strokeLinecap="round"/>
+                  <path d="M104 54l18-21 18 21M180 43l13-15 13 15" fill="none" stroke="#B66E87" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <rect x="105" y="169" width="91" height="12" rx="6" fill="#C4DDE8"/>
+                </svg>
+              </div>
             </div>
           </div>
 
@@ -898,7 +910,7 @@ export default function App({ user }: { user: User }) {
           />
 
           <div className="section-heading home-important-heading">
-            <div><span className="section-kicker">مواعيدك ومعلوماتك</span><h2>كل ما تحتاجه لمتابعة يومك</h2></div>
+            <div><span className="section-kicker">مواعيدك ومعلوماتك</span><h2>نظرة على يومك الدراسي</h2></div>
             <span className="muted-date">{new Intl.DateTimeFormat('ar-JO', { dateStyle: 'full' }).format(new Date())}</span>
           </div>
           <DayInfoPanel />
