@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -38,6 +38,8 @@ const StudentFinalExams = lazy(() => import('./components/StudentPublishedConten
 import './components/alarm.css';
 import './home-experience.css';
 import './app-photographic-shell.css';
+import { searchEduTrack, type SmartSearchEntry } from './smart-search';
+import './app-smart-navigation.css';
 
 const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;
@@ -118,7 +120,15 @@ function Icon({ name }: { name: string }) {
 
 export default function App({ user }: { user: User }) {
   const isAdmin = user.email?.trim().toLowerCase() === ADMIN_EMAIL;
-  const [page, setPage] = useState<Page>(isAdmin ? 'admin' : 'dashboard');
+  const homePage: Page = isAdmin ? 'admin' : 'dashboard';
+  const [page, setPage] = useState<Page>(homePage);
+  const [pageHistory, setPageHistory] = useState<Page[]>([homePage]);
+  const pageHistoryRef = useRef<Page[]>([homePage]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [activeSearchIndex, setActiveSearchIndex] = useState(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchWrapperRef = useRef<HTMLDivElement>(null);
   const [librarySubject, setLibrarySubject] = useState<string | null>(null);
   const [grades, setGrades] = useState<Grade[]>([]);
   const [gradesError, setGradesError] = useState('');
@@ -145,6 +155,99 @@ export default function App({ user }: { user: User }) {
     resolveSubjectName('مذاكرة عامة', schoolDirectory.subjects),
     ...schoolDirectory.subjects.map(subject => subject.name),
   ])], [timetableForDisplay, schoolDirectory.subjects]);
+
+  const smartSearchEntries = useMemo<SmartSearchEntry[]>(() => {
+    const entries: SmartSearchEntry[] = [
+      { id: 'settings', page: 'settings', title: 'الإعدادات', description: 'إدارة الحساب والملف الشخصي وخيارات المنصة.', keywords: ['الحساب', 'الملف الشخصي', 'تاريخ الميلاد', 'خيارات', 'الخصوصية'] },
+      { id: 'updates', page: 'updates', title: 'تحديثات EduTrack', description: 'معرفة إصدار المنصة وفحص التحديثات المتاحة.', keywords: ['تحديث', 'إصدار', 'نسخة جديدة', 'تثبيت', 'update'] },
+    ];
+
+    if (isAdmin) {
+      entries.push(
+        { id: 'admin-students', page: 'admin', title: 'إدارة الطلاب والعلامات', description: 'إدارة حسابات الطلاب وسجلات العلامات والتقييمات.', keywords: ['الطلاب', 'الطالب', 'علامات', 'درجات', 'نتائج', 'إدارة الحسابات'] },
+        { id: 'admin-units', page: 'admin-units', title: 'إدارة وحدات الأعمال', description: 'إضافة وحدات وتمارين ومسارات الأعمال ونشرها للطلاب.', keywords: ['BTEC', 'وحدات', 'استكشاف الأعمال', 'تمويل الأعمال', 'تمارين', 'واجبات', 'مهام'] },
+        { id: 'admin-exams', page: 'admin-exams', title: 'إدارة الامتحانات النهائية', description: 'إدارة محتوى الامتحانات النهائية ونشره.', keywords: ['امتحانات', 'امتحان', 'اختبارات', 'نهائي', 'اختبار'] },
+        { id: 'admin-teachers', page: 'admin-teachers', title: 'إدارة المعلمين والمواد', description: 'تحديث أسماء المعلمين والمواد الدراسية.', keywords: ['معلمون', 'معلمين', 'مدرسون', 'مواد', 'دليل المعلمين'] },
+        { id: 'admin-library', page: 'admin-library', title: 'إدارة المكتبة المدرسية', description: 'نشر الكتب المدرسية وإدارة محتوى مكتبة الطلاب.', keywords: ['كتاب', 'كتب', 'PDF', 'مناهج', 'مقرر', 'نشر الكتب'] },
+      );
+    } else {
+      entries.push(
+        { id: 'dashboard', page: 'dashboard', title: 'الرئيسية', description: 'الملخص الدراسي والاختصارات والمعلومات اليومية.', keywords: ['لوحة الطالب', 'الصفحة الرئيسية', 'ملخص', 'الرئيسية'] },
+        { id: 'timetable', page: 'timetable', title: 'الجدول المدرسي', description: 'أيام الأسبوع والحصص والمواد الدراسية.', keywords: ['جدول', 'الجدول الدراسي', 'الحصص', 'دوام', 'مواعيد', 'متى', 'غدا', 'بكرة', 'درس'] },
+        { id: 'btec', page: 'btec', title: 'مسار الأعمال BTEC', description: 'استكشاف الأعمال وتمويل الأعمال والوحدات والتمارين.', keywords: ['BTEC', 'الأعمال', 'استكشاف الأعمال', 'تمويل الأعمال', 'وحدات', 'تمارين', 'واجبات', 'مهام'] },
+        { id: 'grades', page: 'grades', title: 'سجل العلامات', description: 'عرض العلامات والنتائج التي نشرتها إدارة المنصة.', keywords: ['علامات', 'علاماتي', 'درجات', 'نتيجة', 'نتائجي', 'معدل', 'سجل الدرجات'] },
+        { id: 'performance', page: 'performance', title: 'التقرير الدراسي', description: 'متابعة الأداء والتقدم والنتائج الدراسية.', keywords: ['التقرير', 'الأداء', 'مستواي', 'تقدمي', 'التقدم', 'إنجاز', 'تحليل'] },
+        { id: 'focus', page: 'focus', title: 'وضع التركيز', description: 'تنظيم جلسات المذاكرة ووقت الدراسة.', keywords: ['تركيز', 'مذاكرة', 'دراسة', 'مؤقت', 'جلسة', 'تنظيم الوقت', 'بومودورو'] },
+        { id: 'teachers', page: 'teachers', title: 'دليل المعلمين', description: 'البحث عن أسماء المعلمين والمواد التي يدرّسونها.', keywords: ['معلم', 'معلمين', 'مدرس', 'مدرسين', 'أستاذ', 'دليل'] },
+        { id: 'library', page: 'library', title: 'المكتبة المدرسية', description: 'الوصول إلى الكتب المدرسية والملفات الدراسية بصيغة PDF.', keywords: ['المكتبة', 'كتب', 'كتاب', 'منهج', 'مناهج', 'مقرر', 'PDF', 'الكتب المدرسية'] },
+        { id: 'alarm', page: 'alarm', title: 'المنبّه الدراسي', description: 'إنشاء تنبيهات وتذكيرات لمواعيد الدراسة.', keywords: ['منبه', 'تنبيه', 'تذكير', 'موعد', 'مواعيد', 'جرس'] },
+        { id: 'final-exams', page: 'final-exams', title: 'الامتحانات النهائية', description: 'الوصول إلى محتوى الامتحانات والاختبارات النهائية.', keywords: ['امتحان', 'امتحانات', 'اختبار', 'اختبارات', 'نهائي', 'النهائي'] },
+        { id: 'feedback', page: 'feedback', title: 'التقييم والملاحظات', description: 'إرسال اقتراح أو الإبلاغ عن مشكلة في المنصة.', keywords: ['شكوى', 'مشكلة', 'عطل', 'لا يعمل', 'بطيء', 'اقتراح', 'تقييم', 'ملاحظة'] },
+      );
+
+      const librarySubjects = [
+        { name: 'اللغة العربية', aliases: ['عربي', 'العربي', 'كتاب العربي', 'اللغة العربية'] },
+        { name: 'التربية الإسلامية', aliases: ['اسلامية', 'اسلامي', 'التربية الاسلامية', 'الدين'] },
+        { name: 'تاريخ الأردن', aliases: ['تاريخ الاردن', 'تاريخ', 'الاردن'] },
+        { name: 'اللغة الإنجليزية', aliases: ['انجليزي', 'الانجليزية', 'english', 'technology', 'technology unit', 'كتاب الطالب'] },
+      ];
+      librarySubjects.forEach(subject => entries.push({
+        id: 'library-' + subject.name,
+        page: 'library',
+        subject: subject.name,
+        title: 'كتب ' + subject.name,
+        description: 'فتح كتب وملفات مادة ' + subject.name + ' في المكتبة المدرسية.',
+        keywords: ['كتاب', 'كتب', 'مكتبة', 'منهج', 'مقرر', ...subject.aliases],
+      }));
+
+      timetableForDisplay.forEach(day => entries.push({
+        id: 'timetable-' + day.day,
+        page: 'timetable',
+        title: 'جدول يوم ' + day.day,
+        description: 'عرض حصص يوم ' + day.day + ': ' + day.lessons.join('، '),
+        keywords: ['الجدول', 'الحصص', day.day, ...day.lessons],
+      }));
+
+      grades.forEach(grade => entries.push({
+        id: 'grade-' + grade.id,
+        page: 'grades',
+        title: grade.subject + ' · ' + grade.title,
+        description: 'العثور على هذا التقييم في سجل العلامات.',
+        keywords: ['علامة', 'علامات', 'درجة', 'نتيجة', grade.subject, grade.title, grade.type],
+      }));
+    }
+
+    schoolDirectory.subjects.forEach(subject => {
+      const teacherNames = schoolDirectory.teachers
+        .filter(teacher => teacher.subjectId === subject.id)
+        .map(teacher => teacher.name);
+      entries.push({
+        id: 'subject-' + subject.id,
+        page: isAdmin ? 'admin-teachers' : 'teachers',
+        title: subject.name,
+        description: 'المادة الدراسية والمعلمون المرتبطون بها.',
+        keywords: ['مادة', 'مواد', 'معلم', 'مدرس', ...teacherNames, subject.name],
+      });
+    });
+
+    schoolDirectory.teachers.forEach(teacher => {
+      const subjectName = schoolDirectory.subjects.find(subject => subject.id === teacher.subjectId)?.name || '';
+      entries.push({
+        id: 'teacher-' + teacher.id,
+        page: isAdmin ? 'admin-teachers' : 'teachers',
+        title: teacher.name,
+        description: subjectName ? 'معلم مادة ' + subjectName : 'بيانات المعلم في دليل المدرسة.',
+        keywords: ['معلم', 'مدرس', 'استاذ', subjectName, teacher.name],
+      });
+    });
+
+    return entries;
+  }, [isAdmin, schoolDirectory, timetableForDisplay, grades]);
+
+  const smartSearchResults = useMemo(
+    () => searchEduTrack(searchQuery, smartSearchEntries, 7),
+    [searchQuery, smartSearchEntries],
+  );
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     let active = true;
@@ -152,8 +255,7 @@ export default function App({ user }: { user: User }) {
 
     void LocalNotifications.addListener('localNotificationActionPerformed', event => {
       if (event.notification.extra?.route !== 'updates') return;
-      setPage('updates');
-      setMobileMenu(false);
+      navigateTo('updates');
     }).then(listener => {
       if (active) notificationListener = listener;
       else void listener.remove();
@@ -176,8 +278,7 @@ export default function App({ user }: { user: User }) {
       try {
         const result = await UpdateCheckNative.consumePendingNotificationRoute();
         if (active && result.route === 'updates') {
-          setPage('updates');
-          setMobileMenu(false);
+          navigateTo('updates');
         }
       } catch (error) {
         console.warn('[EduTrack] Could not consume notification route:', error);
@@ -246,24 +347,69 @@ export default function App({ user }: { user: User }) {
 
   useEffect(() => {
     if (isAdmin) return;
-    const openAlarms = () => { setPage('alarm'); setMobileMenu(false); };
+    const openAlarms = () => navigateTo('alarm');
     window.addEventListener('edutrack:open-alarms', openAlarms);
     return () => window.removeEventListener('edutrack:open-alarms', openAlarms);
   }, [isAdmin]);
 
-  // Native Android behavior: match the dark EduTrack shell and handle the system back button.
+  // Keep browser navigation, the visible back button, and Android's system
+  // back button synchronized with the same in-app route history.
+  useEffect(() => {
+    const initialHistory: Page[] = [homePage];
+    pageHistoryRef.current = initialHistory;
+    setPageHistory(initialHistory);
+    setPage(homePage);
+    window.history.replaceState({ edutrackRoute: homePage, edutrackUid: user.uid }, '');
+  }, [homePage, user.uid]);
+
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      const target = typeof event.state?.edutrackRoute === 'string'
+        ? event.state.edutrackRoute as Page
+        : null;
+      const currentHistory = pageHistoryRef.current;
+
+      if (target) {
+        const targetIndex = currentHistory.lastIndexOf(target);
+        const nextHistory = targetIndex >= 0
+          ? currentHistory.slice(0, targetIndex + 1)
+          : [...currentHistory, target].slice(-40);
+        pageHistoryRef.current = nextHistory;
+        setPageHistory(nextHistory);
+        setPage(target);
+      } else if (currentHistory.length > 1) {
+        const nextHistory = currentHistory.slice(0, -1);
+        pageHistoryRef.current = nextHistory;
+        setPageHistory(nextHistory);
+        setPage(nextHistory[nextHistory.length - 1]);
+      }
+
+      setMobileMenu(false);
+      setAccountMenuOpen(false);
+      setSearchOpen(false);
+      setSearchQuery('');
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
     void StatusBar.setStyle({ style: Style.Light });
     void StatusBar.setBackgroundColor({ color: '#070809' });
 
-    const homePage: Page = isAdmin ? 'admin' : 'dashboard';
     const backButtonListener = CapacitorApp.addListener('backButton', () => {
-      if (mobileMenu) {
+      if (searchOpen) {
+        setSearchOpen(false);
+        setSearchQuery('');
+      } else if (mobileMenu) {
         setMobileMenu(false);
-      } else if (page !== homePage) {
-        setPage(homePage);
+      } else if (accountMenuOpen) {
+        setAccountMenuOpen(false);
+      } else if (pageHistoryRef.current.length > 1) {
+        window.history.back();
       } else {
         void CapacitorApp.exitApp();
       }
@@ -272,7 +418,40 @@ export default function App({ user }: { user: User }) {
     return () => {
       void backButtonListener.then(listener => listener.remove());
     };
-  }, [mobileMenu, page, isAdmin]);
+  }, [mobileMenu, pageHistory.length, isAdmin, searchOpen, accountMenuOpen]);
+
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen]);
+
+  useEffect(() => {
+    const isEditable = (target: EventTarget | null) => target instanceof HTMLElement
+      && Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
+    const handleSearchShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearchOpen(true);
+      } else if (event.key === '/' && !isEditable(event.target) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        setSearchOpen(true);
+      } else if (event.key === 'Escape' && searchOpen) {
+        setSearchOpen(false);
+        setSearchQuery('');
+      }
+    };
+    window.addEventListener('keydown', handleSearchShortcut);
+    return () => window.removeEventListener('keydown', handleSearchShortcut);
+  }, [searchOpen]);
+
+  useEffect(() => {
+    const handleOutsideSearchClick = (event: PointerEvent) => {
+      if (searchWrapperRef.current && !searchWrapperRef.current.contains(event.target as Node)) {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handleOutsideSearchClick);
+    return () => document.removeEventListener('pointerdown', handleOutsideSearchClick);
+  }, []);
 
   // A profile is created once for every student account. The account manager
   // can then assign or correct the student's display name.
@@ -435,24 +614,45 @@ export default function App({ user }: { user: User }) {
     }
   }
 
-  function go(next: Page) {
-    if (next === 'library') setLibrarySubject(null);
-    setPage(current => current === next ? current : next);
-    setMobileMenu(false);
+  function navigateTo(next: Page, options?: { librarySubject?: string | null }) {
+    if (next === 'library') setLibrarySubject(options?.librarySubject ?? null);
+    else if (options?.librarySubject !== undefined) setLibrarySubject(options.librarySubject);
 
+    const currentHistory = pageHistoryRef.current;
+    if (currentHistory[currentHistory.length - 1] !== next) {
+      const nextHistory = [...currentHistory, next].slice(-40);
+      pageHistoryRef.current = nextHistory;
+      setPageHistory(nextHistory);
+      window.history.pushState({ edutrackRoute: next, edutrackUid: user.uid }, '');
+    }
+
+    setPage(next);
+    setMobileMenu(false);
+    setSearchOpen(false);
+    setSearchQuery('');
+    setActiveSearchIndex(0);
   }
 
-  useEffect(() => {
-    // Reset the page scroll after the new route has replaced the previous view.
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-  }, [page]);
+  function go(next: Page) {
+    navigateTo(next, next === 'library' ? { librarySubject: null } : undefined);
+  }
 
   function openLibrary(subject?: string) {
-    setLibrarySubject(subject || null);
-    setPage('library');
-    setMobileMenu(false);
-
+    navigateTo('library', { librarySubject: subject || null });
   }
+
+  function selectSmartSearchResult(entry: SmartSearchEntry) {
+    if (entry.page === 'library') {
+      openLibrary(entry.subject);
+    } else {
+      navigateTo(entry.page as Page);
+    }
+  }
+
+  // Reset the page scroll after the new route has replaced the previous view.
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [page]);
   const visibleNav = isAdmin ? [
     { id: 'admin' as Page, label: 'الطلاب والعلامات', short: '01' },
     { id: 'admin-units' as Page, label: 'إدارة وحدات الأعمال', short: '02' },
@@ -548,8 +748,112 @@ export default function App({ user }: { user: User }) {
 
       <main className="main-area">
         <header className="topbar">
-          <button className="menu-toggle" onClick={() => setMobileMenu(v => !v)} aria-label="فتح القائمة">☰</button>
-          <div className="breadcrumb"><span>EduTrack</span><i>/</i><b>{title}</b></div>
+          <div className="topbar-leading">
+            <button className="menu-toggle" type="button" onClick={() => setMobileMenu(v => !v)} aria-label="فتح القائمة">☰</button>
+            <button
+              className="smart-back-button"
+              type="button"
+              onClick={() => window.history.back()}
+              disabled={pageHistory.length <= 1}
+              aria-label="العودة إلى الصفحة السابقة"
+              title="العودة إلى الصفحة السابقة"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6M9 12h11" /></svg>
+              <span>رجوع</span>
+            </button>
+            <div className="breadcrumb"><span>EduTrack</span><i>/</i><b>{title}</b></div>
+          </div>
+
+          <div className={`smart-search ${searchOpen ? 'is-open' : ''}`} ref={searchWrapperRef}>
+            <button
+              className="smart-search-trigger"
+              type="button"
+              aria-label="فتح البحث الذكي"
+              onClick={() => setSearchOpen(true)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
+            </button>
+            <div className="smart-search-input-wrap">
+              <label className="smart-search-field">
+                <svg className="smart-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={searchQuery}
+                  onFocus={() => setSearchOpen(true)}
+                  onChange={event => { setSearchQuery(event.target.value); setActiveSearchIndex(0); setSearchOpen(true); }}
+                  onKeyDown={event => {
+                    if (event.key === 'Escape') {
+                      setSearchOpen(false);
+                      setSearchQuery('');
+                    } else if (event.key === 'ArrowDown' && smartSearchResults.length) {
+                      event.preventDefault();
+                      setActiveSearchIndex(index => (index + 1) % smartSearchResults.length);
+                    } else if (event.key === 'ArrowUp' && smartSearchResults.length) {
+                      event.preventDefault();
+                      setActiveSearchIndex(index => (index - 1 + smartSearchResults.length) % smartSearchResults.length);
+                    } else if (event.key === 'Enter' && smartSearchResults[activeSearchIndex]) {
+                      event.preventDefault();
+                      selectSmartSearchResult(smartSearchResults[activeSearchIndex]);
+                    }
+                  }}
+                  placeholder="ابحث بكلمات بسيطة..."
+                  aria-label="البحث الذكي في EduTrack"
+                  aria-controls="smart-search-results"
+                  aria-activedescendant={searchOpen && smartSearchResults[activeSearchIndex] ? `smart-search-result-${activeSearchIndex}` : undefined}
+                  autoComplete="off"
+                  dir="auto"
+                />
+                {searchQuery && <button className="smart-search-clear" type="button" aria-label="مسح البحث" onClick={() => { setSearchQuery(''); setActiveSearchIndex(0); searchInputRef.current?.focus(); }}>×</button>}
+                <kbd className="smart-search-shortcut">Ctrl K</kbd>
+              </label>
+            </div>
+
+            {searchOpen && (
+              <div className="smart-search-results" id="smart-search-results" role="listbox" aria-label="نتائج البحث">
+                {searchQuery.trim() ? (
+                  smartSearchResults.length ? (
+                    <>
+                      <div className="smart-search-results-heading"><span>نتائج مقترحة</span><small>{smartSearchResults.length} نتائج</small></div>
+                      {smartSearchResults.map((entry, index) => (
+                        <button
+                          id={`smart-search-result-${index}`}
+                          key={entry.id}
+                          type="button"
+                          role="option"
+                          aria-selected={activeSearchIndex === index}
+                          className={`smart-search-result ${activeSearchIndex === index ? 'active' : ''}`}
+                          onMouseEnter={() => setActiveSearchIndex(index)}
+                          onMouseDown={event => event.preventDefault()}
+                          onClick={() => selectSmartSearchResult(entry)}
+                        >
+                          <span className="smart-search-result-icon">{entry.page === 'library' || entry.page === 'admin-library' ? '▤' : entry.page.includes('exam') ? '▦' : entry.page.includes('teacher') ? '♙' : entry.page.includes('grade') || entry.page === 'performance' ? '◫' : entry.page === 'focus' || entry.page === 'alarm' ? '◷' : '⌕'}</span>
+                          <span className="smart-search-result-copy"><strong>{entry.title}</strong><small>{entry.description}</small></span>
+                          <span className="smart-search-result-arrow" aria-hidden="true">←</span>
+                        </button>
+                      ))}
+                    </>
+                  ) : (
+                    <div className="smart-search-empty">لم أجد نتيجة قريبة من هذه العبارة.
+                      <small>جرّب اسم المادة أو فكرة عامة مثل: الكتب، العلامات، الحصص، المعلمين.</small>
+                    </div>
+                  )
+                ) : (
+                  <>
+                    <div className="smart-search-results-heading"><span>ابدأ بكلمة أو وصف بسيط</span><small>بحث مرن</small></div>
+                    <div className="smart-search-hints">
+                      {['الكتب المدرسية', 'علاماتي', 'جدول الحصص', 'المعلمين'].map(hint => (
+                        <button type="button" key={hint} onMouseDown={event => event.preventDefault()} onClick={() => { setSearchQuery(hint); setActiveSearchIndex(0); }}>
+                          {hint}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="topbar-right"><span className="live-dot" /><span className="account-email">{isAdmin ? 'مدير الحسابات' : studentName || 'اسم الطالب'}</span><span className="sync-label">{syncStatus}</span><div className="avatar">{(isAdmin ? 'م' : studentName || user.email || 'ط').slice(0, 1).toUpperCase()}</div></div>
         </header>
 
