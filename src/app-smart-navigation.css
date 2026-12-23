@@ -8,7 +8,7 @@
 .smart-search{position:relative;z-index:35;flex:0 1 360px;width:min(360px,32vw);min-width:190px}
 .smart-search-field{height:42px;display:flex;align-items:center;gap:9px;padding:0 12px;border:1px solid #2a454b;border-radius:12px;background:#10232c;color:#8fa8a9;transition:border-color .18s,box-shadow .18s}
 .smart-search-field:focus-within,.smart-search.is-open .smart-search-field{border-color:#659783;box-shadow:0 0 0 3px #6597831c}
-.smart-search-field input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#eaf1ed;font-size:11px;text-align:right;direction:auto}
+.smart-search-field input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#eaf1ed;font-size:11px;text-align:right;direction:rtl}
 .smart-search-field input::placeholder{color:#789096}
 .smart-search-clear{width:24px;height:24px;flex:0 0 24px;border:0;border-radius:7px;background:#243c41;color:#b9cbc4;font-size:17px;line-height:1}
 .smart-search-shortcut{flex:0 0 auto;padding:3px 6px;border:1px solid #31494e;border-radius:5px;color:#6f878b;font:9px/1.2 Manrope}
