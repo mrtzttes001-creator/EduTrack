@@ -3,8 +3,7 @@ import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, update
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { auth, db } from '../firebase';
 import * as pdfjsLib from 'pdfjs-dist';
-import './library-covers.css';
-import './library-visual-theme.css';
+import './library-redesign.css';
 import type { SmartSearchEntry } from '../smart-search';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
@@ -1015,71 +1014,98 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
 
   return (
     <section className="page-content library-page">
-      <div className="page-intro">
-        <span className="section-kicker">EDUTRACK DIGITAL LIBRARY</span>
-        <h1>المكتبة المدرسية</h1>
-        <p>أضف كتبك الدراسية ورتّبها حسب المادة. تُحفظ نسخة محلية للعمل دون إنترنت وتُزامَن نسخة احتياطية خاصة بحسابك.</p>
-      </div>
+      <header className="library-hero">
+        <div className="library-hero-heading">
+          <span className="library-hero-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><path d="M6 10.5c7-3.2 13.5-2.3 18 2.2v25c-4.5-4.5-11-5.4-18-2.2zM42 10.5c-7-3.2-13.5-2.3-18 2.2v25c4.5-4.5 11-5.4 18-2.2z"/><path d="M11 17c4-1.3 7.5-.7 10 1M37 17c-4-1.3-7.5-.7-10 1"/></svg>
+          </span>
+          <div className="library-hero-copy">
+            <small>EDUTRACK · LEARNING LIBRARY</small>
+            <h1>المكتبة المدرسية</h1>
+            <p>كتبك وملفاتك الدراسية منظّمة حسب المادة، مع إمكانية القراءة دون اتصال بالإنترنت.</p>
+          </div>
+        </div>
+        <div className="library-quick-stats" aria-label="ملخص المكتبة">
+          <div className="library-quick-stat"><strong>{sharedBooks.length}</strong><span>كتب منشورة</span></div>
+          <div className="library-quick-stat"><strong>{books.length}</strong><span>ملفات محفوظة</span></div>
+          <div className="library-quick-stat"><strong>{subjects.length}</strong><span>مواد دراسية</span></div>
+        </div>
+      </header>
 
-      <div className="library-private-note">
-        تُحفظ نسخة محلية للقراءة دون إنترنت، وتُزامَن ملفات PDF مع مساحة Supabase الخاصة بحسابك عند توفر الاتصال.
-        <small>{cloudSyncStatus}</small>
+      <div className="library-sync-banner">
+        <span className="library-sync-mark" aria-hidden="true">↗</span>
+        <div className="library-sync-copy">
+          <strong>مكتبتك متاحة على جهازك</strong>
+          <small>تُحفظ نسخة محلية للقراءة دون إنترنت، وتُزامَن ملفات PDF الخاصة بحسابك عند توفر الاتصال.</small>
+        </div>
+        <small className="library-sync-status">{cloudSyncStatus || 'حفظ محلي ومزامنة سحابية'}</small>
       </div>
 
       {!selectedSubject && (
-        <div className="library-subject-grid">
-          {subjects.map(subject => {
-            const count = books.filter(book => book.subject === subject.name).length;
-            const sharedCount = sharedBooks.filter(book => book.subject === subject.name).length;
-            return (
-              <article className="library-subject-tile" key={subject.name}>
-                <div className={`library-subject-art library-subject-art--${subject.art}`}>
-                  <span className="library-subject-emblem">{subject.icon}</span>
-                  <div className="library-subject-art-copy">
-                    <small>EDUTRACK · GRADE 11</small>
-                    <strong>{subject.name}</strong>
-                    <p>{subject.description}</p>
+        <section className="library-discover">
+          <div className="library-section-heading">
+            <div><span className="section-kicker">اختر مادة دراسية</span><h2>تصفّح حسب المادة</h2></div>
+            <small>{subjects.length} مواد</small>
+          </div>
+          <div className="library-subject-grid">
+            {subjects.map((subject, index) => {
+              const count = books.filter(book => book.subject === subject.name).length;
+              const sharedCount = sharedBooks.filter(book => book.subject === subject.name).length;
+              return (
+                <article className="library-subject-card" key={subject.name}>
+                  <div className={'library-subject-visual library-subject-visual--' + subject.art}>
+                    <span className="library-subject-index">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="library-subject-emblem" aria-hidden="true">{subject.icon}</span>
+                    <div className="library-subject-copy">
+                      <small>EDUTRACK · GRADE 11</small>
+                      <strong>{subject.name}</strong>
+                      <p>{subject.description}</p>
+                    </div>
                   </div>
-                </div>
-                <div className="library-subject-tile-footer">
-                  <span>{count} ملف خاص · {sharedCount} كتاب مدرسي</span>
-                  <button className="primary-btn book-action" onClick={() => setSelectedSubject(subject.name)}>عرض الكتب <span>←</span></button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+                  <div className="library-subject-tile-footer">
+                    <span className="library-subject-count"><strong>{count + sharedCount}</strong> مورد تعليمي</span>
+                    <button type="button" className="library-subject-open" onClick={() => setSelectedSubject(subject.name)}>
+                      عرض الكتب <span aria-hidden="true">←</span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {selectedSubject && selectedSubjectDetails && (
         <section className="library-selected-section">
-          <div className={`library-selected-hero library-subject-art library-subject-art--${selectedSubjectDetails.art}`}>
-            <span className="library-subject-emblem">{selectedSubjectDetails.icon}</span>
-            <div className="library-subject-art-copy">
-              <small>EDUTRACK DIGITAL LIBRARY</small>
+          <header className={'library-selected-hero library-subject-visual--' + selectedSubjectDetails.art}>
+            <span className="library-subject-emblem" aria-hidden="true">{selectedSubjectDetails.icon}</span>
+            <div className="library-selected-copy">
+              <small>مكتبة المادة</small>
               <strong>{selectedSubjectDetails.name}</strong>
               <p>{selectedSubjectDetails.description}</p>
             </div>
-            <button type="button" className="library-back-button" onClick={() => setSelectedSubject(null)}>← جميع المواد</button>
-          </div>
+            <button type="button" className="library-back-button" onClick={() => setSelectedSubject(null)}>جميع المواد ←</button>
+          </header>
 
-          <section className="library-shared-subject-section">
-            <div className="section-heading library-books-heading">
-              <div><span className="section-kicker">SCHOOL · ADMIN PUBLISHED</span><h2>الكتب المدرسية الأساسية</h2></div>
-              <span className="muted-date">{sharedBooks.filter(book => book.subject === selectedSubject).length} كتاب</span>
+          <section className="library-section-panel library-section-panel--official">
+            <div className="library-section-heading">
+              <div><span className="section-kicker">محتوى الإدارة</span><h2>الكتب المدرسية الأساسية</h2></div>
+              <small>{sharedBooks.filter(book => book.subject === selectedSubject).length} كتاب</small>
             </div>
-            <p className="library-shared-description">هذه الكتب معتمدة من الإدارة. يمكنك فتحها وتنزيل نسخة منها، ولا يمكن تعديلها أو حذفها من حساب الطالب.</p>
+            <p className="library-section-description">كتب منشورة من إدارة EduTrack. يمكنك فتحها أو حفظ نسخة للقراءة دون اتصال.</p>
             {sharedBooksLoading ? <p className="library-message">جارٍ تحميل كتب هذه المادة...</p>
               : sharedBooksError ? <p className="library-message" role="alert">{sharedBooksError}</p>
               : sharedBooks.filter(book => book.subject === selectedSubject).length
                 ? <div className="library-book-grid">{sharedBooks.filter(book => book.subject === selectedSubject).map(book => (
                     <article className="library-book-card library-official-book-card" key={book.id}>
                       <div className={'library-book-cover library-cover--' + selectedSubjectDetails.art}>
-                        <small>EDUTRACK · الكتاب المدرسي</small>
-                        <span className="library-book-cover-mark" aria-hidden="true">{selectedSubjectDetails.icon}</span>
+                        <div className="library-book-cover-top">
+                          <small>EDUTRACK · الكتاب المدرسي</small><em>PDF</em>
+                        </div>
+                        <div className="library-book-cover-illustration" aria-hidden="true"><span>{selectedSubjectDetails.icon}</span></div>
                         <strong>{book.title.replace(/\.pdf$/i, '')}</strong>
                         <em>{book.subject} · {book.grade}</em>
-                        <span className="library-book-cover-bottom">EDU · {new Date(book.created_at).getFullYear()}</span>
+                        <div className="library-book-cover-bottom"><span>نسخة الإدارة</span><span>{new Date(book.created_at).getFullYear()}</span></div>
                       </div>
                       <div className="library-book-details">
                         {book.description && <p>{book.description}</p>}
@@ -1098,57 +1124,55 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
                   </div>}
           </section>
 
-          <div className="section-heading library-books-heading library-personal-heading">
-            <div><span className="section-kicker">STUDENT · PRIVATE FILES</span><h2>ملفاتك وملخصاتك الخاصة</h2></div>
-            <span className="muted-date">{books.filter(book => book.subject === selectedSubject).length} ملف</span>
-          </div>
-
-          <label className="primary-btn book-action private-upload-label">
-            {saving ? 'جارٍ حفظ ملفاتك ' + saveProgress + '%' : '＋ إضافة كتاب أو ملخص PDF خاص بك'}
-            <input
-              type="file"
-              accept="application/pdf,.pdf"
-              multiple
-              disabled={saving}
-              onChange={event => {
-                const files = Array.from(event.currentTarget.files || []);
-                event.currentTarget.value = '';
-                void addBooksFromDevice(selectedSubject, files);
-              }}
-            />
-          </label>
-
-          <div className="library-book-grid">
-            {books.filter(book => book.subject === selectedSubject).map(book => (
-              <article className="library-book-card" key={book.id}>
-                <div className={`library-book-cover library-cover--${selectedSubjectDetails.art}`}>
-                  <small>EDUTRACK · مكتبة الطالب</small>
-                  <span className="library-book-cover-mark" aria-hidden="true">{selectedSubjectDetails.icon}</span>
-                  <strong>{book.title.replace(/\.pdf$/i, '')}</strong>
-                  <em>{selectedSubjectDetails.name}</em>
-                  <span className="library-book-cover-bottom">EDU · {new Date(book.savedAt).getFullYear()}</span>
-                </div>
-                <div className="library-book-details">
-                  <p>ملف PDF · {formatSize(book.blob.size)}</p>
-                  <small>أُضيف في {new Date(book.savedAt).toLocaleDateString('ar-JO')}</small>
-                  {book.lastPage && book.lastPage > 1 && <small>آخر صفحة وصلت إليها: {book.lastPage}</small>}
-                  <div className="book-actions">
-                    <button type="button" className="primary-btn book-action" onClick={() => openBook(book)}>فتح وقراءة</button>
-                    <button type="button" className="outline-btn book-action" onClick={() => setEditingBook({ id: book.id, title: book.title, subject: book.subject })}>تعديل</button>
-                    <button type="button" className="outline-btn book-action" onClick={() => void removeBook(book)}>حذف</button>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-
-          {!books.some(book => book.subject === selectedSubject) && (
-            <div className="library-empty-card">
-              <span aria-hidden="true">▤</span>
-              <b>لا توجد كتب في هذا القسم بعد</b>
-              <p>أضف كتاب PDF من جهازك لتظهر له بطاقة غلاف خاصة هنا.</p>
+          <section className="library-section-panel library-section-panel--personal">
+            <div className="library-section-heading">
+              <div><span className="section-kicker">مكتبتك الخاصة</span><h2>ملفاتك وملخصاتك</h2></div>
+              <small>{books.filter(book => book.subject === selectedSubject).length} ملف</small>
             </div>
-          )}
+            <label className="primary-btn book-action private-upload-label">
+              {saving ? 'جارٍ حفظ ملفاتك ' + saveProgress + '%' : '＋ إضافة كتاب أو ملخص PDF'}
+              <input type="file" accept="application/pdf,.pdf" multiple disabled={saving}
+                onChange={event => {
+                  const files = Array.from(event.currentTarget.files || []);
+                  event.currentTarget.value = '';
+                  void addBooksFromDevice(selectedSubject, files);
+                }} />
+            </label>
+            {saving && (
+              <div className="book-upload-progress" role="progressbar" aria-label="تقدم حفظ الكتب" aria-valuemin={0} aria-valuemax={100} aria-valuenow={saveProgress}>
+                <i style={{ width: saveProgress + '%' }} />
+              </div>
+            )}
+            <div className="library-book-grid">
+              {books.filter(book => book.subject === selectedSubject).map(book => (
+                <article className="library-book-card" key={book.id}>
+                  <div className={'library-book-cover library-cover--' + selectedSubjectDetails.art}>
+                    <div className="library-book-cover-top"><small>EDUTRACK · ملف شخصي</small><em>PDF</em></div>
+                    <div className="library-book-cover-illustration" aria-hidden="true"><span>{selectedSubjectDetails.icon}</span></div>
+                    <strong>{book.title.replace(/\.pdf$/i, '')}</strong>
+                    <em>{selectedSubjectDetails.name}</em>
+                    <div className="library-book-cover-bottom"><span>مكتبة الطالب</span><span>{new Date(book.savedAt).getFullYear()}</span></div>
+                  </div>
+                  <div className="library-book-details">
+                    <p>ملف PDF · {formatSize(book.blob.size)}</p>
+                    <small>أُضيف في {new Date(book.savedAt).toLocaleDateString('ar-JO')}</small>
+                    {book.lastPage && book.lastPage > 1 && <small>آخر صفحة وصلت إليها: {book.lastPage}</small>}
+                    <div className="book-actions">
+                      <button type="button" className="primary-btn book-action" onClick={() => openBook(book)}>فتح وقراءة</button>
+                      <button type="button" className="outline-btn book-action" onClick={() => setEditingBook({ id: book.id, title: book.title, subject: book.subject })}>تعديل</button>
+                      <button type="button" className="outline-btn book-action" onClick={() => void removeBook(book)}>حذف</button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+            {!books.some(book => book.subject === selectedSubject) && (
+              <div className="library-empty-card">
+                <span aria-hidden="true">▤</span><b>لا توجد كتب في هذا القسم بعد</b>
+                <p>أضف كتاب PDF من جهازك لتظهر له بطاقة غلاف خاصة هنا.</p>
+              </div>
+            )}
+          </section>
         </section>
       )}
 
@@ -1159,6 +1183,42 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
         <div className="library-book-edit-overlay" role="presentation" onClick={() => setEditingBook(null)}>
           <form className="library-book-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="library-book-edit-title" onSubmit={savePersonalBookDetails} onClick={event => event.stopPropagation()}>
             <div className="card-heading">
+              <div><span className="section-kicker">YOUR PRIVATE FILE</span><h3 id="library-book-edit-title">تعديل ملفك الخاص</h3></div>
+              <button type="button" className="outline-btn" onClick={() => setEditingBook(null)}>إغلاق</button>
+            </div>
+            <label>اسم الملف
+              <input autoFocus maxLength={180} required value={editingBook.title} onChange={event => setEditingBook(current => current ? { ...current, title: event.target.value } : current)} />
+            </label>
+            <label>المادة
+              <select value={editingBook.subject} onChange={event => setEditingBook(current => current ? { ...current, subject: event.target.value } : current)}>
+                {subjects.map(subject => <option key={subject.name} value={subject.name}>{subject.name}</option>)}
+              </select>
+            </label>
+            <p>يمكنك تعديل اسم ملفك أو نقله إلى مادة أخرى. هذا التعديل لا يؤثر في الكتب الأساسية التي تنشرها الإدارة.</p>
+            <div className="book-actions">
+              <button type="submit" className="primary-btn book-action">حفظ التعديلات</button>
+              <button type="button" className="outline-btn book-action" onClick={() => setEditingBook(null)}>إلغاء</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {opened && (
+        <div className="pdf-viewer-overlay" role="dialog" aria-modal="true" aria-label={opened.title}>
+          <PdfReader key={opened.id} file={opened.blob} title={opened.title} initialPage={opened.lastPage}
+            onClose={() => setOpened(null)}
+            onPageChange={nextPage => {
+              setOpened(current => current?.id === opened.id ? { ...current, lastPage: nextPage } : current);
+              if (!opened.id.startsWith('shared-')) {
+                setBooks(current => current.map(book => book.id === opened.id ? { ...book, lastPage: nextPage } : book));
+                void saveBookLastPage(opened.id, nextPage, userId).catch(error => console.error('EduTrack last-page bookmark save failed:', error));
+              }
+            }} />
+        </div>
+      )}
+    </section>
+  );
+}    <div className="card-heading">
               <div><span className="section-kicker">YOUR PRIVATE FILE</span><h3 id="library-book-edit-title">تعديل ملفك الخاص</h3></div>
               <button type="button" className="outline-btn" onClick={() => setEditingBook(null)}>إغلاق</button>
             </div>
