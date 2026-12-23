@@ -1,0 +1,51 @@
+/* Smart route navigation and forgiving global search */
+.topbar{gap:14px;overflow:visible}
+.topbar-leading{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.smart-back-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;min-height:38px;padding:0 11px;border:1px solid #2b454c;border-radius:11px;background:#11262f;color:#c6d8d3;font-size:11px;font-weight:700;transition:background .18s,border-color .18s,color .18s}
+.smart-back-button:hover:not(:disabled){background:#193a3a;border-color:#5d907e;color:#f0d18b}
+.smart-back-button:disabled{opacity:.35;cursor:not-allowed}
+.smart-back-button svg,.smart-search-trigger svg,.smart-search-icon{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.smart-search{position:relative;z-index:35;flex:0 1 360px;width:min(360px,32vw);min-width:190px}
+.smart-search-field{height:42px;display:flex;align-items:center;gap:9px;padding:0 12px;border:1px solid #2a454b;border-radius:12px;background:#10232c;color:#8fa8a9;transition:border-color .18s,box-shadow .18s}
+.smart-search-field:focus-within,.smart-search.is-open .smart-search-field{border-color:#659783;box-shadow:0 0 0 3px #6597831c}
+.smart-search-field input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#eaf1ed;font-size:11px;text-align:right;direction:auto}
+.smart-search-field input::placeholder{color:#789096}
+.smart-search-clear{width:24px;height:24px;flex:0 0 24px;border:0;border-radius:7px;background:#243c41;color:#b9cbc4;font-size:17px;line-height:1}
+.smart-search-shortcut{flex:0 0 auto;padding:3px 6px;border:1px solid #31494e;border-radius:5px;color:#6f878b;font:9px/1.2 Manrope}
+.smart-search-trigger{display:none}
+.smart-search-results{position:absolute;top:calc(100% + 9px);right:0;left:0;max-height:min(66vh,460px);overflow:auto;padding:8px;border:1px solid #31504f;border-radius:15px;background:linear-gradient(160deg,#122a32,#0c1c25);box-shadow:0 22px 60px #0008;z-index:60}
+.smart-search-results-heading{display:flex;align-items:center;justify-content:space-between;padding:7px 9px 9px;color:#86aaa1;font-size:10px}
+.smart-search-results-heading small{color:#657e82;font-size:9px}
+.smart-search-result{width:100%;display:flex;align-items:center;gap:11px;padding:11px 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:#e2ece6;text-align:right;cursor:pointer}
+.smart-search-result:hover,.smart-search-result.active{border-color:#345d51;background:#173532}
+.smart-search-result-icon{width:33px;height:33px;flex:0 0 33px;display:grid;place-items:center;border-radius:10px;background:#1d3c3a;color:#dfb65f;font-size:15px}
+.smart-search-result-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.smart-search-result-copy strong{font-size:11px;font-weight:700}
+.smart-search-result-copy small{overflow:hidden;color:#89a09f;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.smart-search-result-arrow{color:#c6a65f;font-size:14px}
+.smart-search-empty{padding:19px 12px;text-align:center;color:#a2b5b0;font-size:11px;line-height:1.9}
+.smart-search-empty small{display:block;margin-top:5px;color:#70888b;font-size:9px}
+.smart-search-hints{display:flex;flex-wrap:wrap;gap:7px;padding:4px 7px 8px}
+.smart-search-hints button{padding:7px 10px;border:1px solid #294847;border-radius:20px;background:#142e30;color:#bdd3c8;font-size:9px}
+.smart-search-hints button:hover{border-color:#d1aa5c;color:#f0d18b}
+@media(max-width:1100px){
+  .smart-search{flex-basis:290px;width:290px;min-width:160px}
+  .topbar-leading{gap:8px}
+}
+@media(max-width:760px){
+  .topbar{position:sticky;z-index:45;gap:7px;padding:0 12px}
+  .topbar-leading{gap:6px}
+  .smart-back-button{width:34px;min-height:35px;padding:0;border-radius:9px}
+  .smart-back-button span{display:none}
+  .smart-back-button svg{width:16px;height:16px}
+  .breadcrumb{min-width:0;margin-right:0;gap:7px}
+  .breadcrumb span{display:none}
+  .smart-search{width:36px;min-width:36px;max-width:36px;flex:0 0 36px}
+  .smart-search-trigger{width:36px;height:36px;display:grid;place-items:center;border:1px solid #2a454b;border-radius:10px;background:#102832;color:#c6d8d3}
+  .smart-search-input-wrap{display:none}
+  .smart-search.is-open{position:absolute;top:9px;right:10px;left:10px;width:auto;min-width:0;max-width:none;z-index:70}
+  .smart-search.is-open .smart-search-trigger{display:none}
+  .smart-search.is-open .smart-search-input-wrap{display:block}
+  .smart-search-field{height:42px}
+  .smart-search-results{max-height:65vh}
+}
