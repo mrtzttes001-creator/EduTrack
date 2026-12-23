@@ -1,0 +1,14 @@
+{
+  "name": "plist",
+  "version": "5.0.1+edutrack.1",
+  "private": true,
+  "description": "EduTrack CommonJS compatibility adapter backed by the patched upstream plist 5.0.1 parser",
+  "type": "commonjs",
+  "main": "index.cjs",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "plist-upstream": "npm:plist@5.0.1"
+  }
+}
