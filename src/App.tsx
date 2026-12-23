@@ -361,6 +361,7 @@ export default function App({ user }: { user: User }) {
     pageHistoryRef.current = initialHistory;
     setPageHistory(initialHistory);
     setPage(homePage);
+    setLibrarySearchEntries([]);
     window.history.replaceState({ edutrackRoute: homePage, edutrackUid: user.uid }, '');
   }, [homePage, user.uid]);
 
