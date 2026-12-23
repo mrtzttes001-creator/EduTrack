@@ -40,6 +40,7 @@ import './home-experience.css';
 import './app-photographic-shell.css';
 import { searchEduTrack, type SmartSearchEntry } from './smart-search';
 import './app-smart-navigation.css';
+import './aqua-rose-theme.css';
 
 const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;
