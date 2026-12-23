@@ -106,3 +106,157 @@ button,input,select,textarea{font-family:inherit!important}button{-webkit-tap-hi
 @media(max-width:390px){.mobile-bottom-nav{right:6px!important;left:6px!important;padding-inline:3px!important}.mobile-bottom-nav button small{font-size:7px!important}}
 @media(min-width:761px) and (max-width:980px){.sidebar{width:232px!important}.main-area{margin-right:232px!important}.page-content{padding-inline:18px!important}.topbar{padding-inline:16px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Route-specific component surfaces: keep lazy-loaded pages inside the same system. */
+/* Administration and content publishing */
+.app-shell :is(.admin-overview>div,.ac-overview>div,.ac-recipient-box,.ac-recipient-item,.ac-saved-item,
+ .admin-student-option,.admin-student-profile,.admin-student-meta-row,.admin-grade-row,.admin-student-workspace,
+ .admin-roster,.admin-grade-list,.admin-form-grid,.at-panel,.at-teacher-row,.at-subject-row,
+ .ac-editor,.ac-list-card,.ac-recipient-list,.ac-saved-list) {
+ color:#263F59!important;
+ background:linear-gradient(145deg,rgba(248,252,253,.88),rgba(196,221,232,.5))!important;
+ border-color:#D5E6EC!important;
+ box-shadow:0 8px 20px rgba(38,63,89,.06)!important;
+}
+.app-shell :is(.admin-overview strong,.ac-overview b,.admin-student-copy strong,.admin-grade-main strong,
+ .admin-section-heading h2,.admin-section-heading h3,.admin-student-identity,.admin-student-meta,
+ .admin-student-meta-value,.ac-recipient-heading,.ac-recipient-heading span,.ac-recipient-copy b,
+ .ac-saved-copy>b,.ac-saved-copy>span,.at-teacher-row label,.at-subject-row label) {
+ color:#263F59!important;
+}
+.app-shell :is(.admin-student-copy small,.admin-grade-main span,.admin-grade-main small,
+ .admin-student-meta-row>span,.ac-recipient-copy small,.ac-saved-copy small,.ac-overview p,
+ .admin-overview small,.at-subject-row small) {color:#537083!important}
+.app-shell :is(.admin-student-option:hover,.admin-student-option.is-selected) {
+ background:rgba(232,184,200,.42)!important;border-color:rgba(182,110,135,.36)!important;
+}
+.app-shell :is(.admin-student-avatar,.admin-student-tag,.ac-recipient-item input) {
+ color:#263F59!important;background:#C4DDE8!important;border-color:#D5E6EC!important;
+}
+.app-shell :is(.ac-recipient-heading span,.admin-overview>div b) {color:#B66E87!important}
+.app-shell :is(.admin-primary-action,.ac-form-actions button:not(.outline-btn),
+ .admin-form-actions .primary-btn,.admin-name-editor .primary-btn) {
+ color:#fff!important;background:#B66E87!important;border-color:rgba(182,110,135,.3)!important;
+}
+.app-shell .delete-btn {color:#8B4559!important;background:rgba(232,184,200,.35)!important;border-color:rgba(182,110,135,.28)!important}
+
+/* Feedback centre and form states */
+.app-shell :is(.feedback-panel-heading h2,.feedback-admin-heading h2,.feedback-admin-toolbar,
+ .feedback-rating legend,.feedback-form label,.feedback-password-label,.feedback-report-student b,
+ .feedback-report-card,.feedback-report-bottom,.feedback-report-top) {color:#263F59!important}
+.app-shell :is(.feedback-panel-heading p,.feedback-admin-heading p,.feedback-form-footer>small,
+ .feedback-report-student span,.feedback-report-bottom small) {color:#537083!important}
+.app-shell :is(.feedback-heading-icon,.feedback-admin-shield) {
+ color:#7F4A60!important;background:rgba(232,184,200,.5)!important;border-color:rgba(182,110,135,.2)!important;
+}
+.app-shell :is(.feedback-form input,.feedback-form select,.feedback-form textarea,
+ .feedback-password-label input) {
+ color:#263F59!important;background:rgba(248,252,253,.92)!important;border-color:#D5E6EC!important;
+}
+.app-shell .feedback-rating button {color:#537083!important;background:rgba(196,221,232,.5)!important;border-color:#D5E6EC!important}
+.app-shell .feedback-rating button.selected {color:#7F4A60!important;background:rgba(232,184,200,.6)!important;border-color:#B66E87!important}
+.app-shell :is(.feedback-report-category,.feedback-report-status,.feedback-report-status.status-resolved,
+ .feedback-report-status.status-in-progress) {
+ color:#7F4A60!important;background:rgba(232,184,200,.46)!important;border-color:rgba(182,110,135,.2)!important;
+}
+
+/* Published BTEC units and exams */
+.app-shell :is(.sc-unit,.sc-section-detail,.sc-outcome-item,.sc-criterion-row,.sc-unit-block,
+ .sc-exam,.sc-exam-date,.sc-exam-table-wrap) {
+ color:#263F59!important;background:rgba(248,252,253,.68)!important;border-color:#D5E6EC!important;
+}
+.app-shell :is(.sc-unit summary,.sc-section-detail>summary) {
+ color:#263F59!important;background:rgba(196,221,232,.4)!important;
+}
+.app-shell :is(.sc-unit summary b,.sc-unit summary strong,.sc-exam h3,.sc-unit-block h4,
+ .sc-outcome-title>b,.sc-unassigned-criteria h5,.sc-section-detail>summary>span) {color:#263F59!important}
+.app-shell :is(.sc-unit summary small,.sc-exam p,.sc-exam-details,.sc-unit-block p,
+ .sc-unit-block li,.sc-criterion-row>p,.sc-section-detail-content p) {color:#537083!important}
+.app-shell :is(.sc-unit summary em,.sc-exam-top .is-upcoming,.sc-exam-top .is-past,
+ .sc-exam-status.upcoming,.sc-exam-status.past) {
+ color:#7F4A60!important;background:rgba(232,184,200,.42)!important;
+}
+.app-shell .sc-exam-date {color:#263F59!important;background:rgba(196,221,232,.34)!important}
+.app-shell .sc-exam-table td:nth-child(2) {color:#7F4A60!important}
+
+/* Study focus timer and goals */
+.app-shell :is(.focus-session-card,.focus-goal-card,.focus-stats-card,.focus-history-card,
+ .focus-active-subject,.focus-duration-picker button,.focus-goal-options button,
+ .focus-stats-column>div) {
+ color:#263F59!important;background:linear-gradient(145deg,rgba(248,252,253,.9),rgba(196,221,232,.52))!important;
+ border-color:#D5E6EC!important;
+}
+.app-shell :is(.focus-active-subject strong,.focus-card-heading h2,.focus-small-heading h3,
+ .focus-timer-inner span,.focus-timer-inner strong,.focus-goal-value strong,
+ .focus-stats-card strong,.focus-history-card strong) {color:#263F59!important}
+.app-shell :is(.focus-active-subject small,.focus-active-subject span,.focus-card-heading p,
+ .focus-timer-inner small,.focus-goal-value small,.focus-stats-card small,.focus-history-card small,
+ .focus-local-note,.focus-storage-warning) {color:#537083!important}
+.app-shell :is(.focus-duration-picker button.selected,.focus-goal-options button.selected) {
+ color:#7F4A60!important;background:rgba(232,184,200,.58)!important;border-color:#B66E87!important;
+}
+.app-shell .focus-timer-ring {border-color:rgba(182,110,135,.34)!important;background:conic-gradient(#B66E87 var(--progress),#C4DDE8 0)!important}
+.app-shell .focus-timer-inner {border-color:#D5E6EC!important}
+
+/* Reports and performance charts */
+.app-shell :is(.progress-report-period button,.progress-report-metric,.progress-report-chart-card,
+ .progress-report-focus-card,.progress-report-subject-card,.progress-report-recent-card,
+ .progress-report-trend-note,.progress-report-focus-details div,.progress-report-insight) {
+ color:#263F59!important;background:linear-gradient(145deg,rgba(248,252,253,.9),rgba(196,221,232,.5))!important;
+ border-color:#D5E6EC!important;
+}
+.app-shell :is(.progress-report-period button.selected) {color:#7F4A60!important;background:rgba(232,184,200,.6)!important;border-color:#B66E87!important}
+.app-shell :is(.progress-report-metric>strong,.progress-report-metric>span:last-child,
+ .progress-report-section-heading h2,.progress-report-chart-column>strong,.progress-report-focus-value strong,
+ .progress-report-focus-details b,.progress-report-subject-info>div:first-child strong,
+ .progress-report-subject-info>b,.progress-report-table td:last-child,.progress-report-insight>span,
+ .progress-report-insight b) {color:#263F59!important}
+.app-shell :is(.progress-report-metric>small,.progress-report-generated,.progress-report-chart-caption,
+ .progress-report-chart-column>small,.progress-report-chart-column>span,.progress-report-focus-value small,
+ .progress-report-focus-details span,.progress-report-subject-info>div:first-child small,
+ .progress-report-trend-note span,.progress-report-insight p,.progress-report-data-note,
+ .progress-report-footnote,.progress-report-table td) {color:#537083!important}
+.app-shell :is(.progress-report-chart-track,.progress-report-focus-track,.progress-report-subject-track) {background:#C4DDE8!important;border-color:#D5E6EC!important}
+.app-shell :is(.progress-report-chart-track i,.progress-report-focus-track i,.progress-report-subject-track i) {background:linear-gradient(90deg,#B66E87,#E8B8C8)!important}
+.app-shell .progress-report-table th {background:#C4DDE8!important;color:#263F59!important}
+.app-shell .progress-report-empty {color:#537083!important}
+.app-shell .progress-report-empty>b {color:#263F59!important}
+.app-shell .progress-report-empty>span {color:#B66E87!important}
+
+/* Alarm, timetable and daily information */
+.app-shell :is(.alarm-hero,.alarm-form-card,.alarm-list-card,.alarm-item,.alarm-clock-face,
+ .alarm-days button,.tomorrow-card,.tomorrow-summary,.tomorrow-lesson,.tomorrow-no-lessons,
+ .day-info-card,.weather-card) {
+ color:#263F59!important;background:linear-gradient(145deg,rgba(248,252,253,.88),rgba(196,221,232,.5))!important;border-color:#D5E6EC!important;
+}
+.app-shell :is(.alarm-hero h2,.alarm-hero h2 em,.alarm-hero-stats b,.alarm-clock-face span,
+ .alarm-time b,.tomorrow-heading h2,.tomorrow-summary strong,.tomorrow-lesson-name,
+ .day-head h3,.day-head span,.lesson b) {color:#263F59!important}
+.app-shell :is(.alarm-hero-copy>p,.alarm-hero-stats small,.alarm-field,.alarm-permission-note p,
+ .tomorrow-heading p,.tomorrow-summary small,.tomorrow-lesson-state,.tomorrow-no-lessons small,
+ .day-head small,.lesson-no) {color:#537083!important}
+.app-shell :is(.alarm-form-icon,.alarm-summary-icon,.tomorrow-summary-icon) {color:#7F4A60!important;background:rgba(232,184,200,.5)!important}
+.app-shell .alarm-clock-face {border-radius:50%!important;background:rgba(248,252,253,.92)!important;box-shadow:inset 0 0 0 8px rgba(196,221,232,.3)!important}
+.app-shell .tomorrow-kicker {color:#B66E87!important}
+.app-shell .tomorrow-toggle-track {background:#C4DDE8!important}.app-shell .tomorrow-toggle.is-on .tomorrow-toggle-track {background:#B66E87!important}
+
+/* Settings, notifications, form labels and persistent update options */
+.app-shell :is(.settings-tile,.settings-detail,.settings-info-list article,.update-preference-row,
+ .settings-terms,.settings-disclaimer,.settings-notice,.update-notification-actions button,
+ .update-permission-actions button) {
+ color:#263F59!important;background:rgba(248,252,253,.72)!important;border-color:#D5E6EC!important;
+}
+.app-shell :is(.settings-tile b,.settings-detail h2,.settings-info-list b,.update-preference-row b) {color:#263F59!important}
+.app-shell :is(.settings-tile small,.settings-lead,.settings-info-list p,.settings-terms li,
+ .settings-disclaimer,.settings-version,.update-preference-row small,.update-preference-row span,
+ .settings-field,.settings-field label) {color:#537083!important}
+.app-shell :is(.settings-tile>span,.settings-trigger) {color:#7F4A60!important;background:rgba(232,184,200,.48)!important;border-color:rgba(182,110,135,.2)!important}
+.app-shell :is(.update-preference-row input,.update-permission-actions input) {accent-color:#B66E87!important}
+.app-shell .settings-save {color:#fff!important;background:#B66E87!important}
+
+/* Ensure no legacy page-level dark panels reappear after navigating to a lazy route. */
+.app-shell :is(.progress-report-page,.focus-page,.alarm-page,.admin-grades-page,.admin-teachers-page,
+ .admin-content-page,.settings-page,.student-published-content,.feedback-student-panel,.feedback-admin-panel) {
+ color:#263F59!important;background:transparent!important;
+}
