@@ -5,6 +5,7 @@ import { auth, db } from '../firebase';
 import * as pdfjsLib from 'pdfjs-dist';
 import './library-covers.css';
 import './library-visual-theme.css';
+import type { SmartSearchEntry } from '../smart-search';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
@@ -564,7 +565,7 @@ function PdfReader({
   );
 }
 
-export default function Library({ userId, initialSubject = null }: { userId: string; initialSubject?: string | null }) {
+export default function Library({ userId, initialSubject = null, onSearchIndexChange }: { userId: string; initialSubject?: string | null; onSearchIndexChange?: (entries: SmartSearchEntry[]) => void }) {
   const [books, setBooks] = useState<LocalBook[]>([]);
   const [sharedBooks, setSharedBooks] = useState<SharedBook[]>([]);
   const [sharedBooksLoading, setSharedBooksLoading] = useState(true);
@@ -988,6 +989,29 @@ export default function Library({ userId, initialSubject = null }: { userId: str
   }
 
   const selectedSubjectDetails = subjects.find(subject => subject.name === selectedSubject) || null;
+
+  useEffect(() => {
+    if (!onSearchIndexChange) return;
+    const publishedBookEntries: SmartSearchEntry[] = sharedBooks.map(book => ({
+      id: 'published-book-' + book.id,
+      page: 'library',
+      subject: book.subject,
+      title: book.title.replace(/\\.pdf$/i, ''),
+      description: book.description || 'كتاب مدرسي منشور للصف ' + book.grade + ' في مادة ' + book.subject + '.',
+      keywords: ['كتاب', 'كتاب مدرسي', 'منهج', 'مقرر', 'PDF', book.title, book.subject, book.grade, book.description],
+    }));
+    const personalBookEntries: SmartSearchEntry[] = books
+      .filter(book => book.source !== 'shared')
+      .map(book => ({
+        id: 'personal-book-' + book.id,
+        page: 'library',
+        subject: book.subject,
+        title: book.title.replace(/\\.pdf$/i, ''),
+        description: 'ملف PDF خاص محفوظ في مكتبتك الشخصية.',
+        keywords: ['كتاب', 'ملف', 'PDF', 'ملخص', 'مادة', book.title, book.subject],
+      }));
+    onSearchIndexChange([...publishedBookEntries, ...personalBookEntries]);
+  }, [books, sharedBooks, onSearchIndexChange]);
 
   return (
     <section className="page-content library-page">
