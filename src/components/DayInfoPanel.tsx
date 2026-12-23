@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 
 const weekdayFormatter = new Intl.DateTimeFormat('ar-JO', { weekday: 'long' });
 const dateFormatter = new Intl.DateTimeFormat('ar-JO', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -9,6 +10,46 @@ type WeatherData = {
   feelsLike: number;
   code: number;
 };
+
+const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast?latitude=31.9539&longitude=35.9106&current=temperature_2m,apparent_temperature,weather_code&timezone=Asia%2FAmman';
+
+async function requestWeather(signal: AbortSignal): Promise<WeatherData> {
+  let payload: any;
+  if (Capacitor.isNativePlatform()) {
+    const response = await CapacitorHttp.get({
+      url: WEATHER_URL,
+      headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
+      connectTimeout: 12000,
+      readTimeout: 12000,
+      responseType: 'json',
+    });
+    if (response.status < 200 || response.status >= 300) {
+      throw new Error(`Weather service returned HTTP ${response.status}`);
+    }
+    payload = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
+  } else {
+    const response = await fetch(WEATHER_URL, {
+      signal,
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) throw new Error(`Weather service returned HTTP ${response.status}`);
+    payload = await response.json();
+  }
+
+  const current = payload?.current;
+  const temperature = Number(current?.temperature_2m);
+  const feelsLike = Number(current?.apparent_temperature);
+  const code = Number(current?.weather_code);
+  if (!Number.isFinite(temperature) || !Number.isFinite(feelsLike) || !Number.isFinite(code)) {
+    throw new Error('Weather response did not contain valid current conditions');
+  }
+  return {
+    temperature: Math.round(temperature),
+    feelsLike: Math.round(feelsLike),
+    code,
+  };
+}
 
 const weatherLabels: Record<number, { label: string; icon: string }> = {
   0: { label: 'صحو', icon: '☀️' },
@@ -38,6 +79,7 @@ export default function DayInfoPanel() {
   const [now, setNow] = useState(() => new Date());
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [weatherError, setWeatherError] = useState(false);
+  const [weatherRetry, setWeatherRetry] = useState(0);
 
   useEffect(() => {
     // The dashboard clock is displayed to the minute; refresh only at minute boundaries.
@@ -54,34 +96,27 @@ export default function DayInfoPanel() {
   }, []);
 
   useEffect(() => {
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      setWeatherError(true);
-      return;
-    }
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 6000);
-    const url = 'https://api.open-meteo.com/v1/forecast?latitude=31.9539&longitude=35.9106&current=temperature_2m,apparent_temperature,weather_code&timezone=Asia%2FAmman';
-    fetch(url, { signal: controller.signal })
-      .then(response => {
-        if (!response.ok) throw new Error('Weather request failed');
-        return response.json();
+    let active = true;
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
+    setWeatherError(false);
+
+    requestWeather(controller.signal)
+      .then(result => {
+        if (!active) return;
+        setWeather(result);
       })
-      .then(data => {
-        const current = data.current;
-        if (!current) throw new Error('Weather data unavailable');
-        setWeather({
-          temperature: Math.round(current.temperature_2m),
-          feelsLike: Math.round(current.apparent_temperature),
-          code: current.weather_code,
-        });
+      .catch(() => {
+        if (active) setWeatherError(true);
       })
-      .catch(() => setWeatherError(true))
       .finally(() => window.clearTimeout(timeout));
+
     return () => {
+      active = false;
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, []);
+  }, [weatherRetry]);
 
   const day = weekdayFormatter.format(now);
   const date = dateFormatter.format(now);
@@ -112,7 +147,8 @@ export default function DayInfoPanel() {
         ) : (
           <>
             <strong>{weatherError ? 'غير متاح حالياً' : 'جارٍ تحميل الطقس…'}</strong>
-            <small>{weatherError ? 'تحقق من اتصال الإنترنت' : 'عمّان، الأردن'}</small>
+            <small>{weatherError ? 'تعذّر جلب بيانات الطقس' : 'عمّان، الأردن'}</small>
+            {weatherError && <button className="weather-retry" type="button" onClick={() => setWeatherRetry(value => value + 1)}>إعادة المحاولة</button>}
           </>
         )}
       </div>

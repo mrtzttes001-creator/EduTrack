@@ -437,7 +437,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
         <p className="update-center-note">تُحدّث بيانات النشر تلقائياً عند فتح الصفحة، وعند العودة إليها، وكل دقيقة أثناء بقائها مفتوحة.</p>
         {lastChecked && <p className="update-center-note">آخر مزامنة: {lastChecked}</p>}
       </div>
-      <div className="update-center-footnote">حجم التنزيل هو الحجم الفعلي لملف ZIP المنشور، ويُعرض منفصلاً عن الحجم بعد فك الضغط.</div>
+      
     </div>
   );
 }
