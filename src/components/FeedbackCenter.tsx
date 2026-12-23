@@ -88,7 +88,7 @@ export function StudentFeedbackPanel() {
       await callSupabaseFeedback({ action: 'submit', ...payload });
       setNotice(standaloneNote
         ? 'تم إرسال ملاحظتك المستقلة بنجاح إلى إدارة المنصة.'
-        : 'تم إرسال ملاحظتك بنجاح. ستصل إلى إدارة المنصة مع اسمك.');
+        : 'تم إرسال ملاحظتك بنجاح.');
       setCategory('experience'); setRating(5); setTitle(''); setDetails('');
     } catch (reason) {
       console.error('[EduTrack] Student feedback submission failed:', reason);
@@ -108,14 +108,13 @@ export function StudentFeedbackPanel() {
   return (
     <section className="feedback-student-panel">
       <div className="feedback-panel-heading">
-        <div><span className="feedback-kicker">صوتك يطوّر المنصة</span><h2>شاركنا رأيك أو أضف ملاحظة</h2><p>يمكنك إرسال تقييم أو بلاغ، أو كتابة ملاحظة مستقلة دون تقييم نجوم.</p></div>
+        <h2>شاركنا رأيك أو أضف ملاحظة</h2>
         <span className="feedback-heading-icon" aria-hidden="true">✦</span>
       </div>
       <div className="feedback-mode-switch" role="group" aria-label="اختر نوع المشاركة">
         <button type="button" className={mode === 'rating' ? 'active' : ''} aria-pressed={mode === 'rating'} onClick={() => changeMode('rating')}>تقييم أو بلاغ</button>
         <button type="button" className={mode === 'note' ? 'active' : ''} aria-pressed={mode === 'note'} onClick={() => changeMode('note')}>إضافة ملاحظة مستقلة</button>
       </div>
-      {mode === 'note' && <div className="feedback-note-hint">اكتب ملاحظتك مباشرة. هذا الخيار لا يتطلب اختيار نوع بلاغ أو تقييم المنصة بالنجوم.</div>}
       <form className="feedback-form" onSubmit={submit}>
         {mode === 'rating' && <div className="feedback-form-row">
           <label>نوع الملاحظة
@@ -135,13 +134,12 @@ export function StudentFeedbackPanel() {
           </fieldset>
         </div>}
         <label>{mode === 'note' ? 'عنوان الملاحظة (اختياري)' : 'عنوان الملاحظة'}
-          <input value={title} onChange={event => setTitle(event.target.value)} minLength={mode === 'rating' ? 3 : undefined} maxLength={100} placeholder={mode === 'note' ? 'يمكنك ترك العنوان فارغاً' : 'مثال: لا أستطيع فتح صفحة العلامات'} required={mode === 'rating'} />
+          <input value={title} onChange={event => setTitle(event.target.value)} minLength={mode === 'rating' ? 3 : undefined} maxLength={100} placeholder={mode === 'note' ? 'يمكنك ترك العنوان فارغاً' : 'عنوان الملاحظة'} required={mode === 'rating'} />
         </label>
         <label>{mode === 'note' ? 'نص الملاحظة' : 'التفاصيل'}
-          <textarea value={details} onChange={event => setDetails(event.target.value)} minLength={10} maxLength={2000} rows={5} placeholder={mode === 'note' ? 'اكتب الملاحظة التي تريد إيصالها إلى إدارة المنصة...' : 'اشرح ما حدث، وما الخطوات التي سبقت المشكلة...'} required />
+          <textarea value={details} onChange={event => setDetails(event.target.value)} minLength={10} maxLength={2000} rows={5} placeholder={mode === 'note' ? 'اكتب ملاحظتك هنا...' : 'اكتب التفاصيل هنا...'} required />
         </label>
         <div className="feedback-form-footer">
-          <small>سيظهر اسمك لإدارة المنصة حتى تتمكن من متابعة ما ترسله.</small>
           <button className="feedback-submit" type="submit" disabled={busy}>{busy ? 'جارٍ الإرسال…' : mode === 'note' ? 'إرسال الملاحظة' : 'إرسال التقييم أو البلاغ'} <span>←</span></button>
         </div>
         {notice && <p className="feedback-success" role="status">{notice}</p>}
@@ -194,7 +192,10 @@ export function AdminFeedbackCenter() {
 
   return (
     <section className="feedback-admin-panel">
-      <div className="feedback-admin-heading"><div><span className="feedback-kicker">إدارة صوت الطلاب</span><h2>مركز التقييمات والأعطال</h2><p>مراجعة البلاغات والاقتراحات الواردة من الطلاب.</p></div><span className="feedback-admin-shield">⌑</span></div>
+      <div className="feedback-admin-heading">
+        <h2>مركز التقييمات والأعطال</h2>
+        <span className="feedback-admin-shield">⌑</span>
+      </div>
       <div className="feedback-admin-content">
         <div className="feedback-admin-toolbar"><span>{reports.length} بلاغ / تقييم</span></div>
         {loading && <p className="feedback-muted">جارٍ تحميل الملاحظات…</p>}

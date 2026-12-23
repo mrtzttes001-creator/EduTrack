@@ -240,7 +240,7 @@ export default function StudentProgressReport({
       <div className="page-intro progress-report-intro">
         <span className="section-kicker">YOUR ACADEMIC JOURNEY</span>
         <h1>تقرير تقدّمك الدراسي</h1>
-        <p>قراءة واضحة لعلاماتك وتطوّر مستواك ووقت تركيزك، اعتمادًا على السجلات المحفوظة في EduTrack.</p>
+        
       </div>
 
       <div className="progress-report-toolbar">
@@ -257,7 +257,7 @@ export default function StudentProgressReport({
             </button>
           ))}
         </div>
-        <span className="progress-report-generated">محدّث من سجلات حسابك</span>
+        
       </div>
 
       <div className="progress-report-metrics">
@@ -391,7 +391,7 @@ export default function StudentProgressReport({
         )}
       </section>
 
-      <p className="progress-report-data-note">هذا التقرير لا يخمّن إنجاز الواجبات أو المهام؛ يعرض فقط العلامات المسجّلة وجلسات التركيز المكتملة والمتاحة على جهازك.</p>
+      
     </section>
   );
 }

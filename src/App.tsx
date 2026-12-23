@@ -411,7 +411,7 @@ export default function App({ user }: { user: User }) {
       } else if (accountMenuOpen) {
         setAccountMenuOpen(false);
       } else if (pageHistoryRef.current.length > 1) {
-        window.history.back();
+        goBack();
       } else {
         void CapacitorApp.exitApp();
       }
@@ -639,6 +639,11 @@ export default function App({ user }: { user: User }) {
     navigateTo(next, next === 'library' ? { librarySubject: null } : undefined);
   }
 
+  function goBack() {
+    if (pageHistoryRef.current.length <= 1) return;
+    window.history.back();
+  }
+
   function openLibrary(subject?: string) {
     navigateTo('library', { librarySubject: subject || null });
   }
@@ -681,7 +686,7 @@ export default function App({ user }: { user: User }) {
   ];
   return (
     <div className={isAdmin ? "app-shell admin-shell" : "app-shell"} dir="rtl">
-      <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
+      <aside id="edutrack-sidebar" className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`} aria-label="القائمة الجانبية">
         <div className="sidebar-ambient" aria-hidden="true">
           <span className="sidebar-ambient-orb orb-one" />
           <span className="sidebar-ambient-orb orb-two" />
@@ -691,6 +696,9 @@ export default function App({ user }: { user: User }) {
         <div className="brand">
           <div className="brand-mark"><svg viewBox="0 0 48 48" role="img" aria-label="EduTrack"><path d="M8 12.5c6.2-3.1 12-2.5 16 1.4v24c-4-3.9-9.8-4.5-16-1.4zM40 12.5c-6.2-3.1-12-2.5-16 1.4v24c4-3.9 9.8-4.5 16-1.4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11.5 19.5c3.5-1.1 6.7-.7 9.5 1.2M36.5 19.5c-3.5-1.1-6.7-.7-9.5 1.2M18 10.5 24 5l6 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
           <div><strong>EduTrack</strong><small>منصة التعليم المتكاملة</small></div>
+          <button className="sidebar-close" type="button" aria-label="إغلاق القائمة" onClick={() => setMobileMenu(false)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+          </button>
         </div>
         <div className="side-caption">
           <span>{isAdmin ? 'مساحة إدارة المنصة' : 'مساحة التعلّم'}</span>
@@ -751,11 +759,11 @@ export default function App({ user }: { user: User }) {
       <main className="main-area">
         <header className="topbar">
           <div className="topbar-leading">
-            <button className="menu-toggle" type="button" onClick={() => setMobileMenu(v => !v)} aria-label="فتح القائمة">☰</button>
+            <button className="menu-toggle" type="button" onClick={() => setMobileMenu(v => !v)} aria-label={mobileMenu ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={mobileMenu} aria-controls="edutrack-sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={mobileMenu ? "M6 6 18 18M18 6 6 18" : "M3 6h18M3 12h18M3 18h18"} /></svg></button>
             <button
               className="smart-back-button"
               type="button"
-              onClick={() => window.history.back()}
+              onClick={goBack}
               disabled={pageHistory.length <= 1}
               aria-label="العودة إلى الصفحة السابقة"
               title="العودة إلى الصفحة السابقة"
@@ -919,21 +927,19 @@ export default function App({ user }: { user: User }) {
 
         {!isAdmin && page === 'feedback' && <section className="page-content">
           <div className="page-intro">
-            <span className="section-kicker">YOUR FEEDBACK MATTERS</span>
             <h1>التقييم والملاحظات</h1>
-            <p>أرسل تقييمك أو اشرح أي عطل تواجهه في المنصة. تصل ملاحظتك إلى إدارة EduTrack مع اسمك.</p>
           </div>
           <StudentFeedbackPanel />
         </section>}
 
         {page === 'timetable' && <section className="page-content">
-          <div className="page-intro"><span className="section-kicker">تنظيم الأسبوع</span><h1>الجدول المدرسي</h1><p>الجدول الذي زوّدتني به، موزّع على الحصص الست لكل يوم مدرج.</p></div>
+          <div className="page-intro"><span className="section-kicker">تنظيم الأسبوع</span><h1>الجدول المدرسي</h1></div>
           <div className="timetable-grid">{timetableForDisplay.map((day, index) => <article className="day-card" key={day.day}><div className="day-head"><div><small>DAY 0{index + 1}</small><h3>{day.day}</h3></div><span>{day.lessons.length} حصص</span></div>{day.lessons.map((lesson, i) => <div className="lesson" key={i}><span className="lesson-no">{String(i + 1).padStart(2, '0')}</span><span className={`subject-dot dot-${lesson === 'استكشاف الأعمال' ? 'green' : lesson === 'تمويل الأعمال' ? 'gold' : lesson === 'اللغة الإنجليزية' ? 'blue' : 'muted'}`} /><b>{lesson}</b></div>)}</article>)}</div>
           
         </section>}
 
         {page === 'btec' && <section className="page-content">
-          <div className="page-intro"><span className="section-kicker">BTEC · BUSINESS PATHWAY</span><h1>مسار الأعمال</h1><p>يجمع هذا المسار مادتي استكشاف الأعمال وتمويل الأعمال في قسم واحد، مع فصل محتوى كل مادة.</p></div>
+          <div className="page-intro"><span className="section-kicker">BTEC · BUSINESS PATHWAY</span><h1>مسار الأعمال</h1></div>
           <StudentBusinessUnits userId={user.uid} />
           <div className="content-card criteria-card">
             <div className="card-heading"><div><span className="section-kicker">المادة الأولى · Exploring Business</span><h3>استكشاف الأعمال — الوحدة الأولى</h3></div><span className="unit-chip">UNIT 01</span></div>
@@ -977,7 +983,7 @@ export default function App({ user }: { user: User }) {
         </section>}
         
         {page === 'grades' && <section className="page-content">
-          <div className="page-intro"><span className="section-kicker">RECORD & REVIEW</span><h1>سجل العلامات</h1><p>هذا السجل مخصص لعرض العلامات التي يدخلها مدير الحسابات. لا يمكن للطالب إضافة العلامات أو تعديلها أو حذفها.</p></div>
+          <div className="page-intro"><span className="section-kicker">RECORD & REVIEW</span><h1>سجل العلامات</h1></div>
           <div className="grade-layout">
             <div className="content-card grade-summary">
               <span className="section-kicker">ملخص السجل</span><h3>نظرة على نتائجك</h3>
@@ -1003,7 +1009,7 @@ export default function App({ user }: { user: User }) {
 
         {page === 'performance' && <StudentProgressReport key={user.uid} userId={user.uid} grades={grades} />}
 
-        {page === 'teachers' && <section className="page-content"><div className="page-intro"><span className="section-kicker">PEOPLE & SUBJECTS</span><h1>دليل المعلمين</h1><p>الأسماء والمواد المعتمدة من إدارة المنصة.</p></div>{schoolDirectoryError && <div className="content-card" role="alert"><b>تعذّر تحديث دليل المعلمين</b><p>{schoolDirectoryError}</p></div>}<div className="teacher-grid">{schoolDirectory.teachers.map((teacher, i) => <article className="content-card teacher-card" key={teacher.id}><div className={`teacher-avatar avatar-${i % 4}`}>{teacher.name.trim().split(/\s+/).filter(Boolean).slice(-2).map(word => word[0]).join('')}</div><div><h3>{teacher.name}</h3><p>{schoolDirectory.subjects.find(subject => subject.id === teacher.subjectId)?.name || 'بدون مادة'}</p></div><span className="teacher-index">{String(i + 1).padStart(2, '0')}</span></article>)}</div>{!schoolDirectory.teachers.length && <div className="content-card admin-empty">لم تتم إضافة معلمين بعد.</div>}</section>}
+        {page === 'teachers' && <section className="page-content"><div className="page-intro"><span className="section-kicker">PEOPLE & SUBJECTS</span><h1>دليل المعلمين</h1></div>{schoolDirectoryError && <div className="content-card" role="alert"><b>تعذّر تحديث دليل المعلمين</b><p>{schoolDirectoryError}</p></div>}<div className="teacher-grid">{schoolDirectory.teachers.map((teacher, i) => <article className="content-card teacher-card" key={teacher.id}><div className={`teacher-avatar avatar-${i % 4}`}>{teacher.name.trim().split(/\s+/).filter(Boolean).slice(-2).map(word => word[0]).join('')}</div><div><h3>{teacher.name}</h3><p>{schoolDirectory.subjects.find(subject => subject.id === teacher.subjectId)?.name || 'بدون مادة'}</p></div><span className="teacher-index">{String(i + 1).padStart(2, '0')}</span></article>)}</div>{!schoolDirectory.teachers.length && <div className="content-card admin-empty">لم تتم إضافة معلمين بعد.</div>}</section>}
 
         {page === 'alarm' && <AlarmCenter key={user.uid} userId={user.uid} subjects={alarmSubjectsForUser} visible />}
         {!isAdmin && page === 'focus' && <FocusCenter key={user.uid} userId={user.uid} subjects={alarmSubjectsForUser} />}

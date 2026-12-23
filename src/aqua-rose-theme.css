@@ -260,3 +260,110 @@ button,input,select,textarea{font-family:inherit!important}button{-webkit-tap-hi
  .admin-content-page,.settings-page,.student-published-content,.feedback-student-panel,.feedback-admin-panel) {
  color:#263F59!important;background:transparent!important;
 }
+
+
+/* Sidebar v3: scrollable, touch-friendly, and easy to dismiss on mobile. */
+.app-shell .sidebar{
+  top:0!important;bottom:0!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;
+  min-height:0!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;
+  scrollbar-width:thin!important;scrollbar-color:rgba(83,112,131,.42) transparent!important;
+  padding-bottom:calc(16px + env(safe-area-inset-bottom))!important;touch-action:pan-y;
+}
+.app-shell .sidebar::-webkit-scrollbar{width:6px}
+.app-shell .sidebar::-webkit-scrollbar-track{background:transparent}
+.app-shell .sidebar::-webkit-scrollbar-thumb{border-radius:999px;background:rgba(83,112,131,.36)}
+.app-shell .sidebar .brand{
+  flex:0 0 auto!important;display:flex!important;align-items:center!important;min-height:58px;
+  padding:0 5px 17px!important;margin-bottom:5px;border-bottom:1px solid rgba(83,112,131,.14);
+}
+.app-shell .sidebar .brand>div:nth-child(2){min-width:0;flex:1}
+.app-shell .sidebar .brand strong{font-size:23px!important;letter-spacing:-.7px}
+.app-shell .sidebar .brand small{font-size:10px!important}
+.sidebar-close{
+  display:none;place-items:center;flex:0 0 36px;width:36px;height:36px;
+  border:1px solid rgba(83,112,131,.2);border-radius:12px;
+  background:rgba(248,252,253,.72);color:#263F59;cursor:pointer;
+}
+.sidebar-close svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.app-shell .sidebar .side-caption{
+  flex:0 0 auto;min-height:34px;margin:6px 0 10px;padding:6px 10px!important;
+  border:1px solid rgba(83,112,131,.12);border-radius:11px;background:rgba(255,255,255,.22);
+}
+.app-shell .sidebar .sidebar-account-actions{flex:0 0 auto;display:grid;gap:7px;margin-bottom:13px}
+.app-shell .sidebar .sidebar-action-button{
+  min-height:43px!important;padding:7px 11px!important;border-radius:13px!important;font-size:11px!important;
+}
+.app-shell .sidebar .sidebar-action-icon{
+  display:grid;place-items:center;width:28px;height:28px;border-radius:9px;
+  background:rgba(169,207,222,.28);color:#263F59;
+}
+.app-shell .sidebar .side-nav{
+  flex:0 0 auto!important;min-height:min-content!important;display:grid!important;
+  grid-auto-rows:minmax(47px,auto);gap:7px!important;align-content:start!important;
+  padding:4px 0 14px!important;overflow:visible!important;
+}
+.app-shell .sidebar .nav-item{
+  min-height:49px!important;padding:7px 10px!important;border-radius:14px!important;
+  gap:10px!important;font-size:12px!important;flex:0 0 auto;
+}
+.app-shell .sidebar .nav-item-icon{width:35px!important;height:35px!important;flex:0 0 35px!important;border-radius:11px!important}
+.app-shell .sidebar .nav-item-label{font-size:12px;line-height:1.5}
+.app-shell .sidebar .nav-item-index{flex:0 0 auto;padding-inline:5px;font-size:9px!important}
+.app-shell .sidebar .side-foot{
+  flex:0 0 auto;margin-top:5px;padding:12px 8px calc(4px + env(safe-area-inset-bottom))!important;
+  border-top:1px solid rgba(83,112,131,.13);text-align:center;letter-spacing:1.5px!important;
+}
+.app-shell .topbar-leading{min-width:0;gap:9px}
+.app-shell .smart-back-button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+  min-width:82px!important;min-height:42px!important;padding:0 13px!important;
+  border:1px solid rgba(83,112,131,.22)!important;border-radius:14px!important;
+  background:linear-gradient(145deg,rgba(248,252,253,.93),rgba(196,221,232,.72))!important;
+  color:#263F59!important;box-shadow:0 5px 14px rgba(38,63,89,.07),inset 0 1px rgba(255,255,255,.85)!important;
+  font-size:12px!important;font-weight:850!important;transition:transform .16s ease,background .16s ease,box-shadow .16s ease!important;
+}
+.app-shell .smart-back-button svg{
+  width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;
+  stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+.app-shell .smart-back-button:hover:not(:disabled){
+  transform:translateY(-1px);color:#7F4A60!important;
+  background:linear-gradient(145deg,#F6E7ED,#E8B8C8)!important;
+  border-color:rgba(182,110,135,.4)!important;box-shadow:0 7px 16px rgba(182,110,135,.15)!important;
+}
+.app-shell .smart-back-button:active:not(:disabled){transform:scale(.97)}
+.app-shell .smart-back-button:disabled{opacity:.48!important;cursor:not-allowed!important;box-shadow:none!important}
+.app-shell .menu-toggle{
+  display:none;place-items:center;width:40px;height:40px;border:1px solid #D5E6EC!important;
+  border-radius:13px!important;background:rgba(248,252,253,.82)!important;color:#263F59!important;
+}
+.app-shell .menu-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+@media(max-width:760px){
+  .app-shell .sidebar{
+    top:0!important;bottom:0!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;
+    overflow-y:auto!important;padding-top:calc(20px + env(safe-area-inset-top))!important;
+    padding-bottom:calc(15px + env(safe-area-inset-bottom))!important;overscroll-behavior:contain!important;
+  }
+  .app-shell .sidebar .brand{min-height:55px;padding-bottom:13px!important}
+  .sidebar-close{display:grid}
+  .app-shell .sidebar .side-caption{margin-top:8px}
+  .app-shell .sidebar .sidebar-account-actions{margin-bottom:10px}
+  .app-shell .sidebar .nav-item{min-height:48px!important}
+  .app-shell .menu-toggle{display:grid!important;flex:0 0 40px}
+  .app-shell .smart-back-button{
+    min-width:72px!important;min-height:40px!important;padding:0 10px!important;
+    gap:6px!important;border-radius:12px!important;
+  }
+  .app-shell .smart-back-button span{display:inline!important;font-size:11px!important}
+  .app-shell .smart-back-button svg{width:16px!important;height:16px!important}
+  .app-shell .topbar-leading{gap:6px!important}
+  .app-shell .breadcrumb{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .app-shell .breadcrumb b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:360px){
+  .app-shell .smart-back-button{min-width:66px!important;padding-inline:8px!important}
+  .app-shell .menu-toggle{width:36px;height:36px;flex-basis:36px}
+}
+@media(prefers-reduced-motion:reduce){.app-shell .smart-back-button{transition:none!important}}

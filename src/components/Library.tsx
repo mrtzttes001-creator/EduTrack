@@ -980,7 +980,7 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
       };
       await saveLocalBook(localCopy);
       await refreshBooks();
-      setMessage('تم تنزيل الكتاب وحفظه داخل EduTrack. أصبح متاحاً دون إنترنت في قسم الملفات الخاصة بالمادة.');
+      setMessage('تم تنزيل الكتاب وحفظه داخل مكتبة EduTrack.');
     } catch (error) {
       console.error('[EduTrack] Shared book in-app save failed:', error);
       setMessage('تعذّر تنزيل الكتاب داخل التطبيق. تحقق من مساحة التخزين والاتصال ثم أعد المحاولة.');
@@ -1022,7 +1022,7 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
           <div className="library-hero-copy">
             <small>EDUTRACK · LEARNING LIBRARY</small>
             <h1>المكتبة المدرسية</h1>
-            <p>كتبك وملفاتك الدراسية منظّمة حسب المادة، مع إمكانية القراءة دون اتصال بالإنترنت.</p>
+            
           </div>
         </div>
         <div className="library-quick-stats" aria-label="ملخص المكتبة">
@@ -1031,15 +1031,6 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
           <div className="library-quick-stat"><strong>{subjects.length}</strong><span>مواد دراسية</span></div>
         </div>
       </header>
-
-      <div className="library-sync-banner">
-        <span className="library-sync-mark" aria-hidden="true">↗</span>
-        <div className="library-sync-copy">
-          <strong>مكتبتك متاحة على جهازك</strong>
-          <small>تُحفظ نسخة محلية للقراءة دون إنترنت، وتُزامَن ملفات PDF الخاصة بحسابك عند توفر الاتصال.</small>
-        </div>
-        <small className="library-sync-status">{cloudSyncStatus || 'حفظ محلي ومزامنة سحابية'}</small>
-      </div>
 
       {!selectedSubject && (
         <section className="library-discover">
@@ -1092,7 +1083,7 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
               <div><span className="section-kicker">محتوى الإدارة</span><h2>الكتب المدرسية الأساسية</h2></div>
               <small>{sharedBooks.filter(book => book.subject === selectedSubject).length} كتاب</small>
             </div>
-            <p className="library-section-description">كتب منشورة من إدارة EduTrack. يمكنك فتحها أو حفظ نسخة للقراءة دون اتصال.</p>
+            
             {sharedBooksLoading ? <p className="library-message">جارٍ تحميل كتب هذه المادة...</p>
               : sharedBooksError ? <p className="library-message" role="alert">{sharedBooksError}</p>
               : sharedBooks.filter(book => book.subject === selectedSubject).length
