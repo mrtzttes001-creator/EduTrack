@@ -367,3 +367,12 @@ button,input,select,textarea{font-family:inherit!important}button{-webkit-tap-hi
   .app-shell .menu-toggle{width:36px;height:36px;flex-basis:36px}
 }
 @media(prefers-reduced-motion:reduce){.app-shell .smart-back-button{transition:none!important}}
+
+.library-hero{position:relative}
+.library-sync-indicator{
+ display:grid;place-items:center;position:absolute;top:15px;left:17px;
+ width:34px;height:34px;border:1px solid rgba(83,112,131,.16);border-radius:12px;
+ background:rgba(255,255,255,.55);color:#537083;
+}
+.library-sync-indicator svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:760px){.library-sync-indicator{top:10px;left:10px;width:29px;height:29px}}

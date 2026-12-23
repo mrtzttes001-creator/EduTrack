@@ -1030,6 +1030,9 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
           <div className="library-quick-stat"><strong>{books.length}</strong><span>ملفات محفوظة</span></div>
           <div className="library-quick-stat"><strong>{subjects.length}</strong><span>مواد دراسية</span></div>
         </div>
+        <span className="library-sync-indicator" role="status" aria-label={cloudSyncStatus || 'حالة المزامنة'}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3" /></svg>
+        </span>
       </header>
 
       {!selectedSubject && (

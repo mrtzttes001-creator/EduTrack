@@ -768,7 +768,7 @@ export default function App({ user }: { user: User }) {
               aria-label="العودة إلى الصفحة السابقة"
               title="العودة إلى الصفحة السابقة"
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6M9 12h11" /></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18 15 12 9 6M15 12H4" /></svg>
               <span>رجوع</span>
             </button>
             <div className="breadcrumb"><span>EduTrack</span><i>/</i><b>{title}</b></div>
