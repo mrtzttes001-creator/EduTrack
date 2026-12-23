@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "cap:sync": "npm run build:mobile && cap sync android",
     "test:background": "node --test tests/background-update-runner.test.mjs",
-    "test": "node --test tests/background-update-runner.test.mjs tests/supabase-feedback-security.test.mjs tests/security-baseline.test.mjs"
+    "test": "node --test tests/background-update-runner.test.mjs tests/supabase-feedback-security.test.mjs tests/security-baseline.test.mjs tests/plist-security-regression.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",
@@ -28,7 +28,7 @@
     "@supabase/supabase-js": "2.120.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.0.0",
+    "@capacitor/cli": "9.2.1",
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
     "@vitejs/plugin-react": "4.7.0",
@@ -40,6 +40,7 @@
     "@firebase/rules-unit-testing": "^4.0.1"
   },
   "overrides": {
+    "plist": "file:vendor/plist-compat",
     "@grpc/grpc-js": "1.14.7",
     "esbuild": "0.28.2",
     "postcss": "8.5.34",
