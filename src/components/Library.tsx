@@ -996,7 +996,7 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
       id: 'published-book-' + book.id,
       page: 'library',
       subject: book.subject,
-      title: book.title.replace(/\\.pdf$/i, ''),
+      title: book.title.replace(/\.pdf$/i, ''),
       description: book.description || 'كتاب مدرسي منشور للصف ' + book.grade + ' في مادة ' + book.subject + '.',
       keywords: ['كتاب', 'كتاب مدرسي', 'منهج', 'مقرر', 'PDF', book.title, book.subject, book.grade, book.description],
     }));
@@ -1006,7 +1006,7 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
         id: 'personal-book-' + book.id,
         page: 'library',
         subject: book.subject,
-        title: book.title.replace(/\\.pdf$/i, ''),
+        title: book.title.replace(/\.pdf$/i, ''),
         description: 'ملف PDF خاص محفوظ في مكتبتك الشخصية.',
         keywords: ['كتاب', 'ملف', 'PDF', 'ملخص', 'مادة', book.title, book.subject],
       }));
