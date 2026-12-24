@@ -383,3 +383,367 @@ body,.app-shell,.main-area,.route-content,.page-content{background:#171922!impor
 @media(prefers-reduced-motion:reduce){
  .app-shell :is(.content-card,.stat-card,.day-card,.teacher-card,.settings-tile,.dashboard-shortcut,.library-subject-card,.library-book-card,.primary-btn){transition:none!important}
 }
+
+
+/* === Final visual calibration: consistent geometry and restrained accents === */
+:root{
+  --et-bg:#171922;
+  --et-surface:#222530;
+  --et-surface-2:#292D3A;
+  --et-surface-3:#303545;
+  --et-ink:#F2F3F8;
+  --et-muted:#B8BDCA;
+  --et-subtle:#9299AA;
+  --et-cobalt:#3157C8;
+  --et-violet:#8867E8;
+  --et-lime:#C5D94E;
+  --et-mint:#8EDCC5;
+  --et-border:#3B4151;
+  --et-radius-card:14px;
+  --et-radius-control:9px;
+  --et-shadow-card:0 7px 20px rgba(0,0,0,.17);
+}
+html,body,#root,.app-shell,.main-area{
+  background-color:#171922!important;
+  color:#F2F3F8!important;
+}
+.main-area{
+  background:radial-gradient(ellipse at 75% 0%,rgba(36,71,178,.075),transparent 34%),#171922!important;
+}
+.page-content{
+  width:100%!important;
+  max-width:1400px!important;
+  padding:27px clamp(14px,3.2vw,42px) 46px!important;
+}
+.topbar{
+  min-height:66px!important;
+  background:#20212B!important;
+  border-bottom:1px solid #343A49!important;
+  box-shadow:0 3px 12px rgba(0,0,0,.12)!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.sidebar{
+  background:#1D202A!important;
+  border-color:#343A49!important;
+  box-shadow:5px 0 22px rgba(0,0,0,.16)!important;
+}
+.sidebar .brand-mark{
+  background:#2E3F78!important;
+  color:#C5D94E!important;
+  border:1px solid #5265A1!important;
+  box-shadow:none!important;
+}
+.sidebar .nav-item{
+  min-height:44px!important;
+  border-radius:9px!important;
+  transition:background .16s ease,border-color .16s ease,color .16s ease!important;
+}
+.sidebar .nav-item:hover{
+  background:#292D3A!important;
+  border-color:#41485A!important;
+  transform:none!important;
+}
+.sidebar .nav-item.selected{
+  color:#F2F3F8!important;
+  background:#302B43!important;
+  border:1px solid #554778!important;
+  box-shadow:inset -3px 0 #8867E8!important;
+}
+.sidebar .sidebar-bottom{
+  background:#242834!important;
+  border:1px solid #3B4151!important;
+  border-radius:13px!important;
+  box-shadow:none!important;
+}
+.smart-back-button,.smart-search-trigger,.smart-search-field{
+  border-radius:9px!important;
+  box-shadow:none!important;
+}
+.smart-search-field{background:#242834!important;border-color:#41485A!important}
+.smart-search-field:focus-within{
+  border-color:#8867E8!important;
+  box-shadow:0 0 0 2px rgba(136,103,232,.16)!important;
+}
+.smart-search-results{
+  background:#242834!important;
+  border:1px solid #454B5D!important;
+  border-radius:12px!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.3)!important;
+}
+.page-intro{margin:4px 0 22px!important}
+.page-intro h1{
+  font-size:clamp(24px,2.8vw,32px)!important;
+  font-weight:850!important;
+  letter-spacing:-.025em!important;
+}
+.page-intro p{max-width:760px!important;line-height:1.8!important}
+.section-heading{margin:25px 0 13px!important}
+.section-heading h2,.dashboard-section-heading h2{font-size:19px!important;font-weight:800!important}
+.section-kicker,.eyebrow{font-size:10px!important;letter-spacing:.025em!important}
+
+/* A single surface system replaces the old mix of pastel and gold card treatments. */
+.app-shell :is(
+  .content-card,.stat-card,.day-card,.teacher-card,.criteria-card,.records-card,
+  .grade-summary,.grade-readonly-note,.full-task,.subject-progress,.settings-tile,
+  .feedback-card,.feedback-panel,.admin-card,.admin-panel,.progress-report-metric,
+  .progress-report-chart-card,.progress-report-focus-card,.progress-report-subject-card,
+  .progress-report-recent-card,.focus-session-card,.focus-goal-card,.focus-stats-card,
+  .focus-history-card,.alarm-form-card,.alarm-list-card,.tomorrow-card,
+  .feedback-student-panel,.feedback-admin-panel,.admin-roster,.admin-student-workspace,
+  .admin-student-profile,.admin-grade-row,.at-panel,.ac-editor,.ac-list-card,
+  .settings-detail,.sc-unit,.sc-exam,.day-info-card,.weather-card,.dashboard-metric,
+  .dashboard-shortcut,.library-hero,.library-section-panel,.library-subject-card,
+  .library-subject-tile,.library-book-card,.library-shared-section,
+  .library-shared-subject-section
+){
+  color:#F2F3F8!important;
+  background:#242834!important;
+  background-image:none!important;
+  border:1px solid #3A4050!important;
+  border-radius:14px!important;
+  box-shadow:var(--et-shadow-card)!important;
+}
+.app-shell :is(.content-card,.day-card,.teacher-card,.criteria-card,.records-card,
+  .grade-summary,.settings-detail,.admin-card,.admin-panel,.focus-session-card,
+  .focus-goal-card,.alarm-form-card,.alarm-list-card,.tomorrow-card,
+  .dashboard-metric,.dashboard-shortcut,.library-hero,.library-section-panel,
+  .library-subject-card,.library-subject-tile,.library-book-card
+){
+  background-color:#242834!important;
+}
+.app-shell :is(.content-card,.stat-card,.day-card,.teacher-card,.settings-tile,
+  .dashboard-shortcut,.library-subject-card,.library-subject-tile,.library-book-card,
+  .focus-session-card,.focus-goal-card,.progress-report-subject-card,.admin-card,
+  .admin-panel
+){
+  transition:transform .17s ease,border-color .17s ease,box-shadow .17s ease!important;
+}
+@media(hover:hover){
+  .app-shell :is(.dashboard-shortcut,.settings-tile,.library-subject-card,
+    .library-subject-tile,.library-book-card,.nav-item):hover{
+    transform:translateY(-2px)!important;
+    border-color:#62528D!important;
+    box-shadow:0 11px 24px rgba(0,0,0,.24)!important;
+  }
+}
+.app-shell :is(.dashboard-shortcut,.dashboard-metric,.content-card,.stat-card,
+  .day-card,.teacher-card,.settings-tile,.library-subject-card,.library-subject-tile,
+  .library-book-card
+){border-radius:14px!important}
+.app-shell :is(.dashboard-shortcut,.dashboard-metric){overflow:hidden!important}
+.dashboard-metric{
+  min-height:108px!important;
+  padding:16px 17px!important;
+  background:#242834!important;
+}
+.dashboard-metric:after{display:none!important}
+.dashboard-metric-icon{
+  width:40px!important;height:40px!important;
+  border-radius:11px!important;
+  box-shadow:none!important;
+}
+.dashboard-metric--1 .dashboard-metric-icon{
+  color:#BDAFFF!important;background:#332D49!important;border-color:#51446E!important;
+}
+.dashboard-metric--2 .dashboard-metric-icon{
+  color:#A8B9FF!important;background:#2B3554!important;border-color:#46547C!important;
+}
+.dashboard-metric--3 .dashboard-metric-icon{
+  color:#8EDCC5!important;background:#263C39!important;border-color:#42645B!important;
+}
+.dashboard-metric strong{font-size:26px!important;font-weight:850!important}
+.dashboard-metric-value span{color:#D5D8E1!important}
+.dashboard-metric>small{color:#AEB4C3!important}
+.dashboard-shortcut-grid{gap:12px!important}
+.dashboard-shortcut{
+  min-height:164px!important;
+  padding:16px!important;
+  grid-template-rows:auto 1fr auto!important;
+  gap:10px!important;
+  background:#242834!important;
+  box-shadow:var(--et-shadow-card)!important;
+}
+.dashboard-shortcut:before{display:none!important}
+.dashboard-shortcut:after{
+  height:3px!important;
+  background:#8867E8!important;
+}
+.dashboard-shortcut--rose:after,.dashboard-shortcut--rose-soft:after{background:#8867E8!important}
+.dashboard-shortcut--aqua:after,.dashboard-shortcut--blue:after{background:#3157C8!important}
+.dashboard-shortcut--lavender:after{background:#8EDCC5!important}
+.dashboard-shortcut--aqua-soft:after{background:#C5D94E!important}
+.dashboard-card-index{color:#858C9F!important}
+.dashboard-shortcut-icon{
+  width:44px!important;height:44px!important;
+  border-radius:11px!important;
+  color:#C4B5FD!important;
+  background:#302B43!important;
+  border:1px solid #4E436C!important;
+  box-shadow:none!important;
+}
+.dashboard-shortcut-copy{margin-top:8px!important;gap:4px!important}
+.dashboard-shortcut-copy strong{font-size:15px!important;font-weight:800!important;color:#F2F3F8!important}
+.dashboard-shortcut-copy small{color:#AEB4C3!important;font-size:10px!important}
+.dashboard-shortcut-cta{color:#B6A5FF!important}
+.dashboard-shortcut-cta b{
+  width:24px!important;height:24px!important;
+  color:#D9D0FF!important;background:#302B43!important;
+}
+.home-welcome-panel.home-hero-redesign{
+  min-height:290px!important;
+  padding:23px clamp(18px,3vw,34px) 16px!important;
+  border-radius:17px!important;
+  border:1px solid #41485B!important;
+  background:linear-gradient(112deg,#202B45 0%,#25283A 58%,#29263A 100%)!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.2)!important;
+}
+.home-hero-redesign:before{opacity:.45!important}
+.home-hero-redesign .home-hero-greeting h1{font-weight:820!important}
+.home-hero-redesign .home-hero-greeting .primary-btn{
+  min-height:40px!important;border-radius:9px!important;
+  background:#3157C8!important;color:#FFFFFF!important;box-shadow:none!important;
+}
+.home-date-pill{
+  border-radius:8px!important;
+  background:#292D3A!important;
+  border-color:#454B5D!important;
+}
+
+/* Library cards and book surfaces use graphite, with color reserved for small markers. */
+.library-page .library-hero,.library-page .library-section-panel,
+.library-page .library-subject-tile,.library-page .library-subject-card,
+.library-page .library-book-card,.library-page .library-shared-subject-section{
+  color:#F2F3F8!important;background:#242834!important;
+  border:1px solid #3A4050!important;border-radius:14px!important;
+  box-shadow:var(--et-shadow-card)!important;
+}
+.library-page :is(.library-subject-art,.library-subject-visual,
+  .library-selected-hero,.library-book-cover,.library-cover--islamic,
+  .library-cover--history,.library-cover--english){
+  background:#2D3242!important;background-image:none!important;
+  border-color:#454B60!important;border-radius:11px!important;
+}
+.library-page :is(.library-subject-art:before,.library-subject-visual:before,
+  .library-subject-visual:after,.library-book-cover:before,.library-book-cover:after){
+  display:none!important;content:none!important;
+}
+.library-page .library-subject-emblem,
+.library-page .library-book-cover-illustration{
+  color:#C4B5FD!important;background:#343049!important;
+  border:1px solid #554A78!important;box-shadow:none!important;
+}
+.library-page :is(.library-subject-copy strong,.library-book-cover>strong,
+  .library-hero-copy h1,.library-section-heading h2,.library-selected-copy strong){
+  color:#F2F3F8!important;
+}
+.library-page :is(.library-subject-copy p,.library-book-details p,
+  .library-book-details small,.library-hero-copy p,.library-section-description){
+  color:#B8BDCA!important;
+}
+.library-page .library-subject-tile-footer{
+  background:#242834!important;border-top:1px solid #3A4050!important;
+}
+.library-page .library-subject-open{
+  color:#FFFFFF!important;background:#3157C8!important;
+  border:1px solid #4968C3!important;border-radius:8px!important;box-shadow:none!important;
+}
+.library-page .library-back-button{
+  color:#D8CEFF!important;background:#292D3A!important;
+  border:1px solid #51466F!important;border-radius:8px!important;
+}
+
+/* Buttons: cobalt for the primary action, violet for selection, mint for success. */
+.app-shell :is(.primary-btn,.settings-save,.feedback-submit,.admin-primary-action,
+  .update-install-btn,.alarm-submit,.focus-primary-action,
+  .ac-form-actions button:not(.outline-btn),.at-save-bar button,
+  .pdf-reader-search>button[type=submit],.pdf-reader-go){
+  color:#FFFFFF!important;background:#3157C8!important;
+  background-image:none!important;border:1px solid #4968C3!important;
+  border-radius:9px!important;box-shadow:0 4px 11px rgba(36,71,178,.2)!important;
+  font-weight:800!important;
+  transition:background .16s ease,transform .16s ease,box-shadow .16s ease!important;
+}
+.app-shell :is(.primary-btn,.settings-save,.feedback-submit,.admin-primary-action,
+  .update-install-btn,.alarm-submit,.focus-primary-action,
+  .ac-form-actions button:not(.outline-btn),.at-save-bar button,
+  .pdf-reader-search>button[type=submit],.pdf-reader-go):hover{
+  color:#FFFFFF!important;background:#3D65D6!important;
+  transform:translateY(-1px)!important;box-shadow:0 7px 15px rgba(36,71,178,.25)!important;
+}
+.app-shell :is(.outline-btn,.secondary-btn,.tab-button,.filter-button,
+  .focus-secondary-action,.focus-text-action,.alarm-days button,
+  .progress-report-period button,.settings-back,.feedback-lock-button){
+  color:#DDE0E9!important;background:#2B2F3D!important;
+  background-image:none!important;border:1px solid #444B5D!important;
+  border-radius:9px!important;box-shadow:none!important;
+}
+.app-shell :is(.tab-button.active,.filter-button.active,.alarm-days button.selected,
+  .progress-report-period button.selected,.focus-duration-picker button.selected,
+  .focus-goal-options button.selected,[aria-selected=true]){
+  color:#E4DDFF!important;background:#37314D!important;
+  border-color:#6C5A9A!important;box-shadow:inset 0 -2px #8867E8!important;
+}
+.app-shell :is(input,select,textarea){
+  color:#F2F3F8!important;background:#1E212C!important;
+  border:1px solid #42495B!important;border-radius:9px!important;
+  box-shadow:none!important;
+}
+.app-shell :is(input,select,textarea):focus{
+  border-color:#8867E8!important;box-shadow:0 0 0 2px rgba(136,103,232,.16)!important;
+}
+.app-shell :is(table th,.criteria-head,.sc-exam-table th){
+  color:#E9EAF1!important;background:#2A2E3C!important;border-color:#41485A!important;
+}
+.app-shell :is(table td,.criteria-row span,.sc-exam-table td){
+  color:#C9CDD8!important;border-color:#3A4050!important;
+}
+.app-shell :is(.lesson,.criteria-row,.admin-grade-row,.admin-student-option,
+  .at-teacher-row,.at-subject-row,.ac-saved-item,.ac-recipient-item){
+  color:#E9EAF1!important;background:#292D3A!important;border-color:#41485A!important;
+}
+.app-shell :is(.info-note,.settings-notice,.feedback-notice,.focus-local-note,
+  .focus-storage-warning,.alarm-permission-note){
+  color:#D8F5EC!important;background:#233A38!important;
+  border:1px solid #41665E!important;border-radius:10px!important;
+}
+.app-shell :is(.modal,.dialog,.popover,.dropdown-menu,.settings-modal,
+  .feedback-modal,.admin-modal,.account-switcher-dialog){
+  color:#F2F3F8!important;background:#242834!important;
+  border:1px solid #454B5D!important;border-radius:14px!important;
+  box-shadow:0 18px 44px rgba(0,0,0,.38)!important;
+}
+.app-shell .mobile-bottom-nav{
+  background:#20232D!important;border:1px solid #41485A!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.28)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+.app-shell .mobile-bottom-nav button.active{
+  color:#E4DDFF!important;background:#37314D!important;
+  border-color:#62538A!important;border-radius:8px!important;
+}
+.app-shell :is(.progress-bar,.progress-track,.focus-progress-track){
+  background:#373D4C!important;border-color:#4A5060!important;
+}
+.app-shell :is(.progress-fill,.focus-progress-fill){
+  background:#8EDCC5!important;
+}
+.app-shell :is(.badge,.status-pill,.tag){border-radius:7px!important}
+:focus-visible{outline:2px solid #8EDCC5!important;outline-offset:2px!important}
+@media(max-width:760px){
+  .page-content{padding:17px 13px calc(100px + env(safe-area-inset-bottom))!important}
+  .topbar{min-height:58px!important}
+  .app-shell :is(.content-card,.stat-card,.day-card,.teacher-card,.settings-tile,
+    .settings-detail,.dashboard-metric,.dashboard-shortcut,.library-subject-card,
+    .library-subject-tile,.library-book-card){border-radius:12px!important}
+  .dashboard-metrics{gap:7px!important}
+  .dashboard-metric{min-height:103px!important;padding:10px!important}
+  .dashboard-shortcut-grid{gap:9px!important}
+  .dashboard-shortcut{min-height:156px!important;padding:12px!important}
+  .topbar,.sidebar,.mobile-bottom-nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .app-shell :is(.dashboard-shortcut,.settings-tile,.library-subject-card,
+    .library-subject-tile,.library-book-card):hover{transform:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell *,.app-shell *:before,.app-shell *:after{transition:none!important}
+}
