@@ -878,37 +878,29 @@ export default function App({ user }: { user: User }) {
         {!isAdmin && page === 'final-exams' && <StudentFinalExams userId={user.uid} />}
 
         {page === 'dashboard' && <section className="page-content home-page-content">
-          <div className="welcome-panel home-welcome-panel">
+          <section className="home-welcome-panel home-hero-redesign" aria-label="EduTrack">
             <div className="home-hero-topline">
               <div className="home-hero-brand">
-                <span className="home-hero-mark" aria-hidden="true">
-                  <svg viewBox="0 0 64 48"><path d="M4 8c10-5 19-4 28 3v31C23 35 14 34 4 39zM60 8c-10-5-19-4-28 3v31c9-7 18-8 28-3z"/><path d="M11 15c6-2 11-1 16 2M53 15c-6-2-11-1-16 2M28 8l4-5 4 5"/></svg>
-                </span>
-                <span className="home-hero-brand-copy"><strong>EduTrack</strong><small>منصة المعرفة والتعلّم</small></span>
+                <strong>EduTrack</strong>
+                <small>منصة تعليمية رقمية</small>
               </div>
               <span className="home-date-pill">{new Intl.DateTimeFormat('ar-JO', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</span>
             </div>
             <div className="home-hero-main">
               <div className="home-hero-greeting">
-                <span className="home-hero-eyebrow">مساحتك الدراسية</span>
-                <h1>أهلاً بك، {studentName ? studentName.split(/\s+/)[0] : 'طالبنا'} 👋</h1>
-                <p>تابع موادك، افتح كتبك، ونظّم وقت دراستك من مكان واحد.</p>
-                <button className="primary-btn" type="button" onClick={() => openLibrary()}>اذهب إلى المكتبة <span>←</span></button>
+                <span className="home-hero-eyebrow">مسارك الدراسي</span>
+                <h1>كل دراستك، في مكان واحد.</h1>
+                <p>موادك وكتبك وأدوات تنظيم الدراسة، ضمن مساحة تعليمية واحدة.</p>
+                <button className="primary-btn" type="button" onClick={() => openLibrary()}>استعراض المكتبة <span aria-hidden="true">←</span></button>
               </div>
-              <div className="home-hero-art" aria-hidden="true">
-                <svg viewBox="0 0 300 220">
-                  <ellipse cx="150" cy="190" rx="112" ry="17" fill="#263F59" opacity=".08"/>
-                  <circle cx="228" cy="52" r="23" fill="#E8B8C8" opacity=".8"/>
-                  <circle cx="61" cy="64" r="12" fill="#A9CFDE"/>
-                  <path d="M74 157V72c24-12 49-9 76 7 27-16 52-19 76-7v85c-24-12-49-9-76 7-27-16-52-19-76-7Z" fill="#F7FBFC" stroke="#263F59" strokeWidth="4" strokeLinejoin="round"/>
-                  <path d="M150 79v85M88 91c18-7 35-4 49 5M88 111c18-7 35-4 49 5M163 96c18-7 35-4 49 5M163 116c18-7 35-4 49 5" fill="none" stroke="#A9CFDE" strokeWidth="5" strokeLinecap="round"/>
-                  <path d="M104 54l18-21 18 21M180 43l13-15 13 15" fill="none" stroke="#B66E87" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>
-                  <rect x="105" y="169" width="91" height="12" rx="6" fill="#C4DDE8"/>
-                </svg>
+              <div className="home-hero-visual" aria-hidden="true">
+                <div className="home-hero-visual-line"></div>
+                <div className="home-hero-visual-title">LEARN<br/>WITH<br/>PURPOSE</div>
+                <div className="home-hero-visual-index">EDU / 01</div>
               </div>
             </div>
-          </div>
-
+            <div className="home-hero-bottomline"><span>EDUTRACK</span><span>التعلّم يبدأ بخطوة واضحة</span></div>
+          </section>
           <DashboardOverview
             activeDays={timetableForDisplay.filter(day => day.lessons.length > 0).length}
             subjectNames={[...new Set(timetableForDisplay.flatMap(day => day.lessons))].sort((a, b) => a.localeCompare(b, 'ar'))}
