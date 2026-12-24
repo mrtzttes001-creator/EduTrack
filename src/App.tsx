@@ -735,21 +735,39 @@ export default function App({ user }: { user: User }) {
           </div>
         </div>
         <nav className="side-nav" aria-label="التنقل الرئيسي">
-          {visibleNav.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
-            <span className="nav-item-icon"><Icon name={
-              item.id === 'dashboard' ? 'home'
-                : item.id === 'timetable' || item.id === 'admin-exams' || item.id === 'final-exams' ? 'calendar'
-                : item.id === 'btec' || item.id === 'admin-units' ? 'award'
-                : item.id === 'grades' || item.id === 'performance' ? 'chart'
-                : item.id === 'teachers' || item.id === 'admin' ? 'users'
-                : item.id === 'updates' ? 'refresh'
-                : item.id === 'alarm' ? 'alarm'
-                : item.id === 'focus' ? 'focus'
-                : item.id === 'library' ? 'bookOpen' : 'book'
-            } /></span>
-            <span className="nav-item-label">{item.label}</span>
-            <span className="nav-item-index">{item.short}</span>
-          </button>)}
+          {isAdmin ? (
+            <div className="side-nav-group">
+              <span className="side-nav-group-title">إدارة المنصة</span>
+              {visibleNav.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
+                <span className="nav-item-icon"><Icon name={item.id === 'admin' || item.id === 'admin-teachers' ? 'users' : item.id === 'admin-exams' ? 'calendar' : item.id === 'admin-units' ? 'award' : 'bookOpen'} /></span>
+                <span className="nav-item-label">{item.label}</span><span className="nav-item-index">{item.short}</span>
+              </button>)}
+            </div>
+          ) : (
+            <>
+              <div className="side-nav-group">
+                <span className="side-nav-group-title">الدراسة والمتابعة</span>
+                {visibleNav.filter(item => ['dashboard','timetable','btec','grades','performance','final-exams'].includes(item.id)).map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
+                  <span className="nav-item-icon"><Icon name={item.id === 'dashboard' ? 'home' : item.id === 'timetable' || item.id === 'final-exams' ? 'calendar' : item.id === 'btec' ? 'award' : 'chart'} /></span>
+                  <span className="nav-item-label">{item.label}</span><span className="nav-item-index">{item.short}</span>
+                </button>)}
+              </div>
+              <div className="side-nav-group">
+                <span className="side-nav-group-title">المصادر والخدمات</span>
+                {visibleNav.filter(item => ['library','teachers','focus','alarm'].includes(item.id)).map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
+                  <span className="nav-item-icon"><Icon name={item.id === 'library' ? 'bookOpen' : item.id === 'teachers' ? 'users' : item.id === 'focus' ? 'focus' : 'alarm'} /></span>
+                  <span className="nav-item-label">{item.label}</span><span className="nav-item-index">{item.short}</span>
+                </button>)}
+              </div>
+              <div className="side-nav-group">
+                <span className="side-nav-group-title">التواصل</span>
+                {visibleNav.filter(item => item.id === 'feedback').map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
+                  <span className="nav-item-icon"><Icon name="message" /></span>
+                  <span className="nav-item-label">{item.label}</span><span className="nav-item-index">{item.short}</span>
+                </button>)}
+              </div>
+            </>
+          )}
         </nav>
         <div className="side-foot">EDUTRACK · BTEC</div>
       </aside>
