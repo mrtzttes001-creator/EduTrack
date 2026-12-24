@@ -768,7 +768,7 @@ export default function App({ user }: { user: User }) {
             )}
           </div>
         </div>
-        <div className="side-foot">مساحة تعليمية منظمةEDUTRACK · BTEC</div>
+        <div className="side-foot">مساحة تعليمية منظمة</div>
       </aside>
 
       <main className="main-area">
