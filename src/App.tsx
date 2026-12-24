@@ -747,14 +747,14 @@ export default function App({ user }: { user: User }) {
             <>
               <div className="side-nav-group">
                 <span className="side-nav-group-title">الدراسة والمتابعة</span>
-                {visibleNav.filter(item => ['dashboard','timetable','btec','grades','performance','final-exams'].includes(item.id)).map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
+                {visibleNav.filter(item => new Set<Page>(['dashboard','timetable','btec','grades','performance','final-exams']).has(item.id)).map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
                   <span className="nav-item-icon"><Icon name={item.id === 'dashboard' ? 'home' : item.id === 'timetable' || item.id === 'final-exams' ? 'calendar' : item.id === 'btec' ? 'award' : 'chart'} /></span>
                   <span className="nav-item-label">{item.label}</span><span className="nav-item-index">{item.short}</span>
                 </button>)}
               </div>
               <div className="side-nav-group">
                 <span className="side-nav-group-title">المصادر والخدمات</span>
-                {visibleNav.filter(item => ['library','teachers','focus','alarm'].includes(item.id)).map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
+                {visibleNav.filter(item => new Set<Page>(['library','teachers','focus','alarm']).has(item.id)).map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
                   <span className="nav-item-icon"><Icon name={item.id === 'library' ? 'bookOpen' : item.id === 'teachers' ? 'users' : item.id === 'focus' ? 'focus' : 'alarm'} /></span>
                   <span className="nav-item-label">{item.label}</span><span className="nav-item-index">{item.short}</span>
                 </button>)}
