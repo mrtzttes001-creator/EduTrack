@@ -38,8 +38,7 @@ const StudentFinalExams = lazy(() => import('./components/StudentPublishedConten
 import './components/alarm.css';
 import { searchEduTrack, type SmartSearchEntry } from './smart-search';
 import './app-smart-navigation.css';
-import './aqua-rose-theme.css';
-import './ux-system.css';
+import './visual-system.css';
 
 const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;
@@ -700,8 +699,43 @@ export default function App({ user }: { user: User }) {
         </div>
         <div className="side-caption">
           <span>{isAdmin ? 'مساحة إدارة المنصة' : 'مساحة التعلّم'}</span>
-          <span className="sidebar-role-pill">{isAdmin ? 'ADMIN' : 'STUDENT'}</span>
+          <span className="sidebar-role-pill">{isAdmin ? 'إدارة' : 'طالب'}</span>
         </div>
+        <nav className="side-nav" aria-label="التنقل الرئيسي">
+          {isAdmin ? (
+            <div className="side-nav-group">
+              <span className="side-nav-group-title">إدارة المنصة</span>
+              {visibleNav.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
+                <span className="nav-item-icon"><Icon name={item.id === 'admin' || item.id === 'admin-teachers' ? 'users' : item.id === 'admin-exams' ? 'calendar' : item.id === 'admin-units' ? 'award' : 'bookOpen'} /></span>
+                <span className="nav-item-label">{item.label}</span><span className="nav-item-index" aria-hidden="true">{page === item.id ? "←" : ""}</span>
+              </button>)}
+            </div>
+          ) : (
+            <>
+              <div className="side-nav-group">
+                <span className="side-nav-group-title">الدراسة والمتابعة</span>
+                {visibleNav.filter(item => new Set<Page>(['dashboard','timetable','btec','grades','performance','final-exams']).has(item.id)).map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
+                  <span className="nav-item-icon"><Icon name={item.id === 'dashboard' ? 'home' : item.id === 'timetable' || item.id === 'final-exams' ? 'calendar' : item.id === 'btec' ? 'award' : 'chart'} /></span>
+                  <span className="nav-item-label">{item.label}</span><span className="nav-item-index" aria-hidden="true">{page === item.id ? "←" : ""}</span>
+                </button>)}
+              </div>
+              <div className="side-nav-group">
+                <span className="side-nav-group-title">المصادر والخدمات</span>
+                {visibleNav.filter(item => new Set<Page>(['library','teachers','focus','alarm']).has(item.id)).map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
+                  <span className="nav-item-icon"><Icon name={item.id === 'library' ? 'bookOpen' : item.id === 'teachers' ? 'users' : item.id === 'focus' ? 'focus' : 'alarm'} /></span>
+                  <span className="nav-item-label">{item.label}</span><span className="nav-item-index" aria-hidden="true">{page === item.id ? "←" : ""}</span>
+                </button>)}
+              </div>
+              <div className="side-nav-group">
+                <span className="side-nav-group-title">التواصل</span>
+                {visibleNav.filter(item => item.id === 'feedback').map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
+                  <span className="nav-item-icon"><Icon name="message" /></span>
+                  <span className="nav-item-label">{item.label}</span><span className="nav-item-index" aria-hidden="true">{page === item.id ? "←" : ""}</span>
+                </button>)}
+              </div>
+            </>
+          )}
+        </nav>
         <div className="sidebar-account-actions">
           <button className={`sidebar-action-button ${page === 'settings' ? 'active' : ''}`} type="button" onClick={() => go('settings')}>
             <span className="sidebar-action-icon">⚙</span><span>الإعدادات</span><span className="sidebar-action-arrow">←</span>
@@ -734,42 +768,7 @@ export default function App({ user }: { user: User }) {
             )}
           </div>
         </div>
-        <nav className="side-nav" aria-label="التنقل الرئيسي">
-          {isAdmin ? (
-            <div className="side-nav-group">
-              <span className="side-nav-group-title">إدارة المنصة</span>
-              {visibleNav.map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
-                <span className="nav-item-icon"><Icon name={item.id === 'admin' || item.id === 'admin-teachers' ? 'users' : item.id === 'admin-exams' ? 'calendar' : item.id === 'admin-units' ? 'award' : 'bookOpen'} /></span>
-                <span className="nav-item-label">{item.label}</span><span className="nav-item-index">{item.short}</span>
-              </button>)}
-            </div>
-          ) : (
-            <>
-              <div className="side-nav-group">
-                <span className="side-nav-group-title">الدراسة والمتابعة</span>
-                {visibleNav.filter(item => new Set<Page>(['dashboard','timetable','btec','grades','performance','final-exams']).has(item.id)).map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
-                  <span className="nav-item-icon"><Icon name={item.id === 'dashboard' ? 'home' : item.id === 'timetable' || item.id === 'final-exams' ? 'calendar' : item.id === 'btec' ? 'award' : 'chart'} /></span>
-                  <span className="nav-item-label">{item.label}</span><span className="nav-item-index">{item.short}</span>
-                </button>)}
-              </div>
-              <div className="side-nav-group">
-                <span className="side-nav-group-title">المصادر والخدمات</span>
-                {visibleNav.filter(item => new Set<Page>(['library','teachers','focus','alarm']).has(item.id)).map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
-                  <span className="nav-item-icon"><Icon name={item.id === 'library' ? 'bookOpen' : item.id === 'teachers' ? 'users' : item.id === 'focus' ? 'focus' : 'alarm'} /></span>
-                  <span className="nav-item-label">{item.label}</span><span className="nav-item-index">{item.short}</span>
-                </button>)}
-              </div>
-              <div className="side-nav-group">
-                <span className="side-nav-group-title">التواصل</span>
-                {visibleNav.filter(item => item.id === 'feedback').map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
-                  <span className="nav-item-icon"><Icon name="message" /></span>
-                  <span className="nav-item-label">{item.label}</span><span className="nav-item-index">{item.short}</span>
-                </button>)}
-              </div>
-            </>
-          )}
-        </nav>
-        <div className="side-foot">EDUTRACK · BTEC</div>
+        <div className="side-foot">مساحة تعليمية منظمةEDUTRACK · BTEC</div>
       </aside>
 
       <main className="main-area">
@@ -934,16 +933,33 @@ export default function App({ user }: { user: User }) {
         </section>}
 
         {!isAdmin && page === 'feedback' && <section className="page-content">
-          <div className="page-intro">
+          <div className="page-intro feedback-page-intro">
+            <span className="section-kicker">التواصل وتطوير المنصة</span>
             <h1>التقييم والملاحظات</h1>
+            <p>أرسل تقييماً لتجربتك، أو أبلغ عن مشكلة، أو اكتب ملاحظة تصل مباشرة إلى إدارة المنصة.</p>
           </div>
           <StudentFeedbackPanel />
         </section>}
 
-        {page === 'timetable' && <section className="page-content">
-          <div className="page-intro"><span className="section-kicker">تنظيم الأسبوع</span><h1>الجدول المدرسي</h1></div>
-          <div className="timetable-grid">{timetableForDisplay.map((day, index) => <article className="day-card" key={day.day}><div className="day-head"><div><small>DAY 0{index + 1}</small><h3>{day.day}</h3></div><span>{day.lessons.length} حصص</span></div>{day.lessons.map((lesson, i) => <div className="lesson" key={i}><span className="lesson-no">{String(i + 1).padStart(2, '0')}</span><span className={`subject-dot dot-${lesson === 'استكشاف الأعمال' ? 'green' : lesson === 'تمويل الأعمال' ? 'gold' : lesson === 'اللغة الإنجليزية' ? 'blue' : 'muted'}`} /><b>{lesson}</b></div>)}</article>)}</div>
-          
+        {page === 'timetable' && <section className="page-content timetable-page-content">
+          <div className="page-intro">
+            <span className="section-kicker">الخطة الأسبوعية</span>
+            <h1>الجدول المدرسي</h1>
+            <p>توزيع الحصص خلال أيام الأسبوع، مع ترتيب المواد داخل كل يوم.</p>
+          </div>
+          <div className="timetable-grid" aria-label="أيام الأسبوع">
+            {timetableForDisplay.map((day, index) => <article className="day-card" key={day.day}>
+              <div className="day-head">
+                <div><small>اليوم {['الأول','الثاني','الثالث','الرابع','الخامس'][index] || ''}</small><h3>{day.day}</h3></div>
+                <span>{day.lessons.length} حصص</span>
+              </div>
+              {day.lessons.map((lesson, i) => <div className="lesson" key={i}>
+                <span className="lesson-no">{String(i + 1).padStart(2, '0')}</span>
+                <span className={`subject-dot dot-${lesson === 'استكشاف الأعمال' ? 'green' : lesson === 'تمويل الأعمال' ? 'gold' : lesson === 'اللغة الإنجليزية' ? 'blue' : 'muted'}`} />
+                <b>{lesson}</b>
+              </div>)}
+            </article>)}
+          </div>
         </section>}
 
         {page === 'btec' && <section className="page-content">
