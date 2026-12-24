@@ -365,25 +365,17 @@ export default function App({ user }: { user: User }) {
   }, [homePage, user.uid]);
 
   useEffect(() => {
-    const handlePopState = (event: PopStateEvent) => {
-      const target = typeof event.state?.edutrackRoute === 'string'
-        ? event.state.edutrackRoute as Page
-        : null;
+    const handlePopState = () => {
       const currentHistory = pageHistoryRef.current;
 
-      if (target) {
-        const targetIndex = currentHistory.lastIndexOf(target);
-        const nextHistory = targetIndex >= 0
-          ? currentHistory.slice(0, targetIndex + 1)
-          : [...currentHistory, target].slice(-40);
-        pageHistoryRef.current = nextHistory;
-        setPageHistory(nextHistory);
-        setPage(target);
-      } else if (currentHistory.length > 1) {
+      // A single browser, iOS-style, or Android back action removes one
+      // in-app destination only. Never jump to the last matching route.
+      if (currentHistory.length > 1) {
         const nextHistory = currentHistory.slice(0, -1);
+        const previousPage = nextHistory[nextHistory.length - 1];
         pageHistoryRef.current = nextHistory;
         setPageHistory(nextHistory);
-        setPage(nextHistory[nextHistory.length - 1]);
+        setPage(previousPage);
       }
 
       setMobileMenu(false);
@@ -667,7 +659,12 @@ export default function App({ user }: { user: User }) {
     { id: 'admin-teachers' as Page, label: 'المعلمون والمواد', short: '04' },
     { id: 'admin-library' as Page, label: 'إدارة المكتبة', short: '05' },
   ] : nav;
-  const title = (isAdmin ? visibleNav.find(item => item.id === page)?.label : nav.find(item => item.id === page)?.label) || (page === 'settings' ? 'الإعدادات' : page === 'updates' ? 'التحديثات' : 'الرئيسية');
+  const getPageTitle = (route: Page) =>
+    (isAdmin ? visibleNav.find(item => item.id === route)?.label : nav.find(item => item.id === route)?.label)
+    || (route === 'settings' ? 'الإعدادات' : route === 'updates' ? 'التحديثات' : route === 'alarm' ? 'التنبيهات' : route === 'focus' ? 'التركيز' : route === 'performance' ? 'التقرير' : 'الرئيسية');
+  const title = getPageTitle(page);
+  const previousPage = pageHistory.length > 1 ? pageHistory[pageHistory.length - 2] : null;
+  const previousPageTitle = previousPage ? getPageTitle(previousPage) : 'رجوع';
   const mobileNav = isAdmin ? [
     { id: 'admin' as Page, label: 'الطلاب', icon: 'users' },
     { id: 'admin-units' as Page, label: 'الوحدات', icon: 'bookOpen' },
@@ -765,11 +762,11 @@ export default function App({ user }: { user: User }) {
               type="button"
               onClick={goBack}
               disabled={pageHistory.length <= 1}
-              aria-label="العودة إلى الصفحة السابقة"
-              title="العودة إلى الصفحة السابقة"
+              aria-label={previousPage ? `العودة خطوة واحدة إلى ${previousPageTitle}` : 'لا توجد صفحة سابقة'}
+              title={previousPage ? `العودة إلى ${previousPageTitle}` : 'لا توجد صفحة سابقة'}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18 15 12 9 6M15 12H4" /></svg>
-              <span>رجوع</span>
+              <span>{previousPageTitle}</span>
             </button>
             <div className="breadcrumb"><span>EduTrack</span><i>/</i><b>{title}</b></div>
           </div>

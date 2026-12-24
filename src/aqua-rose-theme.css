@@ -642,3 +642,22 @@ button,input,select,textarea{font-family:inherit!important}button{-webkit-tap-hi
 @media(prefers-reduced-motion:reduce){
   .app-shell .sidebar,.app-shell .sidebar .nav-item{transition:none!important}
 }
+
+
+/* iOS-style, one-destination back navigation */
+.smart-back-button{
+  min-height:36px!important;padding:0 8px!important;gap:6px!important;
+  border:0!important;border-radius:8px!important;background:transparent!important;
+  color:#31556a!important;font-size:12px!important;font-weight:700!important;
+  box-shadow:none!important;
+}
+.smart-back-button svg{width:18px!important;height:18px!important;stroke-width:2!important}
+.smart-back-button:hover:not(:disabled){
+  border:0!important;background:rgba(169,207,222,.18)!important;color:#8e5068!important;
+}
+.smart-back-button:disabled{opacity:.25!important}
+@media(max-width:760px){
+  .smart-back-button{width:34px!important;min-height:35px!important;padding:0!important;border:0!important;background:transparent!important}
+  .smart-back-button span{display:none!important}
+  .smart-back-button svg{width:19px!important;height:19px!important}
+}
