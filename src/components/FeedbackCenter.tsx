@@ -108,8 +108,14 @@ export function StudentFeedbackPanel() {
   return (
     <section className="feedback-student-panel">
       <div className="feedback-panel-heading">
-        <h2>شاركنا رأيك أو أضف ملاحظة</h2>
-        <span className="feedback-heading-icon" aria-hidden="true">✦</span>
+        <div className="feedback-heading-copy">
+          <span className="feedback-kicker">صوتك جزء من تطوير EduTrack</span>
+          <h2>شاركنا رأيك أو أضف ملاحظة</h2>
+          <p>اختر نوع المشاركة، ثم اكتب التفاصيل بوضوح. ستصل رسالتك إلى إدارة المنصة.</p>
+        </div>
+        <span className="feedback-heading-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-1.5 2v-6.2A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg>
+        </span>
       </div>
       <div className="feedback-mode-switch" role="group" aria-label="اختر نوع المشاركة">
         <button type="button" className={mode === 'rating' ? 'active' : ''} aria-pressed={mode === 'rating'} onClick={() => changeMode('rating')}>تقييم أو بلاغ</button>
