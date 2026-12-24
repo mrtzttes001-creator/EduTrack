@@ -169,3 +169,8 @@ button,input,select,textarea{font:inherit}
 }
 @media(max-width:390px){.breadcrumb{display:none!important}.home-hero-greeting h1{font-size:21px!important}.dashboard-metrics{gap:5px!important}.dashboard-metric{padding:8px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Hard guarantee: no raster photos or illustration assets are rendered in the product UI. */
+.app-shell img,.app-shell picture,.auth-screen img,.auth-screen picture{display:none!important}
+.app-shell *,.auth-screen *{background-image:none!important}
