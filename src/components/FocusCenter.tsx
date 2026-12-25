@@ -569,7 +569,7 @@ export default function FocusCenter({
           )}
 
           <div className="focus-timer-area">
-            <div className="focus-timer-ring" style={{ background: 'conic-gradient(#dfbd78 ' + (isBreak ? (1 - remainingSeconds / BREAK_SECONDS) * 100 : progress) + '%, #30413c 0)' }}>
+            <div className="focus-timer-ring" style={{ background: 'conic-gradient(#dfbd78 ' + (isBreak ? (1 - remainingSeconds / BREAK_SECONDS) * 100 : progress) + '%, #D6DED1 0)' }}>
               <div className="focus-timer-inner">
                 <span>{isBreak ? 'استراحة' : 'الوقت المتبقي'}</span>
                 <strong>{timerLabel}</strong>
