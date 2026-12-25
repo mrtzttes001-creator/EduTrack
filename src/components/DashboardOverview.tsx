@@ -36,7 +36,6 @@ const categories: {
   { id: 'history', title: 'تاريخ الأردن', description: 'المراجع والموضوعات التاريخية', tone: 'slate', symbol: 'history', action: 'فتح المادة', subject: 'تاريخ الأردن' },
   { id: 'english', title: 'اللغة الإنجليزية', description: 'كتب الطالب والأنشطة التعليمية', tone: 'sand', symbol: 'english', action: 'فتح المادة', subject: 'اللغة الإنجليزية' },
   { id: 'business', title: 'مسار الأعمال', description: 'وحدات BTEC والمهام التقييمية', tone: 'olive', symbol: 'business', action: 'استكشاف المسار', destination: 'btec' },
-  { id: 'library', title: 'المكتبة المدرسية', description: 'كل كتبك وملفات PDF في مكان واحد', tone: 'library', symbol: 'library', action: 'استعراض المكتبة', destination: 'library' },
 ];
 
 export default function DashboardOverview({ activeDays, subjectNames, gradeCount, onNavigate, onOpenLibrarySubject }: Props) {
