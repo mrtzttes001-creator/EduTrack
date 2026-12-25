@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { CapacitorUpdater } from '@capgo/capacitor-updater';
 
 export const UPDATE_NOTIFICATION_CHANNEL = 'edutrack-updates-v2';
 
@@ -65,14 +66,26 @@ export function getUpdateBackgroundPreferences(): UpdateBackgroundPreferences {
   }
 }
 
+export async function getInstalledBuildVersion(): Promise<string> {
+  const bundledVersion = import.meta.env.VITE_BUILD_VERSION || 'unknown';
+  if (!Capacitor.isNativePlatform()) return bundledVersion;
+  try {
+    const current = await CapacitorUpdater.current();
+    if (current.bundle.id !== 'builtin' && current.bundle.version) return current.bundle.version;
+  } catch (error) {
+    console.warn('[EduTrack] Could not resolve the active OTA version:', error);
+  }
+  return bundledVersion;
+}
+
 function dispatchPreferences(
   preferences: UpdateBackgroundPreferences,
   checkImmediately = false,
 ): void {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
-  const currentBuildVersion = import.meta.env.VITE_BUILD_VERSION || 'unknown';
   void (async () => {
     try {
+      const currentBuildVersion = await getInstalledBuildVersion();
       await ensureUpdateNotificationChannel();
       const result = await UpdateCheckNative.configureUpdateChecks({
         preferences,
