@@ -146,3 +146,50 @@
   border-radius:50%;
   background:#55b89a;
 }
+
+/* Light-theme controls for the alarm center and its ringing state. */
+.alarm-hero{
+ background:linear-gradient(118deg,#E3E9DE 0%,#E9E6D9 58%,#E7DED1 100%)!important;
+ border:1px solid #CFD5C9!important;color:#252820!important;
+}
+.alarm-live-label,.alarm-hero-copy>p,.alarm-hero-stats small{color:#596357!important}
+.alarm-live-label i{background:#6D9872!important;box-shadow:0 0 10px rgba(109,152,114,.28)!important}
+.alarm-hero h2,.alarm-hero-stats b{color:#252820!important}
+.alarm-hero h2 em{color:#8A6245!important}
+.alarm-orbit{border-color:rgba(129,148,118,.28)!important}
+.alarm-orbit-two{border-color:rgba(166,127,87,.22)!important}
+.alarm-clock-face{background:linear-gradient(145deg,#E8EADF,#D9E2D5)!important;border-color:#C6D0C1!important;box-shadow:0 12px 28px rgba(49,59,47,.09),inset 0 1px #ffffff90!important}
+.alarm-clock-face span,.alarm-clock-face small{color:#5F6A58!important}
+.alarm-field{color:#394338!important}
+.alarm-field input,.alarm-field select{background:#F8F7F0!important;color:#252820!important;border-color:#C8CFC4!important;color-scheme:light!important}
+.alarm-days button{background:#E8ECE3!important;border-color:#CED5C9!important;color:#4C5649!important}
+.alarm-days button.selected{background:#D6E2D3!important;border-color:#AFC1AB!important;color:#252820!important;box-shadow:inset 0 0 0 1px rgba(111,142,103,.18)!important}
+.alarm-message{background:#EEE6D7!important;color:#5F4D35!important}
+.alarm-permission-note{background:#E7ECE2!important;border-color:#D0D7CA!important}
+.alarm-permission-note>span{color:#8A6245!important}
+.alarm-permission-note p,.alarm-cloud-status,.alarm-ringtone-status{color:#5F685B!important}
+.alarm-count{background:#E1E9DD!important;border-color:#C9D4C4!important;color:#435A43!important}
+.alarm-item{background:#F0EFE6!important;border-color:#D0D4C9!important}
+.alarm-time b{color:#73583D!important}
+.alarm-time small,.alarm-details span{color:#5B7558!important}
+.alarm-details b{color:#252820!important}
+.alarm-details small{color:#60665D!important}
+.alarm-switch{background:#E0E5DB!important;border-color:#C3CDC0!important}
+.alarm-switch i{background:#98A394!important}
+.alarm-switch.on{background:#C9DCC6!important;border-color:#A8BEA4!important}
+.alarm-switch.on i{background:#617F64!important}
+.alarm-delete{background:#F2E2DC!important;border-color:#DFC5B8!important;color:#8B5144!important}
+.alarm-cancel-edit{background:#E7EBE2!important;border-color:#C9D1C5!important;color:#354335!important}
+.alarm-edit{background:#E1E9DD!important;border-color:#C3D0C0!important;color:#536F55!important}
+.alarm-ringtone-field>label{color:#394338!important}
+.alarm-ringtone-preview{background:#DCE7D8!important;border-color:#BDCCB8!important;color:#405A41!important}
+.alarm-ringing{background:rgba(75,81,67,.38)!important;backdrop-filter:blur(12px)!important}
+.alarm-ringing-card{
+ background:linear-gradient(145deg,#F2F0E7,#E5EADF)!important;border-color:#CDD5C8!important;
+ box-shadow:0 22px 65px rgba(49,59,47,.20)!important;
+}
+.alarm-ringing-card>span,.alarm-ringing-card h2{color:#252820!important}
+.alarm-ringing-card p{color:#73583D!important}
+.alarm-ringing-card>small{color:#60665D!important}
+.alarm-ringing-actions button{background:#E0E9DC!important;border-color:#BECDBA!important;color:#354835!important}
+.alarm-ringing-actions button:last-child{background:#E9DCC6!important;border-color:#D8C3A5!important;color:#3C3428!important}
