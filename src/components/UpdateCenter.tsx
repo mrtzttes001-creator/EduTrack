@@ -345,11 +345,24 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
       }
       localStorage.setItem('edutrack:update-progress:' + update.version, '100');
       setPercent(100);
-      // Queue the verified bundle for the next app background/restart.
-      // Unlike set(), next() does not destroy the active WebView context.
-      await CapacitorUpdater.next({ id: bundle.id });
       setState('installed');
-      setMessage('اكتمل تنزيل التحديث والتحقق منه. لم نغلق التطبيق؛ سيُفعّل التحديث عند انتقال التطبيق للخلفية أو عند إعادة تشغيله.');
+      setMessage('اكتمل تنزيل التحديث والتحقق من سلامته. يجري الآن تفعيل الإصدار وإعادة تشغيل EduTrack…');
+
+      // Remove the progress listener and release the lock before applying the
+      // bundle. set() reloads the WebView and destroys this JavaScript context.
+      try {
+        if (listener) await listener.remove();
+      } catch (cleanupError) {
+        console.warn('[EduTrack] Could not remove updater listener before activation:', cleanupError);
+      }
+      listener = undefined;
+      downloadLockRef.current = false;
+      resumePendingRef.current = false;
+
+      // Activate the verified OTA bundle and reload EduTrack immediately.
+      // keepUrlPathAfterReload is enabled in capacitor.config.ts.
+      await CapacitorUpdater.set({ id: bundle.id });
+      return;
     } catch (error) {
       if (!navigator.onLine || offlineRef.current) {
         setState('paused');
@@ -377,7 +390,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
   };
   installUpdateRef.current = installUpdate;
 
-  const busy = state === 'checking' || state === 'downloading';
+  const busy = state === 'checking' || state === 'downloading' || state === 'installed';
 
   return (
     <div className="update-center">
@@ -430,7 +443,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
         )}
         <div className="update-center-status" data-state={state}>
           <span className="update-status-dot" />
-          <span>{state === 'checking' ? 'جارٍ البحث' : state === 'current' ? 'المنصة محدّثة' : state === 'available' ? 'يتوفر تحديث' : state === 'downloading' ? 'جارٍ التنزيل' : state === 'paused' ? 'متوقف مؤقتاً · بانتظار الاتصال' : state === 'installed' ? 'التحديث جاهز للتفعيل' : state === 'error' ? 'تعذّر إكمال العملية' : 'بانتظار الفحص'}</span>
+          <span>{state === 'checking' ? 'جارٍ البحث' : state === 'current' ? 'المنصة محدّثة' : state === 'available' ? 'يتوفر تحديث' : state === 'downloading' ? 'جارٍ التنزيل' : state === 'paused' ? 'متوقف مؤقتاً · بانتظار الاتصال' : state === 'installed' ? 'يجري تطبيق التحديث وإعادة التشغيل' : state === 'error' ? 'تعذّر إكمال العملية' : 'بانتظار الفحص'}</span>
         </div>
         <div className="update-center-actions">
           <button className="primary-btn" onClick={() => void checkForUpdates()} disabled={busy}>
