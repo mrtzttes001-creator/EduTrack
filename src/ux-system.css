@@ -777,7 +777,7 @@ html,body,#root,.app-shell,.main-area{
   font-size:8px!important;letter-spacing:.7px!important;
 }
 .sidebar .side-nav{
-  order:3!important;display:flex!important;flex:1 1 auto!important;
+  order:4!important;display:flex!important;flex:1 1 0%!important;
   flex-direction:column!important;gap:13px!important;
   min-height:0!important;max-height:none!important;
   overflow-y:auto!important;overflow-x:hidden!important;
@@ -824,7 +824,7 @@ html,body,#root,.app-shell,.main-area{
 }
 .nav-item.selected .nav-item-index{color:#C3B5F3!important}
 .sidebar .sidebar-account-actions{
-  order:4!important;flex:0 0 auto!important;
+  order:3!important;flex:0 0 auto!important;
   display:grid!important;grid-template-columns:1fr!important;
   gap:5px!important;margin:0!important;padding:10px 0 2px!important;
   border-top:1px solid #343A49!important;
