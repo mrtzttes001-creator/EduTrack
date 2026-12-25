@@ -139,12 +139,12 @@ button,input,select,textarea{font:inherit!important}
   box-shadow:0 17px 35px rgba(48,69,61,.16),inset 0 1px rgba(255,255,255,.12)!important;
 }
 .home-welcome-panel.home-hero-earth:before{
-  content:"";position:absolute;z-index:-1;inset:0 0 0 auto;width:42%;
+  display:block!important;content:"";position:absolute;z-index:-1;inset:0 0 0 auto;width:42%;
   background:radial-gradient(circle at 50% 50%,rgba(227,210,174,.12),transparent 58%);
   pointer-events:none;
 }
 .home-welcome-panel.home-hero-earth:after{
-  content:"";position:absolute;z-index:-1;left:-110px;bottom:-180px;width:340px;height:340px;
+  display:block!important;content:"";position:absolute;z-index:-1;left:-110px;bottom:-180px;width:340px;height:340px;
   border:1px solid rgba(239,232,214,.12);border-radius:50%;
   box-shadow:0 0 0 24px rgba(239,232,214,.035),0 0 0 52px rgba(239,232,214,.025);
   pointer-events:none;
