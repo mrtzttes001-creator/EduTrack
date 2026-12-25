@@ -784,3 +784,114 @@ body{background:linear-gradient(135deg,#E7E4D9 0%,#DFE2D7 55%,#E7E4D9 100%)!impo
 .app-shell .smart-search-result-icon{background:#DDE5D8!important;color:#536F55!important}
 .app-shell .smart-search-clear{background:#E2E8DD!important;color:#252820!important}
 .app-shell .smart-search-shortcut{color:#60665D!important;background:#E5E7DD!important;border-color:#CED4C9!important}
+
+/* Mobile navigation — five destinations, one balanced floating control. */
+@media(max-width:760px){
+ .app-shell .mobile-bottom-nav{
+  position:fixed!important;z-index:90!important;
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  width:min(720px,calc(100vw - 24px))!important;
+  right:auto!important;left:50%!important;transform:translateX(-50%)!important;
+  bottom:calc(10px + env(safe-area-inset-bottom))!important;
+  min-height:82px!important;height:auto!important;
+  padding:8px!important;gap:6px!important;
+  border:1px solid #C9D2C5!important;border-radius:23px!important;
+  background:rgba(244,243,234,.97)!important;
+  box-shadow:0 10px 28px rgba(49,59,47,.14),inset 0 1px rgba(255,255,255,.82)!important;
+  backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;
+ }
+ .app-shell .mobile-bottom-nav button{
+  display:flex!important;min-width:0!important;min-height:64px!important;
+  flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  gap:5px!important;padding:6px 3px!important;
+  border:1px solid transparent!important;border-radius:16px!important;
+  background:transparent!important;color:#5B6658!important;
+  transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease!important;
+  -webkit-tap-highlight-color:transparent;
+ }
+ .app-shell .mobile-bottom-nav button .mobile-nav-icon{
+  display:grid!important;place-items:center!important;width:32px!important;height:30px!important;
+  border-radius:10px!important;background:transparent!important;color:inherit!important;
+  transition:background .18s ease,transform .18s ease!important;
+ }
+ .app-shell .mobile-bottom-nav button .nav-icon{width:23px!important;height:23px!important;stroke-width:1.85!important}
+ .app-shell .mobile-bottom-nav button small{
+  display:block!important;max-width:100%!important;overflow:hidden!important;
+  color:inherit!important;font-size:10px!important;font-weight:750!important;
+  line-height:1.2!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+ }
+ .app-shell .mobile-bottom-nav button.active,
+ .app-shell .mobile-bottom-nav button[aria-current="page"]{
+  color:#344B36!important;background:#E1E9DC!important;
+  border-color:#C5D2C0!important;box-shadow:inset 0 1px rgba(255,255,255,.78),0 3px 9px rgba(49,59,47,.06)!important;
+ }
+ .app-shell .mobile-bottom-nav button.active .mobile-nav-icon,
+ .app-shell .mobile-bottom-nav button[aria-current="page"] .mobile-nav-icon{
+  background:#D1DECC!important;transform:translateY(-1px)!important;
+ }
+ .app-shell .mobile-bottom-nav button:active{transform:scale(.96)!important}
+ .app-shell .mobile-bottom-nav button:focus-visible{
+  outline:2px solid #8A9E82!important;outline-offset:2px!important;
+ }
+ .app-shell .page-content{padding-bottom:calc(116px + env(safe-area-inset-bottom))!important}
+}
+@media(max-width:390px){
+ .app-shell .mobile-bottom-nav{width:calc(100vw - 18px)!important;padding:7px!important;gap:3px!important;border-radius:20px!important}
+ .app-shell .mobile-bottom-nav button{min-height:61px!important;padding:5px 1px!important;gap:4px!important}
+ .app-shell .mobile-bottom-nav button .mobile-nav-icon{width:29px!important;height:27px!important}
+ .app-shell .mobile-bottom-nav button .nav-icon{width:21px!important;height:21px!important}
+ .app-shell .mobile-bottom-nav button small{font-size:9px!important}
+}
+@media(hover:hover) and (min-width:761px){
+ .app-shell .mobile-bottom-nav button:hover{background:#E8EDE4!important;color:#344B36!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .app-shell .mobile-bottom-nav button,.app-shell .mobile-bottom-nav button .mobile-nav-icon{transition:none!important}
+}
+
+/* Feedback now lives within Settings and inherits its warm, readable surface. */
+.app-shell .settings-page .settings-detail .feedback-student-panel{
+ margin:12px 0 0!important;padding:20px!important;
+ color:#252820!important;background:#E9EDE4!important;
+ border:1px solid #CDD6C9!important;border-radius:17px!important;
+ box-shadow:0 8px 20px rgba(49,59,47,.055)!important;
+}
+.app-shell .settings-page .settings-detail .feedback-panel-heading h2{color:#252820!important}
+.app-shell .settings-page .settings-detail .feedback-panel-heading p{color:#60665D!important}
+.app-shell .settings-page .settings-detail .feedback-heading-icon{
+ color:#536F55!important;background:#DCE6D8!important;border-color:#C8D4C3!important;
+}
+.app-shell .settings-page .settings-detail .feedback-mode-switch{
+ background:#E1E7DD!important;border-color:#CDD6C9!important;
+}
+.app-shell .settings-page .settings-detail .feedback-mode-switch button{color:#5D675A!important}
+.app-shell .settings-page .settings-detail .feedback-mode-switch button.active{
+ background:#D6E2D1!important;border-color:#B9C9B4!important;color:#304832!important;box-shadow:none!important;
+}
+.app-shell .settings-page .settings-detail .feedback-form label,
+.app-shell .settings-page .settings-detail .feedback-rating legend{color:#394338!important}
+.app-shell .settings-page .settings-detail .feedback-form input,
+.app-shell .settings-page .settings-detail .feedback-form select,
+.app-shell .settings-page .settings-detail .feedback-form textarea{
+ background:#F8F7F0!important;color:#252820!important;border:1px solid #C8CFC4!important;
+}
+.app-shell .settings-page .settings-detail .feedback-form input::placeholder,
+.app-shell .settings-page .settings-detail .feedback-form textarea::placeholder{color:#858B80!important}
+.app-shell .settings-page .settings-detail .feedback-rating button{color:#B3B7A9!important}
+.app-shell .settings-page .settings-detail .feedback-rating button.selected{color:#A87943!important}
+.app-shell .settings-page .settings-detail .feedback-rating small{color:#62695F!important}
+.app-shell .settings-page .settings-detail .feedback-note-hint{
+ color:#53624F!important;background:#E4EADD!important;border-color:#CBD6C5!important;
+}
+.app-shell .settings-page .settings-detail .feedback-submit{
+ color:#263328!important;background:#D7E3D2!important;border:1px solid #BFCDBA!important;
+}
+.app-shell .settings-page .settings-detail .feedback-success{
+ color:#3F6846!important;background:#DDEBDD!important;
+}
+.app-shell .settings-page .settings-detail .feedback-error{
+ color:#8A4941!important;background:#F2E2DC!important;
+}
+@media(max-width:760px){
+ .app-shell .settings-page .settings-detail .feedback-student-panel{padding:15px 12px!important}
+}
