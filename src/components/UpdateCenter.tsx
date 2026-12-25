@@ -210,6 +210,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
         setState('current');
         setMessage('أنت تستخدم أحدث إصدار منشور من EduTrack.');
       } else if (pendingBundleMatches) {
+        setPercent(100);
         setState('installed');
         setMessage('التحديث محمّل ومجدول بالفعل. سيُفعّل عند انتقال التطبيق للخلفية أو عند إعادة تشغيله؛ لا حاجة إلى تنزيله مرة أخرى.');
       } else if (latest.requiresNative) {
@@ -277,8 +278,15 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
     let listener: { remove: () => Promise<void> } | undefined;
     try {
       listener = await CapacitorUpdater.addListener('updaterEvent', event => {
-        if (event.type === 'download' && event.data.bundle?.version === update.version) {
-          const incoming = Math.max(0, Math.min(100, Number(event.data.percent) || 0));
+        if (event.type === 'download') {
+          const eventData = event.data as typeof event.data & {
+            version?: string;
+            bundle?: { version?: string };
+            percent?: number;
+          };
+          const eventVersion = eventData.bundle?.version || eventData.version;
+          if (eventVersion && eventVersion !== update.version) return;
+          const incoming = Math.max(0, Math.min(100, Number(eventData.percent) || 0));
           setPercent(current => {
             const next = Math.max(current, incoming);
             localStorage.setItem('edutrack:update-progress:' + update.version, String(next));
@@ -382,7 +390,7 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
       </div>
 
       <div className="update-center-card">
-        <div className="update-center-icon">↻</div>
+        <button className="update-center-icon" type="button" aria-label="فحص التحديثات الآن" title="فحص التحديثات الآن" onClick={() => void checkForUpdates()} disabled={busy}>↻</button>
         <div className="update-center-copy">
           <span className="section-kicker">إدارة إصدارات المنصة</span>
           <h2>تحديث EduTrack</h2>
@@ -409,10 +417,15 @@ export default function UpdateCenter({ isAdmin = false }: { isAdmin?: boolean } 
           </>}
         </div>
 
-        {(state === 'downloading' || state === 'paused' || (state === 'error' && percent > 0)) && (
-          <div className="update-progress" role="status">
-            <div className="update-progress-label"><span>{state === 'paused' ? 'التنزيل متوقف مؤقتاً · آخر تقدم مؤكد' : state === 'error' ? 'آخر تقدم محفوظ' : 'تقدم التنزيل'}</span><strong>{percent}%</strong></div>
-            <div className="update-progress-track"><i style={{ width: `${percent}%` }} /></div>
+        {(state === 'downloading' || state === 'paused' || state === 'installed' || (state === 'error' && percent > 0)) && (
+          <div className="update-progress">
+            <div className="update-progress-label">
+              <span>{state === 'installed' ? 'اكتمل تنزيل التحديث' : state === 'paused' ? 'التنزيل متوقف مؤقتاً · آخر تقدم مؤكد' : state === 'error' ? 'آخر تقدم محفوظ' : 'تقدم التنزيل'}</span>
+              <strong>{state === 'installed' ? 100 : percent}%</strong>
+            </div>
+            <div className="update-progress-track" role="progressbar" aria-label="تقدم تنزيل التحديث" aria-valuemin={0} aria-valuemax={100} aria-valuenow={state === 'installed' ? 100 : percent} data-indeterminate={state === 'downloading' && percent === 0 ? 'true' : 'false'}>
+              <i style={{ width: state === 'installed' ? '100%' : percent > 0 ? `${percent}%` : '26%' }} />
+            </div>
           </div>
         )}
         <div className="update-center-status" data-state={state}>
