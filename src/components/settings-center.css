@@ -73,3 +73,6 @@
  position:absolute;top:22px;left:22px;width:9px;height:9px;border-radius:50%;
  background:#B16F48;box-shadow:0 0 0 4px rgba(177,111,72,.13);
 }
+
+.settings-tile-feedback{background:#E8EDE3;border-color:#C9D4C4}
+.settings-tile-feedback>span{background:#D7E3D2;color:#526D52}
