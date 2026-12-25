@@ -112,15 +112,15 @@ function AppBootstrap() {
           justifyItems: 'center',
           gap: '14px',
           padding: '28px',
-          background: '#DCECF2',
-          color: '#263F59',
+          background: '#E3E0D5',
+          color: '#30453D',
           fontFamily: '"IBM Plex Sans Arabic", sans-serif',
           textAlign: 'center',
         }}
       >
-        <strong style={{ color: '#B66E87', letterSpacing: '.12em' }}>EduTrack</strong>
+        <strong style={{ color: '#A65F4B', letterSpacing: '.12em' }}>EduTrack</strong>
         <h1 style={{ margin: 0, fontSize: '23px' }}>تعذّر تحميل المنصة</h1>
-        <p style={{ maxWidth: '520px', margin: 0, color: '#537083', lineHeight: 1.8 }}>
+        <p style={{ maxWidth: '520px', margin: 0, color: '#64766B', lineHeight: 1.8 }}>
           لم نتمكن من تحميل أحد ملفات التشغيل. تحقق من اتصال الإنترنت ثم أعد المحاولة.
         </p>
         <pre
@@ -130,8 +130,8 @@ function AppBootstrap() {
             overflowWrap: 'anywhere',
             whiteSpace: 'pre-wrap',
             direction: 'ltr',
-            color: '#7F4A60',
-            background: '#C4DDE8',
+            color: '#844B3D',
+            background: '#D8DED3',
             borderRadius: '12px',
             padding: '12px',
             fontSize: '12px',
@@ -170,12 +170,12 @@ function AppBootstrap() {
         alignContent: 'center',
         justifyItems: 'center',
         gap: '12px',
-        background: '#DCECF2',
-        color: '#263F59',
+        background: '#E3E0D5',
+        color: '#30453D',
         fontFamily: '"IBM Plex Sans Arabic", sans-serif',
       }}
     >
-      <strong style={{ color: '#B66E87', letterSpacing: '.12em' }}>EduTrack</strong>
+      <strong style={{ color: '#A65F4B', letterSpacing: '.12em' }}>EduTrack</strong>
       <p style={{ color: '#537083' }}>يتم تجهيز المنصة...</p>
     </main>
   );
