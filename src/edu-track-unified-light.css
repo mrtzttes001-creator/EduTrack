@@ -1,0 +1,37 @@
+/* EduTrack unified light palette — loaded after every existing theme. */
+:root{--et-bg:#E8E6DC!important;--et-surface:#F3F1E8!important;--et-surface-2:#E8EDE3!important;--et-surface-3:#E2E8DD!important;--et-ink:#242820!important;--et-muted:#42483F!important;--et-subtle:#50574D!important;--et-border:#CCD3C6!important;--et-shadow:0 8px 22px rgba(53,63,49,.08)!important;--et-shadow-card:0 8px 22px rgba(53,63,49,.08)!important;color-scheme:light!important}
+html,body,#root,.app-shell,.main-area,.route-content,.page-content,.auth-screen,.auth-loading-screen{background:#E8E6DC!important;color:#242820!important;color-scheme:light!important}
+.app-shell,.app-shell *,.auth-screen,.auth-screen *,.auth-loading-screen,.auth-loading-screen *{color:#242820!important}
+.app-shell :is(input,select,textarea),.auth-screen :is(input,select,textarea){color:#242820!important;background:#F8F7F0!important;border-color:#C8CFC4!important;color-scheme:light!important;caret-color:#242820!important}
+.app-shell :is(input,select,textarea)::placeholder,.auth-screen :is(input,select,textarea)::placeholder{color:#50574D!important;opacity:1!important}
+.app-shell :is(button,a,[role=button]){color:#242820!important}
+.app-shell .sidebar{background:#E3E9DF!important;background-image:none!important;color:#242820!important;border-color:#CBD3C7!important;box-shadow:4px 0 20px rgba(53,63,49,.07)!important}
+.app-shell .sidebar :is(.brand strong,.brand small,.side-caption,.sidebar-bottom b,.sidebar-bottom p,.side-foot,.nav-item,.nav-item-label){color:#242820!important}
+.app-shell .sidebar .brand-mark{background:#D8E4D4!important;color:#242820!important;border-color:#C4D1C0!important;box-shadow:none!important}
+.app-shell .sidebar .nav-item{background:transparent!important;border-color:transparent!important}
+.app-shell .sidebar .nav-item:hover,.app-shell .sidebar .nav-item.selected{background:#D8E4D4!important;border-color:#BACAB5!important;color:#242820!important;box-shadow:inset -3px 0 #8B9F80!important}
+.app-shell .sidebar .sidebar-bottom,.app-shell .sidebar .sidebar-action-button{background:#EDF0E8!important;border-color:#CFD6CA!important;color:#242820!important;box-shadow:none!important}
+.app-shell .topbar{background:rgba(239,239,230,.97)!important;background-image:none!important;color:#242820!important;border-color:#CCD3C6!important;box-shadow:0 4px 16px rgba(53,63,49,.06)!important;backdrop-filter:blur(12px)!important}
+.app-shell .topbar *,.app-shell .breadcrumb,.app-shell .topbar-right{color:#242820!important}
+.app-shell :is(.smart-back-button,.smart-search-trigger,.smart-search-field,.smart-search-results){color:#242820!important;background:#F3F2E9!important;border-color:#CCD3C6!important;box-shadow:0 5px 14px rgba(53,63,49,.06)!important}
+.app-shell :is([class*="card"],[class*="panel"],[class*="tile"],[class*="surface"],[class*="hero"],[class*="metric"],[class*="shortcut"],[class*="dialog"],[class*="modal"]){color:#242820!important;background-color:#F0F0E7!important;background-image:none!important;border-color:#CDD4C8!important;box-shadow:0 8px 22px rgba(53,63,49,.07)!important}
+.app-shell :is(.home-welcome-panel,.home-hero-redesign,.library-hero,.library-selected-hero,.library-section-panel,.library-subject-visual,.library-book-cover,.dashboard-shortcut,.dashboard-metric,.settings-detail,.auth-card,.auth-loading-card,.account-switcher-dialog,.edu-update-dialog,.update-center-dialog,.pdf-reader-fullscreen,.pdfjs-reader){color:#242820!important;background:#E5EADF!important;background-image:none!important;border-color:#C9D2C5!important}
+.app-shell :is(.library-subject-visual,.library-book-cover,.library-subject-emblem,.library-book-cover-illustration,.library-subject-tile-footer,.library-book-details,.library-quick-stat,.library-sync-banner,.library-private-note,.library-empty-card){color:#242820!important;background:#E9EDE4!important;background-image:none!important;border-color:#CDD5C8!important}
+.app-shell :is(.primary-btn,.settings-save,.feedback-submit,.admin-primary-action,.update-install-btn,.alarm-submit,.focus-primary-action,.ac-form-actions button:not(.outline-btn),.at-save-bar button,.pdf-reader-search>button[type=submit],.pdf-reader-go,.library-subject-open){color:#242820!important;background:#DCE6D8!important;background-image:none!important;border:1px solid #BFCDBA!important;box-shadow:none!important}
+.app-shell :is(.outline-btn,.secondary-btn,.tab-button,.filter-button,.focus-secondary-action,.focus-text-action,.alarm-days button,.progress-report-period button,.settings-back,.feedback-lock-button){color:#242820!important;background:#E9EDE4!important;border-color:#C9D2C5!important}
+.app-shell :is(.tab-button.active,.filter-button.active,.alarm-days button.selected,.progress-report-period button.selected,.focus-duration-picker button.selected,.focus-goal-options button.selected,[aria-selected=true]){color:#242820!important;background:#DCE6D8!important;border-color:#BFCDBA!important;box-shadow:inset 0 -2px #8B9F80!important}
+.app-shell :is(table th,.criteria-head,.sc-exam-table th){color:#242820!important;background:#E4EADF!important;border-color:#CCD3C6!important}
+.app-shell :is(table td,.criteria-row span,.sc-exam-table td){color:#242820!important;border-color:#D4D9CF!important}
+.app-shell :is(.lesson,.criteria-row,.admin-grade-row,.admin-student-option,.at-teacher-row,.at-subject-row,.ac-saved-item,.ac-recipient-item){color:#242820!important;background:#F0F0E7!important;border-color:#CDD4C8!important}
+.app-shell :is(.modal,.dialog,.popover,.dropdown-menu,.settings-modal,.feedback-modal,.admin-modal,.account-switcher-dialog,.library-book-edit-dialog){color:#242820!important;background:#F3F1E8!important;background-image:none!important;border-color:#CDD4C8!important;box-shadow:0 18px 44px rgba(53,63,49,.14)!important}
+.app-shell :is(.modal-backdrop,.dialog-backdrop,.account-switcher-overlay,.edu-update-backdrop,.library-book-edit-overlay,.pdf-viewer-overlay,.mobile-scrim){background:rgba(226,230,219,.72)!important;backdrop-filter:blur(5px)!important}
+.app-shell .mobile-bottom-nav{color:#242820!important;background:rgba(243,242,233,.98)!important;background-image:none!important;border:1px solid #C9D2C5!important;box-shadow:0 9px 24px rgba(53,63,49,.12)!important}
+.app-shell .mobile-bottom-nav button,.app-shell .mobile-bottom-nav button small,.app-shell .mobile-bottom-nav button.active{color:#242820!important}
+.app-shell .mobile-bottom-nav button.active{background:#DCE6D8!important;border-color:#BFCDBA!important}
+.app-shell :is(.progress-bar,.progress-track,.focus-progress-track,.book-upload-progress){background:#D8DED2!important;border-color:#C9D2C5!important}
+.app-shell :is(.progress-fill,.focus-progress-fill,.book-upload-progress i){background:#82977B!important}
+.app-shell :is(.auth-brand-mark,.library-hero-mark,.stat-icon,.dashboard-metric-icon,.dashboard-shortcut-icon,.quick-symbol,.progress-report-metric-icon,.focus-status-mark,.alarm-form-icon,.progress-report-focus-symbol){color:#242820!important;background:#DCE6D8!important;border-color:#C5D2C0!important;box-shadow:none!important}
+.app-shell hr,.app-shell .divider{border-color:#CDD4C8!important}
+.app-shell :focus-visible,.auth-screen :focus-visible{outline-color:#879B7D!important}
+::selection{background:#D4E1CD!important;color:#242820!important}
+@media(prefers-color-scheme:dark){html,body,#root,.app-shell,.main-area,.route-content,.page-content{background:#E8E6DC!important;color:#242820!important;color-scheme:light!important}}
