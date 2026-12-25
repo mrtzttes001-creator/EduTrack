@@ -20,7 +20,6 @@ import type { SchoolDirectory } from './school-directory';
 const DayInfoPanel = lazy(() => import('./components/DayInfoPanel'));
 import DashboardOverview from './components/DashboardOverview';
 import { AdminFeedbackCenter } from './components/FeedbackCenter';
-import TomorrowSchedule from './components/TomorrowSchedule';
 const UpdateCenter = lazy(() => import('./components/UpdateCenter'));
 import FocusCenter from './components/FocusCenter';
 import StudentProgressReport from './components/StudentProgressReport';
@@ -919,7 +918,6 @@ export default function App({ user }: { user: User }) {
             <span className="muted-date">{new Intl.DateTimeFormat('ar-JO', { dateStyle: 'full' }).format(new Date())}</span>
           </div>
           <DayInfoPanel />
-          <TomorrowSchedule timetable={timetableForDisplay} userId={user.uid} />
         </section>}
 
         {page === 'timetable' && <section className="page-content">
