@@ -585,7 +585,7 @@ export default function App({ user }: { user: User }) {
 
   async function openAccountMenu() {
     setSavedAccounts(getSavedAccounts());
-    setAccountMenuOpen(value => !value);
+    setAccountMenuOpen(true);
   }
   async function chooseAccount(account: SavedAccount) {
     setAccountMenuOpen(false);
@@ -707,33 +707,8 @@ export default function App({ user }: { user: User }) {
           <button className={`sidebar-action-button ${page === 'settings' ? 'active' : ''}`} type="button" onClick={() => go('settings')}>
             <span className="sidebar-action-icon">⚙</span><span>الإعدادات</span><span className="sidebar-action-arrow">←</span>
           </button>
-          <button className={`sidebar-action-button sidebar-updates-button ${page === 'updates' ? 'active' : ''}`} type="button" onClick={() => go('updates')}>
-            <span className="sidebar-action-icon">↻</span><span>التحديثات</span>{updateAvailable && <span className="update-availability-dot" role="status" aria-label="يتوفر تحديث جديد" title="يتوفر تحديث جديد" />}<span className="sidebar-action-arrow">←</span>
-          </button>
-          <div className="account-switcher-wrap sidebar-account-switcher">
-            <button className="sidebar-action-button" type="button" onClick={() => void openAccountMenu()} aria-expanded={accountMenuOpen}>
-              <span className="sidebar-action-icon">⇄</span><span>تبديل الحسابات</span><span className="sidebar-action-arrow">⌄</span>
-            </button>
-            {accountMenuOpen && createPortal(
-              <div className="account-switcher-overlay" role="presentation" onMouseDown={event => {
-                if (event.target === event.currentTarget) setAccountMenuOpen(false);
-              }}>
-                <section className="account-switcher-menu account-switcher-dialog" role="dialog" aria-modal="true" aria-label="تبديل الحساب">
-                  <div className="account-switcher-dialog-heading">
-                    <div className="account-switcher-menu-head"><b>حساباتك المحفوظة</b><small>اختر حساباً للانتقال إليه على هذا الجهاز</small></div>
-                    <button className="account-switcher-close" type="button" aria-label="إغلاق" onClick={() => setAccountMenuOpen(false)}>×</button>
-                  </div>
-                  {savedAccounts.length ? savedAccounts.map(account => <button className="account-switcher-option" type="button" key={account.appName} onClick={() => void chooseAccount(account)}>
-                    <span className="account-switcher-avatar">{(account.displayName || account.email || 'ح').slice(0,1).toUpperCase()}</span>
-                    <span><b>{account.displayName || 'حساب EduTrack'}</b><small>{account.email}</small></span>
-                    {account.uid === user.uid && <i>الحساب الحالي</i>}
-                  </button>) : <p className="account-switcher-empty">لا توجد حسابات محفوظة بعد.</p>}
-                  <button className="account-switcher-add" type="button" onClick={() => void addAnotherAccount()}>＋ إضافة حساب آخر</button>
-                </section>
-              </div>,
-              document.body
-            )}
-          </div>
+
+
         </div>
         <nav className="side-nav" aria-label="التنقل الرئيسي">
           {isAdmin ? (
@@ -1048,7 +1023,7 @@ export default function App({ user }: { user: User }) {
 
         {page === 'updates' && <section className="page-content"><UpdateCenter isAdmin={isAdmin} /></section>}
 
-        {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} />}
+        {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} onOpenUpdates={() => go('updates')} onOpenAccountSwitcher={() => void openAccountMenu()} onAddAccount={() => void addAnotherAccount()} />}
 
         {page === 'library' && <Library key={user.uid} userId={user.uid} initialSubject={librarySubject} onSearchIndexChange={setLibrarySearchEntries} />}
           </div>
@@ -1062,6 +1037,25 @@ export default function App({ user }: { user: User }) {
           </button>
         ))}
       </nav>
+      {accountMenuOpen && createPortal(
+        <div className="account-switcher-overlay" role="presentation" onMouseDown={event => {
+          if (event.target === event.currentTarget) setAccountMenuOpen(false);
+        }}>
+          <section className="account-switcher-menu account-switcher-dialog" role="dialog" aria-modal="true" aria-label="تبديل الحساب">
+            <div className="account-switcher-dialog-heading">
+              <div className="account-switcher-menu-head"><b>حساباتك المحفوظة</b><small>اختر حساباً للانتقال إليه على هذا الجهاز</small></div>
+              <button className="account-switcher-close" type="button" aria-label="إغلاق" onClick={() => setAccountMenuOpen(false)}>×</button>
+            </div>
+            {savedAccounts.length ? savedAccounts.map(account => <button className="account-switcher-option" type="button" key={account.appName} onClick={() => void chooseAccount(account)}>
+              <span className="account-switcher-avatar">{(account.displayName || account.email || 'ح').slice(0,1).toUpperCase()}</span>
+              <span><b>{account.displayName || 'حساب EduTrack'}</b><small>{account.email}</small></span>
+              {account.uid === user.uid && <i>الحساب الحالي</i>}
+            </button>) : <p className="account-switcher-empty">لا توجد حسابات محفوظة بعد.</p>}
+            <button className="account-switcher-add" type="button" onClick={() => void addAnotherAccount()}>＋ إضافة حساب آخر</button>
+          </section>
+        </div>,
+        document.body
+      )}
       {switchingAccount && createPortal(
         <div className="account-switch-loading" role="status" aria-live="polite" aria-busy="true">
           <div className="account-switch-loading-card"><span className="account-switch-spinner" /><b>جارٍ تحديث بيانات الحساب</b><small>يتم تجهيز معلومات الحساب الجديد…</small></div>
