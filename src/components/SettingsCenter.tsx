@@ -14,7 +14,14 @@ import {
 import type { UpdateBackgroundPreferences } from '../update-background';
 import './settings-center.css';
 
-type Props = { user: User; isAdmin: boolean; accountName: string };
+type Props = {
+  user: User;
+  isAdmin: boolean;
+  accountName: string;
+  onOpenUpdates: () => void;
+  onOpenAccountSwitcher: () => void;
+  onAddAccount: () => void;
+};
 
 type Section = 'menu' | 'profile' | 'about' | 'terms' | 'safety' | 'updates';
 
@@ -30,7 +37,7 @@ function ageFromBirthDate(value: string): number | null {
   return age >= 0 ? age : null;
 }
 
-export default function SettingsCenter({ user, isAdmin, accountName }: Props) {
+export default function SettingsCenter({ user, isAdmin, accountName, onOpenUpdates, onOpenAccountSwitcher, onAddAccount }: Props) {
   const [section, setSection] = useState<Section>('menu');
   const [profileName, setProfileName] = useState('');
   const [birthDate, setBirthDate] = useState('');
@@ -199,7 +206,10 @@ export default function SettingsCenter({ user, isAdmin, accountName }: Props) {
       <button className="settings-tile" onClick={() => setSection('about')}><span>ⓘ</span><b>لمحة عن التطبيق</b><small>تعرف على EduTrack وأقسامه</small><i>←</i></button>
       <button className="settings-tile" onClick={() => setSection('terms')}><span>▤</span><b>شروط الاستخدام والتعامل</b><small>حقوق المستخدم ومسؤولياته وقواعد المنصة</small><i>←</i></button>
       <button className="settings-tile" onClick={() => setSection('safety')}><span>⬡</span><b>السلامة الرقمية</b><small>وسائل الحماية والخصوصية المتاحة</small><i>←</i></button>
-      <button className="settings-tile" onClick={() => setSection('updates')}><span>↻</span><b>إشعارات التحديثات</b><small>فحص بالخلفية وخيارات التنبيه إلى الإصدارات الجديدة</small><i>←</i></button>
+      <button className="settings-tile settings-tile-accent" type="button" onClick={onOpenUpdates}><span>↻</span><b>مركز التحديثات</b><small>عرض الإصدار المثبّت وتنزيل التحديثات المتاحة</small><i>←</i></button>
+      <button className="settings-tile" type="button" onClick={onOpenAccountSwitcher}><span>⇄</span><b>تبديل الحسابات</b><small>الانتقال إلى حساب محفوظ على هذا الجهاز</small><i>←</i></button>
+      <button className="settings-tile" type="button" onClick={onAddAccount}><span>＋</span><b>تسجيل الدخول بحساب آخر</b><small>فتح شاشة الدخول لإضافة حساب جديد</small><i>←</i></button>
+      <button className="settings-tile" type="button" onClick={() => setSection('updates')}><span>◉</span><b>إعدادات إشعارات التحديثات</b><small>إدارة الإشعارات والفحص التلقائي في الخلفية</small><i>←</i></button>
     </div>}
     {section !== 'menu' && <div className="content-card settings-detail">
       <button className="settings-back" onClick={back}>→ العودة إلى الإعدادات</button>
