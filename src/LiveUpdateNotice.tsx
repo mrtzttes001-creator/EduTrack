@@ -3,6 +3,7 @@ import { App as NativeApp } from '@capacitor/app';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { UPDATE_NOTIFICATION_CHANNEL } from './update-background';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { getInstalledBuildVersion } from './update-background';
 
 const MANIFEST_URL = 'https://mrtzttes001-creator.github.io/EduTrack/updates/latest.json';
 const CURRENT_BUILD_VERSION = import.meta.env.VITE_BUILD_VERSION || 'unknown';
@@ -49,8 +50,16 @@ export default function LiveUpdateNotice() {
         const release = url.hostname === 'github.com' && url.pathname.startsWith('/mrtzttes001-creator/EduTrack/releases/download/ota-') && url.pathname.endsWith('/bundle-' + manifest.version + '.zip');
         const legacy = url.hostname === 'mrtzttes001-creator.github.io' && url.pathname === '/EduTrack/updates/bundle-' + manifest.version + '.zip';
         if (!release && !legacy) throw new Error('Untrusted update source');
-        const available = manifest.version !== CURRENT_BUILD_VERSION;
+        const installedVersion = await getInstalledBuildVersion();
+        const available = manifest.version.toLowerCase() !== installedVersion.toLowerCase();
         publish(available, manifest.version);
+        if (!available && Capacitor.isNativePlatform()) {
+          try {
+            await LocalNotifications.cancel({ notifications: [{ id: 814204 }] });
+          } catch (cancelError) {
+            console.warn('[EduTrack] Could not clear an obsolete update notification:', cancelError);
+          }
+        }
         if (available && Capacitor.isNativePlatform()) {
           try {
             const permission = await LocalNotifications.checkPermissions();
