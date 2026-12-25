@@ -68,3 +68,8 @@
  .update-notification-actions,.update-permission-actions{display:grid;grid-template-columns:1fr}
  .update-notification-actions button,.update-permission-actions button{width:100%;min-height:50px}
 }
+
+.settings-update-indicator{
+ position:absolute;top:22px;left:22px;width:9px;height:9px;border-radius:50%;
+ background:#B16F48;box-shadow:0 0 0 4px rgba(177,111,72,.13);
+}
