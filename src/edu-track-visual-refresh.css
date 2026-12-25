@@ -151,8 +151,9 @@ button,input,select,textarea{font:inherit!important}
 }
 .home-hero-topline{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important}
 .home-hero-brand{display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px!important;text-align:right!important;text-shadow:none!important}
-.home-hero-brand>strong{color:#F1EEE3!important;font-family:Manrope,"IBM Plex Sans Arabic",sans-serif!important;font-size:25px!important;font-weight:800!important;letter-spacing:-.5px!important}
-.home-hero-brand>small{color:#D5DED1!important;font-size:11px!important;font-weight:500!important}
+.home-hero-brand-copy{display:grid;gap:2px}
+.home-hero-brand-copy>strong{color:#F1EEE3!important;font-family:Manrope,"IBM Plex Sans Arabic",sans-serif!important;font-size:25px!important;font-weight:800!important;letter-spacing:-.5px!important}
+.home-hero-brand-copy>small{color:#D5DED1!important;font-size:11px!important;font-weight:500!important}
 .home-hero-mark{
   width:48px;height:48px;display:grid;place-items:center;flex:0 0 48px;
   color:#EDE5D1!important;background:rgba(235,229,211,.11)!important;
