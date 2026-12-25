@@ -14,3 +14,111 @@
 }
 .app-shell :is(svg,[class*="icon"]){color:inherit}
 ::selection{color:#242820!important}
+
+
+/* Surface correction: override legacy graphite cards only; do not alter layout or component geometry. */
+.app-shell :is(
+ .content-card,.stat-card,.day-card,.teacher-card,.criteria-card,.records-card,
+ .grade-summary,.grade-readonly-note,.full-task,.subject-progress,.settings-tile,
+ .feedback-card,.feedback-panel,.admin-card,.admin-panel,.progress-report-metric,
+ .progress-report-chart-card,.progress-report-focus-card,.progress-report-subject-card,
+ .progress-report-recent-card,.focus-session-card,.focus-goal-card,.focus-stats-card,
+ .focus-history-card,.alarm-form-card,.alarm-list-card,.tomorrow-card,
+ .feedback-student-panel,.feedback-admin-panel,.admin-roster,.admin-student-workspace,
+ .admin-student-profile,.admin-grade-row,.at-panel,.ac-editor,.ac-list-card,
+ .settings-detail,.sc-unit,.sc-exam,.day-info-card,.weather-card,.dashboard-metric,
+ .dashboard-shortcut,.library-hero,.library-section-panel,.library-subject-card,
+ .library-book-card,.library-shared-section,.library-shared-subject-section
+){
+ color:#242820!important;
+ background:#F1F0E7!important;
+ background-image:none!important;
+ border-color:#CDD4C8!important;
+ box-shadow:0 8px 22px rgba(53,63,49,.07)!important;
+}
+.app-shell .dashboard-metric{background:#E3EADF!important;border-color:#C9D4C7!important}
+.app-shell .dashboard-metric:nth-child(2){background:#ECE5D9!important;border-color:#D8CCB9!important}
+.app-shell .dashboard-metric:nth-child(3){background:#E1E9E7!important;border-color:#C8D4D0!important}
+.app-shell .dashboard-metric :is(strong,span,small){color:#242820!important}
+.app-shell :is(.dashboard-metric--1,.dashboard-metric--2,.dashboard-metric--3) .dashboard-metric-icon{
+ color:#344B36!important;background:#DCE6D8!important;border-color:#C5D2C0!important;box-shadow:none!important;
+}
+.app-shell .dashboard-shortcut{background:#F1F0E7!important}
+.app-shell .dashboard-shortcut :is(strong,small,.dashboard-shortcut-cta,.dashboard-card-index){color:#242820!important}
+.app-shell .dashboard-shortcut-icon{color:#344B36!important;background:#E3EADF!important;border-color:#CDD5C8!important}
+.app-shell .home-welcome-panel.home-hero-redesign{
+ color:#242820!important;
+ background:linear-gradient(115deg,#E4EBE0 0%,#EBE8DC 58%,#E9E1D7 100%)!important;
+ border-color:#CFD6CA!important;
+ box-shadow:0 12px 28px rgba(53,63,49,.08)!important;
+}
+.app-shell .home-welcome-panel.home-hero-redesign :is(h1,h2,h3,strong,b,p,small,span,.home-hero-eyebrow,.home-hero-motto,.home-hero-bottomline,.home-date-pill){color:#242820!important}
+.app-shell .home-welcome-panel.home-hero-redesign .home-date-pill{background:#F2F0E6!important;border-color:#D3D8CC!important}
+.app-shell .home-welcome-panel.home-hero-earth{color:#242820!important}
+.app-shell .home-welcome-panel.home-hero-earth :is(h1,h2,h3,strong,b,p,small,span){color:#242820!important}
+.app-shell .home-hero-greeting{background:transparent!important;box-shadow:none!important}
+.app-shell :is(.library-hero,.library-section-panel,.library-selected-hero){
+ color:#242820!important;background:#E9EDE4!important;background-image:none!important;border-color:#CDD5C8!important;
+}
+.app-shell .library-page :is(.library-subject-card,.library-book-card,.library-shared-subject-section){
+ color:#242820!important;background:#F1F0E7!important;background-image:none!important;border-color:#CDD5C8!important;
+}
+.app-shell .library-page :is(.library-subject-visual,.library-book-cover,.library-selected-hero){
+ color:#242820!important;background:linear-gradient(135deg,#E6ECE2,#EEE9DE)!important;background-image:linear-gradient(135deg,#E6ECE2,#EEE9DE)!important;border-color:#CDD5C8!important;
+}
+.app-shell .library-page :is(.library-subject-copy strong,.library-selected-copy strong,.library-book-cover>strong,.library-book-details,.library-book-details p,.library-subject-tile-footer){
+ color:#242820!important;
+}
+.app-shell .library-page .library-subject-tile-footer{background:#F1F0E7!important;border-color:#D4D9CF!important}
+.app-shell .library-page .library-subject-open{color:#242820!important;background:#DCE6D8!important;border-color:#BFCDBA!important}
+.app-shell .library-page .library-book-cover-top em,.app-shell .library-page .library-back-button{
+ color:#242820!important;background:#E5EADF!important;border-color:#CCD4C8!important;
+}
+.app-shell .timetable-grid .day-card,.app-shell .tomorrow-card{
+ color:#242820!important;background:#F1F0E7!important;background-image:none!important;border-color:#CDD4C8!important;
+}
+.app-shell :is(.tomorrow-summary,.tomorrow-lesson,.tomorrow-no-lessons){
+ color:#242820!important;background:#E8EDE3!important;background-image:none!important;border-color:#D0D7CA!important;
+}
+.app-shell :is(.lesson,.criteria-row,.admin-grade-row,.admin-student-option,.at-teacher-row,.at-subject-row,.ac-saved-item,.ac-recipient-item){
+ color:#242820!important;background:#F1F0E7!important;background-image:none!important;border-color:#D0D7CA!important;
+}
+.app-shell :is(.sidebar,.sidebar .sidebar-bottom,.sidebar .sidebar-action-button){
+ color:#242820!important;background:#E4EADF!important;background-image:none!important;border-color:#CDD5C8!important;box-shadow:none!important;
+}
+.app-shell .sidebar .nav-item:hover,.app-shell .sidebar .nav-item.selected{
+ color:#242820!important;background:#DDE7D8!important;border-color:#C2D0BD!important;
+}
+.app-shell .sidebar .nav-item-icon{color:#344B36!important;background:#EAF0E6!important;border-color:#D0D8CB!important}
+.app-shell .topbar{color:#242820!important;background:#F0EFE6!important;background-image:none!important;border-color:#D0D5C9!important;box-shadow:0 4px 16px rgba(53,63,49,.06)!important}
+.app-shell .smart-search-field,.app-shell .smart-search-results,.app-shell .smart-search-trigger,.app-shell .smart-back-button{
+ color:#242820!important;background:#F5F3EA!important;background-image:none!important;border-color:#CDD4C8!important;
+}
+.app-shell .smart-search-result:hover,.app-shell .smart-search-result.active{color:#242820!important;background:#E6ECE2!important}
+.app-shell :is(input,select,textarea){color:#242820!important;background:#F8F7F0!important;background-image:none!important;border-color:#CDD4C8!important;color-scheme:light!important}
+.app-shell :is(.modal,.dialog,.popover,.dropdown-menu,.settings-modal,.feedback-modal,.admin-modal,.account-switcher-dialog,.library-book-edit-dialog){
+ color:#242820!important;background:#F3F1E8!important;background-image:none!important;border-color:#CDD4C8!important;box-shadow:0 18px 44px rgba(53,63,49,.13)!important;
+}
+.app-shell :is(.feedback-student-panel,.feedback-admin-panel,.feedback-report-card,.feedback-unlock-form,.feedback-mode-switch,.feedback-note-hint){
+ color:#242820!important;background:#F1F0E7!important;background-image:none!important;border-color:#CDD4C8!important;
+}
+.app-shell .feedback-student-panel :is(h2,h3,p,label,small,legend,b,span){color:#242820!important}
+.app-shell .feedback-student-panel :is(input,select,textarea){color:#242820!important;background:#F8F7F0!important;border-color:#CDD4C8!important}
+.app-shell .feedback-student-panel .feedback-mode-switch button{color:#242820!important}
+.app-shell .feedback-student-panel .feedback-mode-switch button.active{color:#242820!important;background:#DCE6D8!important;border-color:#C4D1C0!important}
+.app-shell .feedback-student-panel .feedback-submit{color:#242820!important;background:#DCE6D8!important;border-color:#BFCDBA!important}
+.app-shell .update-center-card,.app-shell .update-release-details,.app-shell .update-preference-row,.app-shell .settings-info-list article{
+ color:#242820!important;background:#E9EDE4!important;background-image:none!important;border-color:#CDD5C8!important;
+}
+.app-shell .update-center-card :is(h1,h2,h3,strong,p,small,span){color:#242820!important}
+.app-shell :is(.focus-session-card,.focus-goal-card,.focus-stats-card,.focus-history-card,.alarm-form-card,.alarm-list-card){
+ color:#242820!important;background:#F1F0E7!important;background-image:none!important;border-color:#CDD4C8!important;
+}
+.app-shell :is(.focus-timer-inner,.alarm-clock-face,.alarm-item,.focus-active-subject,.focus-history-item){
+ color:#242820!important;background:#E8EDE3!important;background-image:none!important;border-color:#CDD5C8!important;
+}
+.app-shell :is(.auth-screen,.auth-loading-screen){color:#242820!important;background:#E8E6DC!important;background-image:none!important}
+.app-shell :is(.auth-card,.auth-loading-card){color:#242820!important;background:#F1F0E7!important;background-image:none!important;border-color:#CDD5C8!important}
+.app-shell :is(.mobile-bottom-nav){color:#242820!important;background:#F1F0E7!important;border-color:#CDD5C8!important}
+.app-shell .mobile-bottom-nav button,.app-shell .mobile-bottom-nav button.active,.app-shell .mobile-bottom-nav button small{color:#242820!important}
+.app-shell .mobile-bottom-nav button.active{background:#DCE6D8!important;border-color:#BFCDBA!important}
