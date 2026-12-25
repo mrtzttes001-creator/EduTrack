@@ -6,7 +6,6 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { getInstalledBuildVersion } from './update-background';
 
 const MANIFEST_URL = 'https://mrtzttes001-creator.github.io/EduTrack/updates/latest.json';
-const CURRENT_BUILD_VERSION = import.meta.env.VITE_BUILD_VERSION || 'unknown';
 type Manifest = { version?: string; url?: string; checksum?: string };
 
 async function readManifest(): Promise<Manifest> {
