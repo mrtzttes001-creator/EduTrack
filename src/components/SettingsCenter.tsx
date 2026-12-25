@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
+import { StudentFeedbackPanel } from './FeedbackCenter';
 import { db } from '../firebase';
 import {
   getUpdateBackgroundPreferences,
@@ -24,7 +25,7 @@ type Props = {
   onAddAccount: () => void;
 };
 
-type Section = 'menu' | 'profile' | 'about' | 'terms' | 'safety' | 'updates';
+type Section = 'menu' | 'profile' | 'about' | 'terms' | 'safety' | 'updates' | 'feedback';
 
 function ageFromBirthDate(value: string): number | null {
   if (!value) return null;
@@ -204,6 +205,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
     <div className="page-intro"><span className="section-kicker">EDUTRACK · SETTINGS</span><h1>الإعدادات</h1><p>إدارة معلومات حسابك والتعرّف على المنصة وضوابط استخدامها.</p></div>
     {section === 'menu' && <div className="settings-grid">
       {!isAdmin && <button className="settings-tile" onClick={() => setSection('profile')}><span>◉</span><b>الملف الشخصي</b><small>الاسم وتاريخ الميلاد والعمر الحالي</small><i>←</i></button>}
+      {!isAdmin && <button className="settings-tile settings-tile-feedback" type="button" onClick={() => setSection('feedback')}><span>✉</span><b>التقييم والملاحظات</b><small>إرسال اقتراح أو تقييم التجربة أو الإبلاغ عن مشكلة</small><i>←</i></button>}
       <button className="settings-tile" onClick={() => setSection('about')}><span>ⓘ</span><b>لمحة عن التطبيق</b><small>تعرف على EduTrack وأقسامه</small><i>←</i></button>
       <button className="settings-tile" onClick={() => setSection('terms')}><span>▤</span><b>شروط الاستخدام والتعامل</b><small>حقوق المستخدم ومسؤولياته وقواعد المنصة</small><i>←</i></button>
       <button className="settings-tile" onClick={() => setSection('safety')}><span>⬡</span><b>السلامة الرقمية</b><small>وسائل الحماية والخصوصية المتاحة</small><i>←</i></button>
@@ -227,6 +229,12 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
           <div className="age-display"><span>العمر الحالي</span><strong>{age === null ? '—' : `${age} سنة`}</strong><small>{birthDate ? 'يُحسب تلقائياً من تاريخ الميلاد' : 'أدخل تاريخ الميلاد لاحتساب العمر'}</small></div>
           <button className="primary-btn settings-save" onClick={() => void saveProfile()} disabled={saving}>{saving ? 'جارٍ الحفظ…' : 'حفظ التغييرات'}</button>
         </>}
+      </>}
+      {section === 'feedback' && <>
+        <span className="section-kicker">FEEDBACK · SUPPORT</span>
+        <h2>التقييم والملاحظات</h2>
+        <p className="settings-lead">أرسل تقييمك أو شارك ملاحظة أو بلّغ عن مشكلة، وستصل إلى إدارة المنصة.</p>
+        <StudentFeedbackPanel />
       </>}
       {section === 'updates' && <>
         <span className="section-kicker">BACKGROUND UPDATES</span>
