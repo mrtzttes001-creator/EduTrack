@@ -64,3 +64,41 @@
 .focus-history-empty small{font-size:10px;line-height:1.8}
 @media(max-width:900px){.focus-layout{grid-template-columns:1fr}.focus-session-card{min-height:0}.focus-stats-column{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.focus-page{padding-top:22px}.focus-intro h1{font-size:27px}.focus-intro p{font-size:12px}.focus-session-card{padding:18px 15px}.focus-card-heading h2{font-size:20px}.focus-card-heading p{font-size:11px}.focus-status-mark{width:40px;height:40px;flex-basis:40px;border-radius:13px}.focus-setup{grid-template-columns:1fr;gap:14px;margin-top:18px}.focus-duration-picker button{min-height:48px;font-size:12px}.focus-timer-area{padding:25px 0 20px}.focus-timer-ring{width:194px;height:194px}.focus-timer-inner strong{font-size:41px}.focus-action-row{display:grid;grid-template-columns:1fr 1fr}.focus-primary-action,.focus-secondary-action{width:100%;min-height:49px;padding:10px 8px;font-size:12px}.focus-text-action{grid-column:1/-1}.focus-start-action{display:flex;grid-column:1/-1}.focus-stats-column{grid-template-columns:1fr}.focus-goal-card,.focus-stats-card,.focus-history-card{padding:17px}.focus-history-item{gap:9px}.focus-history-item>div strong{font-size:11px}}
+
+/* Light-theme timer surface: keep the ring, inputs and controls readable. */
+.focus-session-card,.focus-goal-card,.focus-stats-card,.focus-history-card{
+ background:#F0EFE6!important;border-color:#D0D4C9!important;color:#252820!important;
+ box-shadow:0 8px 22px rgba(49,59,47,.055)!important;
+}
+.focus-card-heading h2,.focus-small-heading h3,.focus-stat-row strong,
+.focus-history-item>div strong,.focus-history-item>b,.focus-history-empty b{color:#252820!important}
+.focus-card-heading p,.focus-field,.focus-duration-picker,.focus-goal-value small,
+.focus-stat-row,.focus-history-item>div small,.focus-history-empty,.focus-local-note{color:#60665D!important}
+.focus-status-mark,.focus-small-heading>span{background:#E6EADF!important;border-color:#CBD4C7!important;color:#6D795D!important}
+.focus-field select{background:#F8F7F0!important;border-color:#C8CFC4!important;color:#252820!important}
+.focus-duration-picker button,.focus-goal-options button{
+ background:#E7EBE2!important;border-color:#CDD5C9!important;color:#495347!important;
+}
+.focus-duration-picker button.selected,.focus-goal-options button.selected{
+ background:#E9E0CF!important;border-color:#C8B18A!important;color:#4D3F2B!important;box-shadow:none!important;
+}
+.focus-active-subject{background:#E5EBE1!important;border-color:#CDD7C9!important}
+.focus-active-subject span,.focus-active-subject strong{color:#30382E!important}
+.focus-active-subject small{color:#725B3D!important}
+.focus-timer-ring{box-shadow:0 10px 28px rgba(49,59,47,.10),inset 0 0 0 1px rgba(255,255,255,.6)!important}
+.focus-timer-inner{background:radial-gradient(circle at 50% 35%,#F7F6EF,#E5EADF 78%)!important;border-color:#C5D0C0!important;box-shadow:inset 0 2px 12px rgba(49,59,47,.06)!important}
+.focus-timer-inner span{color:#5D6659!important}
+.focus-timer-inner strong{color:#252820!important}
+.focus-timer-inner small{color:#7A6241!important}
+.focus-secondary-action{border-color:#C5D0C0!important;background:#E6EBE1!important;color:#354535!important}
+.focus-text-action{color:#5A6658!important}
+.focus-storage-warning{color:#8B5144!important}
+.focus-goal-value strong{color:#70573A!important}
+.focus-goal-track{background:#D9E0D5!important}
+.focus-goal-track i{background:linear-gradient(90deg,#819B78,#B58A5B)!important}
+.focus-stat-row,.focus-history-item{border-color:#D9DDD3!important}
+.focus-history-count{background:#E5EADF!important;border-color:#C8D1C3!important;color:#5E684F!important}
+.focus-history-icon{background:#E0E8DC!important;border-color:#C4D1C0!important;color:#5B785C!important}
+.focus-history-item>b{color:#73583D!important}
+.focus-history-empty>span{color:#92764B!important}
+.focus-primary-action{color:#252820!important}
