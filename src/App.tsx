@@ -19,7 +19,7 @@ import { DEFAULT_SCHOOL_DIRECTORY, resolveSubjectName, normalizeSchoolDirectory 
 import type { SchoolDirectory } from './school-directory';
 const DayInfoPanel = lazy(() => import('./components/DayInfoPanel'));
 import DashboardOverview from './components/DashboardOverview';
-import { StudentFeedbackPanel, AdminFeedbackCenter } from './components/FeedbackCenter';
+import { AdminFeedbackCenter } from './components/FeedbackCenter';
 import TomorrowSchedule from './components/TomorrowSchedule';
 const UpdateCenter = lazy(() => import('./components/UpdateCenter'));
 import FocusCenter from './components/FocusCenter';
@@ -80,7 +80,6 @@ const nav: { id: Page; label: string; short: string }[] = [
   { id: 'library', label: 'المكتبة', short: '08' },
   { id: 'alarm', label: 'المنبّه الدراسي', short: '09' },
   { id: 'final-exams', label: 'الامتحانات النهائية', short: '10' },
-  { id: 'feedback', label: 'التقييم والملاحظات', short: '11' },
 ];
 
 const timetable = [
@@ -185,7 +184,7 @@ export default function App({ user }: { user: User }) {
         { id: 'library', page: 'library', title: 'المكتبة المدرسية', description: 'الوصول إلى الكتب المدرسية والملفات الدراسية بصيغة PDF.', keywords: ['المكتبة', 'كتب', 'كتاب', 'منهج', 'مناهج', 'مقرر', 'PDF', 'الكتب المدرسية'] },
         { id: 'alarm', page: 'alarm', title: 'المنبّه الدراسي', description: 'إنشاء تنبيهات وتذكيرات لمواعيد الدراسة.', keywords: ['منبه', 'تنبيه', 'تذكير', 'موعد', 'مواعيد', 'جرس'] },
         { id: 'final-exams', page: 'final-exams', title: 'الامتحانات النهائية', description: 'الوصول إلى محتوى الامتحانات والاختبارات النهائية.', keywords: ['امتحان', 'امتحانات', 'اختبار', 'اختبارات', 'نهائي', 'النهائي'] },
-        { id: 'feedback', page: 'feedback', title: 'التقييم والملاحظات', description: 'إرسال اقتراح أو الإبلاغ عن مشكلة في المنصة.', keywords: ['شكوى', 'مشكلة', 'عطل', 'لا يعمل', 'بطيء', 'اقتراح', 'تقييم', 'ملاحظة'] },
+        { id: 'feedback', page: 'settings', title: 'التقييم والملاحظات', description: 'إرسال تقييم أو ملاحظة إلى إدارة المنصة من الإعدادات.', keywords: ['شكوى', 'مشكلة', 'عطل', 'لا يعمل', 'بطيء', 'اقتراح', 'تقييم', 'ملاحظة'] },
       );
 
       const librarySubjects = [
@@ -673,15 +672,12 @@ export default function App({ user }: { user: User }) {
     { id: 'admin-exams' as Page, label: 'الامتحانات', icon: 'calendar' },
     { id: 'admin-teachers' as Page, label: 'المعلمون', icon: 'users' },
     { id: 'admin-library' as Page, label: 'المكتبة', icon: 'bookOpen' },
-    { id: 'settings' as Page, label: 'المزيد', icon: 'award' },
   ] : [
     { id: 'dashboard' as Page, label: 'الرئيسية', icon: 'home' },
     { id: 'library' as Page, label: 'المكتبة', icon: 'bookOpen' },
     { id: 'timetable' as Page, label: 'الجدول', icon: 'calendar' },
     { id: 'focus' as Page, label: 'التركيز', icon: 'focus' },
-    { id: 'performance' as Page, label: 'تقريري', icon: 'chart' },
-    { id: 'feedback' as Page, label: 'التقييم', icon: 'message' },
-    { id: 'settings' as Page, label: 'الإعدادات', icon: 'settings' },
+    { id: 'performance' as Page, label: 'التقرير', icon: 'chart' },
   ];
   return (
     <div className={isAdmin ? "app-shell admin-shell" : "app-shell"} dir="rtl">
@@ -732,13 +728,6 @@ export default function App({ user }: { user: User }) {
                 <span className="side-nav-group-title">المصادر والخدمات</span>
                 {visibleNav.filter(item => new Set<Page>(['library','teachers','focus','alarm']).has(item.id)).map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
                   <span className="nav-item-icon"><Icon name={item.id === 'library' ? 'bookOpen' : item.id === 'teachers' ? 'users' : item.id === 'focus' ? 'focus' : 'alarm'} /></span>
-                  <span className="nav-item-label">{item.label}</span><span className="nav-item-index">{item.short}</span>
-                </button>)}
-              </div>
-              <div className="side-nav-group">
-                <span className="side-nav-group-title">التواصل</span>
-                {visibleNav.filter(item => item.id === 'feedback').map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'selected' : ''}`} onClick={() => go(item.id)} aria-current={page === item.id ? 'page' : undefined}>
-                  <span className="nav-item-icon"><Icon name="message" /></span>
                   <span className="nav-item-label">{item.label}</span><span className="nav-item-index">{item.short}</span>
                 </button>)}
               </div>
@@ -930,13 +919,6 @@ export default function App({ user }: { user: User }) {
           </div>
           <DayInfoPanel />
           <TomorrowSchedule timetable={timetableForDisplay} userId={user.uid} />
-        </section>}
-
-        {!isAdmin && page === 'feedback' && <section className="page-content">
-          <div className="page-intro">
-            <h1>التقييم والملاحظات</h1>
-          </div>
-          <StudentFeedbackPanel />
         </section>}
 
         {page === 'timetable' && <section className="page-content">
