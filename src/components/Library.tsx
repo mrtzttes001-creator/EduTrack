@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type CSSProperties } from 'react';
 import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { auth, db } from '../firebase';
@@ -32,6 +32,22 @@ const subjects = [
   { name: 'تاريخ الأردن', icon: 'ت', art: 'history', description: 'رحلة في تاريخ وطننا العريق' },
   { name: 'اللغة الإنجليزية', icon: 'EN', art: 'english', description: 'مهارات لغوية تفتح آفاقاً جديدة' },
 ];
+
+
+function createBookCoverHueMap(items: Array<{ id: string }>): Record<string, number> {
+  const used = new Set<number>();
+  const result: Record<string, number> = {};
+  items.forEach(item => {
+    let hash = 2166136261;
+    for (let i = 0; i < item.id.length; i += 1) hash = Math.imul(hash ^ item.id.charCodeAt(i), 16777619);
+    let hue = (hash >>> 0) % 360;
+    let attempts = 0;
+    while (used.has(hue) && attempts < 360) { hue = (hue + 31) % 360; attempts += 1; }
+    used.add(hue);
+    result[item.id] = hue;
+  });
+  return result;
+}
 
 const DB_NAME = 'EduTrackBooks';
 const STORE_NAME = 'offlineBooks';
@@ -988,6 +1004,9 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
   }
 
   const selectedSubjectDetails = subjects.find(subject => subject.name === selectedSubject) || null;
+  const selectedSharedBooks = selectedSubject ? sharedBooks.filter(book => book.subject === selectedSubject) : [];
+  const selectedPersonalBooks = selectedSubject ? books.filter(book => book.subject === selectedSubject) : [];
+  const bookCoverHueById = createBookCoverHueMap([...selectedSharedBooks, ...selectedPersonalBooks]);
 
   useEffect(() => {
     if (!onSearchIndexChange) return;
@@ -1090,9 +1109,9 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
             {sharedBooksLoading ? <p className="library-message">جارٍ تحميل كتب هذه المادة...</p>
               : sharedBooksError ? <p className="library-message" role="alert">{sharedBooksError}</p>
               : sharedBooks.filter(book => book.subject === selectedSubject).length
-                ? <div className="library-book-grid">{sharedBooks.filter(book => book.subject === selectedSubject).map(book => (
+                ? <div className="library-book-grid">{selectedSharedBooks.map(book => (
                     <article className="library-book-card library-official-book-card" key={book.id}>
-                      <div className={'library-book-cover library-cover--' + selectedSubjectDetails.art}>
+                      <div className={'library-book-cover library-cover--' + selectedSubjectDetails.art} data-book-cover={book.id} style={{ '--book-cover-hue': String(bookCoverHueById[book.id] ?? 210) } as CSSProperties}>
                         <div className="library-book-cover-top">
                           <small>EDUTRACK · الكتاب المدرسي</small><em>PDF</em>
                         </div>
@@ -1138,9 +1157,9 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
               </div>
             )}
             <div className="library-book-grid">
-              {books.filter(book => book.subject === selectedSubject).map(book => (
+              {selectedPersonalBooks.map(book => (
                 <article className="library-book-card" key={book.id}>
-                  <div className={'library-book-cover library-cover--' + selectedSubjectDetails.art}>
+                  <div className={'library-book-cover library-cover--' + selectedSubjectDetails.art} data-book-cover={book.id} style={{ '--book-cover-hue': String(bookCoverHueById[book.id] ?? 210) } as CSSProperties}>
                     <div className="library-book-cover-top"><small>EDUTRACK · ملف شخصي</small><em>PDF</em></div>
                     <div className="library-book-cover-illustration" aria-hidden="true"><span>{selectedSubjectDetails.icon}</span></div>
                     <strong>{book.title.replace(/\.pdf$/i, '')}</strong>
