@@ -122,3 +122,77 @@
 .app-shell :is(.mobile-bottom-nav){color:#242820!important;background:#F1F0E7!important;border-color:#CDD5C8!important}
 .app-shell .mobile-bottom-nav button,.app-shell .mobile-bottom-nav button.active,.app-shell .mobile-bottom-nav button small{color:#242820!important}
 .app-shell .mobile-bottom-nav button.active{background:#DCE6D8!important;border-color:#BFCDBA!important}
+
+
+/* Distinct editorial book jackets — individual palettes by subject. */
+.app-shell .library-page .library-book-cover{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ border:1px solid var(--cover-edge)!important;
+ border-radius:14px 18px 18px 14px!important;
+ background:var(--cover-bg)!important;
+ background-image:var(--cover-bg)!important;
+ box-shadow:inset 6px 0 0 var(--cover-spine),0 10px 22px rgba(48,55,45,.13)!important;
+}
+.app-shell .library-page .library-book-cover:before{
+ content:""!important;position:absolute!important;z-index:-1!important;inset:0!important;
+ background:
+  radial-gradient(circle at 84% 20%,var(--cover-glow) 0 16%,transparent 17%),
+  linear-gradient(145deg,transparent 0 56%,rgba(255,255,255,.24) 56.2% 56.8%,transparent 57%),
+  linear-gradient(180deg,rgba(255,255,255,.13),transparent 55%)!important;
+ opacity:1!important;
+}
+.app-shell .library-page .library-book-cover:after{
+ content:""!important;position:absolute!important;z-index:-1!important;
+ width:142px!important;height:142px!important;left:-45px!important;bottom:-68px!important;
+ border:1px solid var(--cover-ornament)!important;border-radius:50%!important;
+ box-shadow:0 0 0 14px var(--cover-ring),0 0 0 30px var(--cover-ring)!important;
+}
+.app-shell .library-page .library-book-cover-top,
+.app-shell .library-page .library-book-cover-illustration,
+.app-shell .library-page .library-book-cover>strong,
+.app-shell .library-page .library-book-cover>em,
+.app-shell .library-page .library-book-cover-bottom{position:relative!important;z-index:1!important}
+.app-shell .library-page .library-book-cover-top small,
+.app-shell .library-page .library-book-cover-bottom{color:var(--cover-ink)!important}
+.app-shell .library-page .library-book-cover-top em{
+ color:var(--cover-ink)!important;background:rgba(255,255,255,.42)!important;
+ border:1px solid var(--cover-edge)!important;
+}
+.app-shell .library-page .library-book-cover-illustration{
+ width:66px!important;height:66px!important;align-self:center!important;
+ border:1px solid var(--cover-edge)!important;border-radius:22px!important;
+ background:rgba(255,255,255,.40)!important;color:var(--cover-ink)!important;
+ box-shadow:0 6px 15px rgba(55,55,40,.08)!important;
+}
+.app-shell .library-page .library-book-cover-illustration:before,
+.app-shell .library-page .library-book-cover-illustration:after{
+ border-color:var(--cover-ornament)!important;background:rgba(255,255,255,.28)!important;
+}
+.app-shell .library-page .library-book-cover-illustration span{
+ color:var(--cover-ink)!important;font-size:25px!important;
+}
+.app-shell .library-page .library-book-cover>strong{
+ color:var(--cover-ink)!important;text-shadow:none!important;font-size:16px!important;
+}
+.app-shell .library-page .library-book-cover>em{color:var(--cover-ink)!important;opacity:.82!important}
+.app-shell .library-page .library-book-cover-bottom{color:var(--cover-ink)!important;opacity:.78!important}
+.app-shell .library-page .library-cover--arabic{
+ --cover-bg:linear-gradient(138deg,#F4D8D0 0%,#E9B9AE 52%,#D99D91 100%);
+ --cover-edge:#D7A79B;--cover-spine:#BD8178;--cover-glow:rgba(255,247,231,.68);
+ --cover-ornament:rgba(123,67,61,.23);--cover-ring:rgba(255,255,255,.12);--cover-ink:#472D2A;
+}
+.app-shell .library-page .library-cover--islamic{
+ --cover-bg:linear-gradient(138deg,#D9E9D7 0%,#B8D1B6 52%,#91B79A 100%);
+ --cover-edge:#A9C5A8;--cover-spine:#73977D;--cover-glow:rgba(255,250,215,.72);
+ --cover-ornament:rgba(47,91,64,.24);--cover-ring:rgba(255,255,255,.13);--cover-ink:#263F30;
+}
+.app-shell .library-page .library-cover--history{
+ --cover-bg:linear-gradient(138deg,#E9D9B9 0%,#D6BD8E 52%,#BE9A69 100%);
+ --cover-edge:#CDB68E;--cover-spine:#A78355;--cover-glow:rgba(255,250,225,.72);
+ --cover-ornament:rgba(99,70,39,.23);--cover-ring:rgba(255,255,255,.14);--cover-ink:#493A28;
+}
+.app-shell .library-page .library-cover--english{
+ --cover-bg:linear-gradient(138deg,#D5E6F1 0%,#AFCBDD 52%,#8EADC8 100%);
+ --cover-edge:#B4CADA;--cover-spine:#7899B6;--cover-glow:rgba(255,255,255,.74);
+ --cover-ornament:rgba(48,76,105,.22);--cover-ring:rgba(255,255,255,.14);--cover-ink:#293D52;
+}
