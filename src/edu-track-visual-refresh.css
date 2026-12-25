@@ -689,3 +689,66 @@ h1,h2,h3,h4,strong,b,.nav-item{font-family:"IBM Plex Sans Arabic",Tahoma,Arial,s
   .home-hero-brand-copy>strong{font-size:20px!important}
   .home-hero-brand-copy>small{font-size:9px!important}
 }
+
+/* Warm mineral surface pass — no black or midnight card backgrounds. */
+:root{--et-ink:#252820!important;--et-muted:#60665D!important;--et-card:#F0EFE6;--et-card-alt:#E7EBE2}
+html,body,#root{background:#E3E0D5!important;color:#252820!important;color-scheme:light!important}
+body{background:linear-gradient(135deg,#E7E4D9 0%,#DFE2D7 55%,#E7E4D9 100%)!important;color:#252820!important}
+.app-shell{background:transparent!important;color:#252820!important}
+.app-shell [class*="card"],.app-shell [class*="panel"],.app-shell [class*="tile"],.app-shell [class*="detail"]{
+ background:#F0EFE6!important;background-image:none!important;color:#252820!important;
+ border-color:#D0D4C9!important;box-shadow:0 8px 22px rgba(49,59,47,.055)!important;
+}
+.app-shell :is(h1,h2,h3,h4,h5,strong,b,label,li,td,th){color:#252820!important}
+.app-shell :is(p,small,.muted,.muted-date,.card-desc,.settings-lead,.stat-label,.stat-foot){color:#60665D!important}
+.app-shell .sidebar{background:linear-gradient(180deg,#D7DED1 0%,#CDD7CA 100%)!important;border-color:#BBC7B8!important;color:#252820!important}
+.app-shell .sidebar>.brand strong,.app-shell .sidebar>.brand small,.app-shell .sidebar .side-caption,.app-shell .sidebar .side-nav-group-title,.app-shell .sidebar .side-foot{color:#30372F!important}
+.app-shell .sidebar .nav-item{color:#465246!important}
+.app-shell .sidebar .nav-item.selected{
+ background:#E7EADF!important;border-color:#BFCBB9!important;color:#252820!important;
+ box-shadow:inset -3px 0 #A87555,0 4px 12px rgba(49,59,47,.06)!important;
+}
+.app-shell .sidebar .nav-item.selected .nav-item-icon{background:#D5E0D2!important;color:#4D684F!important;border-color:#C4D0C0!important}
+.app-shell .sidebar .nav-item.selected .nav-item-index{color:#687266!important}
+.app-shell .topbar{background:rgba(242,241,233,.94)!important;color:#252820!important;border-color:#D1D4CA!important}
+.app-shell .topbar :is(.breadcrumb,.breadcrumb b,.topbar-right,.account-email,.sync-label){color:#252820!important}
+.app-shell :is(input,select,textarea){background:#F8F7F0!important;color:#252820!important;border-color:#C8CFC4!important}
+.app-shell :is(.update-center-card,.update-release-details,.day-info-panel,.settings-info-list article,.update-preference-row){background:#E8ECE3!important;color:#252820!important;border-color:#D0D6CB!important}
+.app-shell .update-center-copy h2,.app-shell .update-release-details strong{color:#252820!important}
+.app-shell .update-center-copy p,.app-shell .update-release-details p,.app-shell .update-release-details span{color:#5D655A!important}
+.app-shell .update-center-icon{background:#D8E3D5!important;color:#4F6C52!important;border:1px solid #C5D2C1!important;cursor:pointer}
+.app-shell .update-center-icon:disabled{opacity:.55;cursor:progress}
+.app-shell .update-center-status,.app-shell .update-progress-label{color:#465044!important}
+.app-shell .update-progress-label strong{color:#5C704F!important}
+.app-shell .update-progress-track{background:#D4DBD0!important;border:1px solid #C7D0C3!important}
+.app-shell .update-progress-track i{background:linear-gradient(90deg,#6B8A70,#B58A5B)!important}
+.app-shell .update-progress-track[data-indeterminate="true"] i{animation:edutrack-progress-indeterminate 1.1s ease-in-out infinite}
+@keyframes edutrack-progress-indeterminate{0%{transform:translateX(125%)}100%{transform:translateX(-390%)}}
+.app-shell .home-welcome-panel,.app-shell .home-hero-redesign{background:linear-gradient(118deg,#E3E9DE 0%,#E8E6D9 58%,#E7DED1 100%)!important}
+.app-shell .home-hero-redesign :is(h1,h2,strong,b,p,small,.home-hero-eyebrow,.home-hero-note,.home-hero-bottomline,.home-date-pill){color:#252820!important}
+.app-shell .home-hero-redesign .home-hero-art-sheet,.app-shell .home-hero-redesign .home-hero-art-card{background:#D8E1D4!important;border-color:#BECBB9!important;color:#30372F!important}
+.app-shell .home-hero-redesign .home-hero-art-index{color:#5F685B!important}
+.auth-screen,.auth-loading-screen{background:linear-gradient(135deg,#E7E4D9,#DCE3D7)!important;color:#252820!important}
+.auth-card,.auth-loading-card{
+ background:#F1F0E7!important;color:#252820!important;border:1px solid #D0D5C9!important;
+ box-shadow:0 18px 45px rgba(49,59,47,.10)!important;
+}
+.auth-screen :is(h1,h2,b,strong,label),.auth-loading-card :is(h1,b,strong){color:#252820!important}
+.auth-screen p,.auth-loading-card p,.auth-brand small,.auth-loading-brand small{color:#60665D!important}
+.auth-label input{background:#F8F7F0!important;color:#252820!important;border-color:#C8CFC4!important}
+.auth-notice{background:#EEE6D7!important;color:#6B5537!important}
+.auth-switch,.auth-privacy{color:#60665D!important}
+.auth-text-btn,.auth-switch button{color:#795B3D!important}
+.auth-loading-track{background:#D4DBD0!important}
+.auth-loading-track span{background:linear-gradient(90deg,#6B8A70,#B58A5B)!important}
+.account-switcher-overlay{background:rgba(75,81,67,.30)!important}
+.account-switcher-dialog{background:#F1F0E7!important;border-color:#D0D5C9!important;box-shadow:0 20px 60px rgba(49,59,47,.16)!important}
+.account-switch-loading{background:rgba(75,81,67,.28)!important}
+.account-switch-loading-card{background:#F1F0E7!important;color:#252820!important;border-color:#D0D5C9!important;box-shadow:0 18px 45px rgba(49,59,47,.13)!important}
+.account-switch-loading-card b{color:#252820!important}
+.account-switch-loading-card small{color:#60665D!important}
+.account-switch-spinner{border-color:#D5DDD0!important;border-top-color:#71896D!important;border-right-color:#B58A5B!important}
+.edu-update-backdrop{background:rgba(75,81,67,.30)!important}
+.pdf-viewer-panel{background:#EEEDE5!important;color:#252820!important}
+.pdf-viewer-head{background:#E5E8DE!important;color:#252820!important;border-color:#CDD4C9!important}
+@media(prefers-reduced-motion:reduce){.app-shell .update-progress-track[data-indeterminate="true"] i{animation:none!important;width:100%!important}}
