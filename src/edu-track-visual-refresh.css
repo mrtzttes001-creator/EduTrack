@@ -752,3 +752,35 @@ body{background:linear-gradient(135deg,#E7E4D9 0%,#DFE2D7 55%,#E7E4D9 100%)!impo
 .pdf-viewer-panel{background:#EEEDE5!important;color:#252820!important}
 .pdf-viewer-head{background:#E5E8DE!important;color:#252820!important;border-color:#CDD4C9!important}
 @media(prefers-reduced-motion:reduce){.app-shell .update-progress-track[data-indeterminate="true"] i{animation:none!important;width:100%!important}}
+
+/* Navigation controls and mobile states use the same light contrast system. */
+.app-shell .sidebar-account-actions{
+ background:rgba(242,243,233,.72)!important;border-color:#C2CCBD!important;
+}
+.app-shell .sidebar-action-button{
+ background:#E9EDE4!important;border-color:#C8D1C3!important;color:#30372F!important;
+}
+.app-shell .sidebar-action-button:hover,.app-shell .sidebar-action-button.active{
+ background:#DDE6D9!important;border-color:#AEBEAA!important;color:#252820!important;
+}
+.app-shell .sidebar-action-icon{background:#D8E2D4!important;color:#536E55!important}
+.app-shell .sidebar-action-arrow{color:#687765!important}
+.app-shell .sidebar .brand-mark{background:linear-gradient(145deg,#738B72,#586F59)!important;color:#F5F1E6!important}
+.app-shell .avatar{background:#E5D5C0!important;color:#252820!important;border-color:#D3C1A9!important}
+.app-shell .mobile-bottom-nav{
+ background:rgba(239,239,229,.98)!important;border:1px solid #C9D1C5!important;
+ box-shadow:0 8px 26px rgba(48,58,45,.12)!important;
+}
+.app-shell .mobile-bottom-nav button{color:#495448!important}
+.app-shell .mobile-bottom-nav button.active,.app-shell .mobile-bottom-nav button[aria-current="page"]{
+ color:#252820!important;background:#DCE5D8!important;border:1px solid #BECBB9!important;
+}
+.app-shell .mobile-scrim{background:rgba(74,82,68,.30)!important}
+.app-shell .sidebar-close{background:#E5EADF!important;color:#354335!important;border-color:#C7D1C2!important}
+.app-shell .smart-search-results{background:#F0EFE6!important;border-color:#D0D4C9!important}
+.app-shell .smart-search-result{color:#252820!important}
+.app-shell .smart-search-result:hover,.app-shell .smart-search-result.active{background:#E2E8DD!important;border-color:#C4D0C0!important}
+.app-shell .smart-search-result-copy :is(strong,small){color:#252820!important}
+.app-shell .smart-search-result-icon{background:#DDE5D8!important;color:#536F55!important}
+.app-shell .smart-search-clear{background:#E2E8DD!important;color:#252820!important}
+.app-shell .smart-search-shortcut{color:#60665D!important;background:#E5E7DD!important;border-color:#CED4C9!important}
