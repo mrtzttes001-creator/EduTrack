@@ -1023,7 +1023,7 @@ export default function App({ user }: { user: User }) {
 
         {page === 'updates' && <section className="page-content"><UpdateCenter isAdmin={isAdmin} /></section>}
 
-        {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} onOpenUpdates={() => go('updates')} onOpenAccountSwitcher={() => void openAccountMenu()} onAddAccount={() => void addAnotherAccount()} />}
+        {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} updateAvailable={updateAvailable} onOpenUpdates={() => go('updates')} onOpenAccountSwitcher={() => void openAccountMenu()} onAddAccount={() => void addAnotherAccount()} />}
 
         {page === 'library' && <Library key={user.uid} userId={user.uid} initialSubject={librarySubject} onSearchIndexChange={setLibrarySearchEntries} />}
           </div>
