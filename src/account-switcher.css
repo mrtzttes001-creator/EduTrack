@@ -213,3 +213,16 @@
 .account-switch-spinner{width:42px;height:42px;border:3px solid #36554f;border-top-color:#e1bd70;border-right-color:#72c8a9;border-radius:50%;animation:account-switch-spin .8s linear infinite}
 @keyframes account-switch-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.account-switch-spinner{animation:none;border-top-color:#72c8a9}}
+
+/* Account dialogs use the same paper and sage palette as Settings. */
+.account-switcher-overlay{background:rgba(75,81,67,.30)!important}
+.account-switcher-dialog{background:#F1F0E7!important;border-color:#D0D5C9!important;box-shadow:0 20px 60px rgba(49,59,47,.16)!important}
+.account-switcher-dialog .account-switcher-menu-head b,.account-switcher-dialog .account-switcher-option b{color:#252820!important}
+.account-switcher-dialog .account-switcher-menu-head small,.account-switcher-dialog .account-switcher-option small{color:#60665D!important}
+.account-switcher-dialog .account-switcher-option{background:#F8F7F0!important;border-color:#D7DBD0!important;color:#252820!important}
+.account-switcher-dialog .account-switcher-add{background:#E3EADF!important;border-color:#BECBB9!important;color:#405744!important}
+.account-switch-loading{background:rgba(75,81,67,.28)!important}
+.account-switch-loading-card{background:#F1F0E7!important;color:#252820!important;border-color:#D0D5C9!important;box-shadow:0 18px 45px rgba(49,59,47,.13)!important}
+.account-switch-loading-card b{color:#252820!important}
+.account-switch-loading-card small{color:#60665D!important}
+.account-switch-spinner{border-color:#D5DDD0!important;border-top-color:#71896D!important;border-right-color:#B58A5B!important}
