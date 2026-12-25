@@ -394,7 +394,7 @@ export default function App({ user }: { user: User }) {
     if (!Capacitor.isNativePlatform()) return;
 
     void StatusBar.setStyle({ style: Style.Light });
-    void StatusBar.setBackgroundColor({ color: '#070809' });
+    void StatusBar.setBackgroundColor({ color: '#49665A' });
 
     const backButtonListener = CapacitorApp.addListener('backButton', () => {
       if (searchOpen) {
