@@ -40,6 +40,7 @@ import { searchEduTrack, type SmartSearchEntry } from './smart-search';
 import './app-smart-navigation.css';
 import './aqua-rose-theme.css';
 import './ux-system.css';
+import './edu-track-visual-refresh.css';
 
 const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;
@@ -894,28 +895,51 @@ export default function App({ user }: { user: User }) {
         {!isAdmin && page === 'final-exams' && <StudentFinalExams userId={user.uid} />}
 
         {page === 'dashboard' && <section className="page-content home-page-content">
-          <section className="home-welcome-panel home-hero-redesign" aria-label="EduTrack">
+          <section className="home-welcome-panel home-hero-redesign home-hero-earth" aria-label="EduTrack">
             <div className="home-hero-topline">
               <div className="home-hero-brand">
-                <strong>EduTrack</strong>
-                <small>منصة تعليمية رقمية</small>
+                <span className="home-hero-mark" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v17H6.5A2.5 2.5 0 0 0 4 22V5.5Z" />
+                    <path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H12v17h5.5a2.5 2.5 0 0 1 2.5 2V5.5Z" />
+                    <path d="M7 7h2m-2 3h2m6-3h2m-2 3h2" />
+                  </svg>
+                </span>
+                <span className="home-hero-brand-copy">
+                  <strong>EduTrack</strong>
+                  <small>منصة تعليمية رقمية</small>
+                </span>
               </div>
               <span className="home-date-pill">{new Intl.DateTimeFormat('ar-JO', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</span>
             </div>
             <div className="home-hero-main">
               <div className="home-hero-greeting">
                 <span className="home-hero-eyebrow">مسارك الدراسي</span>
-                <h1>كل دراستك، في مكان واحد.</h1>
+                <h1>كل ما تحتاجه لدراستك، بوضوح أكبر.</h1>
                 <p>موادك وكتبك وأدوات تنظيم الدراسة، ضمن مساحة تعليمية واحدة.</p>
-                <button className="primary-btn" type="button" onClick={() => openLibrary()}>استعراض المكتبة <span aria-hidden="true">←</span></button>
+                <div className="home-hero-actions">
+                  <button className="primary-btn" type="button" onClick={() => openLibrary()}>استعراض المكتبة <span aria-hidden="true">←</span></button>
+                  <span className="home-hero-note">التعلّم يبدأ بخطوة واضحة</span>
+                </div>
               </div>
               <div className="home-hero-visual" aria-hidden="true">
-                <div className="home-hero-visual-line"></div>
-                <div className="home-hero-visual-title">LEARN<br/>WITH<br/>PURPOSE</div>
-                <div className="home-hero-visual-index">EDU / 01</div>
+                <div className="home-hero-art">
+                  <div className="home-hero-art-glow"></div>
+                  <div className="home-hero-art-sheet">
+                    <span>LEARNING SPACE</span>
+                    <strong>تعلّم</strong>
+                    <small>بخطوة واضحة</small>
+                  </div>
+                  <div className="home-hero-art-card">
+                    <span>EDUTRACK / 01</span>
+                    <strong>مسار</strong>
+                    <small>يوم دراسي أوضح</small>
+                  </div>
+                  <span className="home-hero-art-index">ET / 26</span>
+                </div>
               </div>
             </div>
-            <div className="home-hero-bottomline"><span>EDUTRACK</span><span>التعلّم يبدأ بخطوة واضحة</span></div>
+            <div className="home-hero-bottomline"><span>EDUTRACK / LEARNING SPACE</span><span>مساحة دراسية تجمع يومك</span></div>
           </section>
           <DashboardOverview
             activeDays={timetableForDisplay.filter(day => day.lessons.length > 0).length}
