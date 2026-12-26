@@ -1,0 +1,737 @@
+/*
+ * EduTrack — unified silver / lime / plum design system
+ * Presentation-only overrides. Existing routes, data flows, permissions,
+ * APIs and component state are intentionally untouched.
+ */
+:root {
+  --et-ink: #171717;
+  --et-ink-secondary: #292929;
+  --et-muted: #55585B;
+  --et-bg: #E6E8E9;
+  --et-bg-secondary: #D7DADD;
+  --et-lime: #E9F056;
+  --et-sage: #AEB8A0;
+  --et-blue: #D7EFFF;
+  --et-plum: #351E28;
+  --et-coral: #FF5C34;
+  --et-surface: #EEF0EF;
+  --et-surface-raised: #F2F3F1;
+  --et-line: #C9CDCE;
+  --et-shadow: 0 8px 22px rgba(23, 23, 23, .055);
+  --et-shadow-hover: 0 12px 26px rgba(23, 23, 23, .085);
+  --et-radius-card: 20px;
+  --et-radius-secondary: 16px;
+  --et-radius-control: 14px;
+}
+
+html, body, #root {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--et-bg) !important;
+  color: var(--et-ink) !important;
+  color-scheme: light !important;
+}
+
+body {
+  overflow-x: clip;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(233, 240, 86, .11), transparent 28%),
+    linear-gradient(145deg, #E6E8E9 0%, #E1E4E5 55%, #D7DADD 100%) !important;
+  color: var(--et-ink) !important;
+  font-family: "IBM Plex Sans Arabic", "Cairo", "Tajawal", Tahoma, Arial, sans-serif !important;
+}
+
+.app-shell {
+  min-height: 100vh;
+  color: var(--et-ink) !important;
+  background: transparent !important;
+}
+
+.app-shell .main-area,
+.app-shell .route-content,
+.app-shell .page-content {
+  color: var(--et-ink) !important;
+  background: transparent !important;
+}
+
+.app-shell .page-content {
+  padding-top: clamp(18px, 2.5vw, 30px) !important;
+  padding-bottom: 44px !important;
+}
+
+.app-shell :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--et-ink) !important;
+  text-shadow: none !important;
+}
+
+.app-shell :is(.muted, .subtitle, .description, .helper-text, .hint, .muted-date, .card-desc) {
+  color: var(--et-muted) !important;
+}
+
+/* Shared card language: consistent geometry without flattening book covers or status colors. */
+.app-shell :is(
+  .content-card, .stat-card, .day-card, .teacher-card, .criteria-card, .records-card,
+  .grade-summary, .grade-readonly-note, .full-task, .subject-progress, .feedback-card,
+  .feedback-panel, .admin-card, .admin-panel, .admin-section, .admin-content-card,
+  .admin-stat-card, .admin-metric-card, .admin-table-wrap, .admin-form-card,
+  .admin-list-card, .admin-unit-card, .admin-exam-card, .progress-card,
+  .progress-panel, .report-card, .report-panel, .report-summary, .focus-card,
+  .focus-panel, .focus-session-card, .focus-goal-card, .focus-stats-card,
+  .focus-history-card, .alarm-card, .alarm-panel, .note-card, .feedback-item,
+  .settings-detail, .settings-info-list article, .update-card, .update-panel,
+  .update-release-card, .update-progress-card, .dashboard-card, .dashboard-panel,
+  .dashboard-widget, .dashboard-shortcut, .dashboard-stat-card,
+  .dashboard-overview-card, .dashboard-section, .library-book-card,
+  .library-subject-card, .library-subject-tile, .library-shared-section,
+  .library-category-card, .library-quick-stat, .schedule-card, .schedule-panel,
+  .schedule-item, .timetable-card, .teacher-panel, .teacher-row, .grade-card,
+  .grade-panel, .exam-card, .business-unit-card, .final-exam-card,
+  .tomorrow-card, .tomorrow-summary, .tomorrow-lesson, .tomorrow-no-lessons,
+  .admin-roster, .admin-student-workspace, .admin-student-profile, .ac-editor,
+  .ac-list-card, .at-panel, .feedback-admin-panel
+) {
+  color: var(--et-ink) !important;
+  background-color: var(--et-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--et-line) !important;
+  border-radius: var(--et-radius-card) !important;
+  box-shadow: var(--et-shadow) !important;
+}
+
+.app-shell :is(
+  .content-card, .stat-card, .day-card, .teacher-card, .criteria-card, .records-card,
+  .grade-summary, .grade-readonly-note, .full-task, .subject-progress, .feedback-card,
+  .feedback-panel, .admin-card, .admin-panel, .admin-section, .admin-content-card,
+  .admin-stat-card, .admin-metric-card, .admin-table-wrap, .admin-form-card,
+  .admin-list-card, .admin-unit-card, .admin-exam-card, .progress-card,
+  .progress-panel, .report-card, .report-panel, .report-summary, .focus-card,
+  .focus-panel, .focus-session-card, .focus-goal-card, .focus-stats-card,
+  .focus-history-card, .alarm-card, .alarm-panel, .note-card, .feedback-item,
+  .settings-detail, .settings-info-list article, .update-card, .update-panel,
+  .update-release-card, .update-progress-card, .dashboard-card, .dashboard-panel,
+  .dashboard-widget, .dashboard-shortcut, .dashboard-stat-card,
+  .dashboard-overview-card, .dashboard-section, .library-book-card,
+  .library-subject-card, .library-subject-tile, .library-shared-section,
+  .library-category-card, .library-quick-stat, .schedule-card, .schedule-panel,
+  .schedule-item, .timetable-card, .teacher-panel, .teacher-row, .grade-card,
+  .grade-panel, .exam-card, .business-unit-card, .final-exam-card,
+  .tomorrow-card, .tomorrow-summary, .tomorrow-lesson, .tomorrow-no-lessons,
+  .admin-roster, .admin-student-workspace, .admin-student-profile, .ac-editor,
+  .ac-list-card, .at-panel, .feedback-admin-panel
+):hover {
+  box-shadow: var(--et-shadow-hover) !important;
+}
+
+/* Navigation and application chrome. */
+.app-shell .sidebar {
+  background: linear-gradient(180deg, #D7DADD 0%, #D1D5D7 100%) !important;
+  color: var(--et-ink) !important;
+  border-left: 1px solid #C1C6C8 !important;
+  box-shadow: 5px 0 22px rgba(23, 23, 23, .055) !important;
+}
+
+.app-shell .sidebar .brand strong,
+.app-shell .sidebar .side-caption,
+.app-shell .sidebar .brand small,
+.app-shell .sidebar .sidebar-bottom,
+.app-shell .sidebar .sidebar-bottom b,
+.app-shell .sidebar .sidebar-bottom p,
+.app-shell .sidebar .nav-item {
+  color: var(--et-ink-secondary) !important;
+}
+
+.app-shell .sidebar .brand-mark {
+  color: var(--et-lime) !important;
+  background: var(--et-plum) !important;
+  border: 1px solid rgba(53, 30, 40, .2) !important;
+  border-radius: 15px !important;
+  box-shadow: 0 6px 16px rgba(53, 30, 40, .16) !important;
+}
+
+.app-shell .sidebar .nav-item {
+  min-height: 43px !important;
+  border-radius: 14px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+}
+
+.app-shell .sidebar .nav-item:hover {
+  color: var(--et-plum) !important;
+  background: rgba(233, 240, 86, .22) !important;
+  border-color: rgba(53, 30, 40, .12) !important;
+}
+
+.app-shell .sidebar .nav-item.selected {
+  color: #F5F1F2 !important;
+  background: var(--et-plum) !important;
+  border: 1px solid var(--et-plum) !important;
+  box-shadow: inset -3px 0 var(--et-lime), 0 6px 14px rgba(53, 30, 40, .15) !important;
+}
+
+.app-shell .sidebar .nav-item.selected :is(.nav-item-label, .nav-item-index, .nav-item-icon) {
+  color: #F5F1F2 !important;
+}
+
+.app-shell .sidebar .nav-item.selected .nav-item-index {
+  color: var(--et-lime) !important;
+}
+
+.app-shell .sidebar .sidebar-bottom {
+  background: #E5E7E7 !important;
+  border: 1px solid var(--et-line) !important;
+  border-radius: 16px !important;
+}
+
+.app-shell .sidebar .sidebar-action-button {
+  color: var(--et-plum) !important;
+  background: #E9EBE9 !important;
+  border: 1px solid #C7CCCD !important;
+  border-radius: 12px !important;
+}
+
+.app-shell .topbar {
+  color: var(--et-ink) !important;
+  background: rgba(230, 232, 233, .94) !important;
+  border-bottom: 1px solid rgba(193, 198, 200, .85) !important;
+  box-shadow: 0 4px 16px rgba(23, 23, 23, .045) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+}
+
+.app-shell .breadcrumb,
+.app-shell .topbar-right,
+.app-shell .breadcrumb b {
+  color: var(--et-ink-secondary) !important;
+}
+
+.app-shell .live-dot {
+  background: #AEB8A0 !important;
+  box-shadow: 0 0 0 4px rgba(174, 184, 160, .24) !important;
+}
+
+.app-shell .avatar {
+  color: var(--et-lime) !important;
+  background: var(--et-plum) !important;
+  border-radius: 50% !important;
+}
+
+.app-shell .smart-back-button,
+.app-shell .smart-search-trigger,
+.app-shell .smart-search-field,
+.app-shell .smart-search-results {
+  color: var(--et-ink) !important;
+  background: #EEF0EF !important;
+  border: 1px solid var(--et-line) !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+
+.app-shell .smart-search-field:focus-within {
+  border-color: var(--et-plum) !important;
+  box-shadow: 0 0 0 3px rgba(53, 30, 40, .10) !important;
+}
+
+.app-shell .smart-search-result {
+  color: var(--et-ink) !important;
+  border-radius: 12px !important;
+}
+
+.app-shell .smart-search-result:hover,
+.app-shell .smart-search-result.active {
+  color: var(--et-plum) !important;
+  background: rgba(233, 240, 86, .32) !important;
+}
+
+/* Home hero and data tiles. */
+.app-shell .home-welcome-panel.home-hero-earth {
+  color: #F5F1F2 !important;
+  background:
+    radial-gradient(ellipse at 82% 24%, rgba(233, 240, 86, .18), transparent 28%),
+    linear-gradient(118deg, #351E28 0%, #49303B 56%, #5A3B45 100%) !important;
+  border: 1px solid #5E414A !important;
+  border-radius: 24px !important;
+  box-shadow: 0 14px 30px rgba(53, 30, 40, .16) !important;
+}
+
+.app-shell .home-welcome-panel.home-hero-earth :is(h1, h2, h3, strong, b, p, small, span, .home-hero-eyebrow, .home-hero-motto, .home-hero-bottomline) {
+  color: #F5F1F2 !important;
+}
+
+.app-shell .home-welcome-panel.home-hero-earth .home-date-pill {
+  color: var(--et-ink) !important;
+  background: var(--et-lime) !important;
+  border: 1px solid rgba(233, 240, 86, .55) !important;
+  border-radius: 999px !important;
+}
+
+.app-shell .dashboard-metric {
+  background: #D7DADD !important;
+  border-color: #C4C9CB !important;
+  border-radius: 18px !important;
+}
+
+.app-shell .dashboard-metric:nth-child(2) {
+  background: #D7EFFF !important;
+  border-color: #C1DDED !important;
+}
+
+.app-shell .dashboard-metric:nth-child(3) {
+  background: #AEB8A0 !important;
+  border-color: #9EA990 !important;
+}
+
+.app-shell .dashboard-metric :is(strong, span, small) {
+  color: var(--et-ink) !important;
+}
+
+.app-shell .dashboard-metric-icon,
+.app-shell .dashboard-shortcut-icon {
+  color: var(--et-plum) !important;
+  background: rgba(233, 240, 86, .42) !important;
+  border: 1px solid rgba(53, 30, 40, .10) !important;
+  border-radius: 13px !important;
+  box-shadow: none !important;
+}
+
+.app-shell .dashboard-shortcut {
+  background: var(--et-surface) !important;
+  border: 1px solid var(--et-line) !important;
+  border-radius: 18px !important;
+}
+
+.app-shell .dashboard-shortcut :is(strong, small, .dashboard-shortcut-cta, .dashboard-card-index) {
+  color: var(--et-ink) !important;
+}
+
+/* Titles, section labels and compact controls. */
+.app-shell .section-kicker,
+.app-shell .side-nav-group-title {
+  color: var(--et-plum) !important;
+  letter-spacing: .04em !important;
+  font-weight: 800 !important;
+}
+
+.app-shell .section-kicker::before {
+  background: var(--et-lime) !important;
+}
+
+.app-shell :is(button, .button, .btn, [role="button"]) {
+  border-radius: var(--et-radius-control) !important;
+}
+
+.app-shell :is(input, select, textarea) {
+  color: var(--et-ink) !important;
+  background: #F0F1EF !important;
+  border: 1px solid #C5CACC !important;
+  border-radius: 13px !important;
+  box-shadow: none !important;
+  color-scheme: light !important;
+}
+
+.app-shell :is(input, select, textarea):focus {
+  border-color: var(--et-plum) !important;
+  box-shadow: 0 0 0 3px rgba(53, 30, 40, .10) !important;
+  outline: none !important;
+}
+
+.app-shell :is(input, textarea, select)::placeholder {
+  color: #6B6E70 !important;
+  opacity: 1 !important;
+}
+
+.app-shell :is(.primary-btn, .primary-button, .btn-primary, .save-btn, .submit-btn, .feedback-submit, .focus-primary-action, .settings-save) {
+  color: #F7F3F4 !important;
+  background: var(--et-plum) !important;
+  border: 1px solid var(--et-plum) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 5px 13px rgba(53, 30, 40, .14) !important;
+}
+
+.app-shell :is(.primary-btn, .primary-button, .btn-primary, .save-btn, .submit-btn, .feedback-submit, .focus-primary-action, .settings-save) :is(span, svg) {
+  color: inherit !important;
+}
+
+.app-shell :is(.outline-btn, .focus-secondary-action, .settings-back) {
+  color: var(--et-plum) !important;
+  background: #E7E9E8 !important;
+  border: 1px solid #C4C9CA !important;
+  border-radius: 13px !important;
+}
+
+.app-shell :is(.delete-btn, .danger-btn) {
+  color: #A52F19 !important;
+  background: rgba(255, 92, 52, .11) !important;
+  border: 1px solid rgba(255, 92, 52, .34) !important;
+  border-radius: 13px !important;
+}
+
+.app-shell :is(button, .button, .btn):disabled {
+  opacity: .58;
+  cursor: not-allowed;
+}
+
+/* Settings: smaller, scannable controls instead of oversized tiles. */
+.app-shell .settings-page {
+  max-width: 1160px !important;
+}
+
+.app-shell .settings-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+
+.app-shell .settings-tile {
+  min-height: 116px !important;
+  padding: 15px 16px !important;
+  gap: 6px !important;
+  color: var(--et-ink) !important;
+  background: var(--et-surface) !important;
+  border: 1px solid var(--et-line) !important;
+  border-radius: 17px !important;
+  box-shadow: var(--et-shadow) !important;
+}
+
+.app-shell .settings-tile > span {
+  width: 31px !important;
+  height: 31px !important;
+  border-radius: 10px !important;
+  color: var(--et-plum) !important;
+  background: rgba(233, 240, 86, .46) !important;
+  font-size: 17px !important;
+}
+
+.app-shell .settings-tile b {
+  color: var(--et-ink) !important;
+  font-size: 13px !important;
+}
+
+.app-shell .settings-tile small {
+  color: var(--et-muted) !important;
+  font-size: 10px !important;
+  line-height: 1.65 !important;
+}
+
+.app-shell .settings-tile i {
+  color: var(--et-plum) !important;
+  left: 15px !important;
+  bottom: 15px !important;
+}
+
+.app-shell .settings-tile-accent {
+  background: #E9F056 !important;
+  border-color: #D0D94B !important;
+}
+
+.app-shell .settings-tile-accent > span {
+  color: var(--et-lime) !important;
+  background: var(--et-plum) !important;
+}
+
+.app-shell .settings-detail {
+  max-width: 850px !important;
+  padding: clamp(16px, 3vw, 26px) !important;
+  background: var(--et-surface) !important;
+  border-radius: 20px !important;
+}
+
+.app-shell .settings-detail h2 {
+  margin: 6px 0 8px !important;
+  color: var(--et-ink) !important;
+  font-size: clamp(19px, 2vw, 23px) !important;
+}
+
+.app-shell .settings-lead,
+.app-shell .settings-info-list article p,
+.app-shell .update-preference-row small {
+  color: var(--et-muted) !important;
+  line-height: 1.8 !important;
+}
+
+.app-shell .settings-field {
+  color: var(--et-ink-secondary) !important;
+  font-size: 11px !important;
+}
+
+.app-shell .settings-field input,
+.app-shell .settings-field select {
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+}
+
+.app-shell .settings-info-list article {
+  padding: 13px 15px !important;
+  background: #E7E9E8 !important;
+  border: 1px solid var(--et-line) !important;
+  border-radius: 15px !important;
+  box-shadow: none !important;
+}
+
+.app-shell .settings-info-list article b,
+.app-shell .update-preference-row b {
+  color: var(--et-ink) !important;
+}
+
+.app-shell .update-preference-row {
+  margin: 9px 0 !important;
+  padding: 12px 14px !important;
+  color: var(--et-ink) !important;
+  background: #E7E9E8 !important;
+  border: 1px solid var(--et-line) !important;
+  border-radius: 15px !important;
+}
+
+.app-shell .update-preference-row input {
+  width: 19px !important;
+  height: 19px !important;
+  accent-color: var(--et-plum) !important;
+}
+
+/* Administration: share the same visual language while keeping every tool and workflow. */
+.app-shell.admin-shell .admin-overview > div,
+.app-shell.admin-shell .ac-overview > div {
+  color: var(--et-ink-secondary) !important;
+  background: #D7DADD !important;
+  border: 1px solid #C3C8CA !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+}
+
+.app-shell.admin-shell .admin-overview strong,
+.app-shell.admin-shell .ac-overview b {
+  color: var(--et-plum) !important;
+}
+
+.app-shell.admin-shell :is(.admin-roster, .admin-student-workspace, .admin-student-profile, .admin-grade-form, .admin-grade-list, .ac-editor, .ac-list-card, .at-panel, .feedback-admin-panel) {
+  color: var(--et-ink) !important;
+  background: var(--et-surface) !important;
+  border-color: var(--et-line) !important;
+  border-radius: 19px !important;
+}
+
+.app-shell.admin-shell .admin-student-profile {
+  padding: 18px !important;
+  background: linear-gradient(135deg, #E6E8E9, #E5E7E1) !important;
+}
+
+.app-shell.admin-shell .admin-section-heading h2,
+.app-shell.admin-shell .admin-student-meta-value,
+.app-shell.admin-shell .admin-grade-main strong,
+.app-shell.admin-shell .ac-saved-copy > b,
+.app-shell.admin-shell .ac-recipient-copy b {
+  color: var(--et-ink) !important;
+}
+
+.app-shell.admin-shell :is(.admin-search-label, .admin-name-editor label, .admin-grade-form label, .admin-student-meta-row > span, .admin-grade-main span, .admin-grade-main small, .admin-empty, .admin-empty-large, .ac-overview, .ac-recipient-heading, .ac-saved-copy small) {
+  color: var(--et-muted) !important;
+}
+
+.app-shell.admin-shell :is(.admin-student-option, .admin-grade-row, .admin-student-meta-row, .ac-recipient-item, .ac-saved-item, .at-teacher-row, .at-subject-row, .ac-section-edit, .ac-outcome-edit, .ac-criterion-edit) {
+  color: var(--et-ink) !important;
+  background: #E8EAEA !important;
+  border: 1px solid #CBD0D1 !important;
+  border-radius: 15px !important;
+}
+
+.app-shell.admin-shell .admin-student-option:hover,
+.app-shell.admin-shell .admin-student-option.is-selected {
+  color: var(--et-plum) !important;
+  background: rgba(233, 240, 86, .34) !important;
+  border-color: #C7D044 !important;
+}
+
+.app-shell.admin-shell .admin-student-copy strong,
+.app-shell.admin-shell .admin-grade-main strong,
+.app-shell.admin-shell .admin-grade-score b {
+  color: var(--et-plum) !important;
+}
+
+.app-shell.admin-shell .admin-student-avatar {
+  color: var(--et-lime) !important;
+  background: var(--et-plum) !important;
+  border-radius: 12px !important;
+}
+
+.app-shell.admin-shell .admin-student-meta-row {
+  grid-template-columns: minmax(100px, 140px) minmax(0, 1fr) !important;
+  gap: 10px !important;
+}
+
+.app-shell.admin-shell .admin-student-tag {
+  color: var(--et-ink) !important;
+  background: rgba(233, 240, 86, .38) !important;
+  border: 1px solid #D3DB61 !important;
+  border-radius: 999px !important;
+}
+
+.app-shell.admin-shell .admin-grade-footer {
+  color: var(--et-muted) !important;
+  border-color: var(--et-line) !important;
+}
+
+.app-shell.admin-shell .admin-grade-footer strong {
+  color: var(--et-plum) !important;
+}
+
+.app-shell.admin-shell .ac-editor,
+.app-shell.admin-shell .ac-list-card,
+.app-shell.admin-shell .at-panel {
+  padding: clamp(14px, 2vw, 21px) !important;
+}
+
+.app-shell.admin-shell .ac-form-grid :is(input, select, textarea),
+.app-shell.admin-shell .ac-search,
+.app-shell.admin-shell .admin-grade-form :is(input, select),
+.app-shell.admin-shell .admin-search-label input,
+.app-shell.admin-shell .admin-name-editor input,
+.app-shell.admin-shell .at-panel :is(input, select) {
+  color: var(--et-ink) !important;
+  background: #F0F1EF !important;
+  border-color: #C5CACC !important;
+  border-radius: 12px !important;
+}
+
+.app-shell.admin-shell :is(.admin-notice, .feedback-success) {
+  color: #283425 !important;
+  background: rgba(174, 184, 160, .34) !important;
+  border: 1px solid #AEB8A0 !important;
+  border-radius: 13px !important;
+}
+
+.app-shell.admin-shell :is(.admin-error, .feedback-error) {
+  color: #8D2D19 !important;
+  background: rgba(255, 92, 52, .12) !important;
+  border: 1px solid rgba(255, 92, 52, .42) !important;
+  border-radius: 13px !important;
+}
+
+.app-shell.admin-shell .grade-readonly-note {
+  background: #D7EFFF !important;
+  border-color: #C1DDED !important;
+}
+
+.app-shell.admin-shell .grade-readonly-note h3,
+.app-shell.admin-shell .grade-readonly-note p,
+.app-shell.admin-shell .grade-readonly-status {
+  color: var(--et-ink) !important;
+}
+
+/* Preserve book-cover individuality and document-reader contrast. */
+.app-shell .library-book-card {
+  overflow: hidden;
+  border-radius: 18px !important;
+}
+
+.app-shell .library-book-cover {
+  border-radius: 15px !important;
+}
+
+.app-shell .pdfjs-page,
+.app-shell .pdfjs-page canvas {
+  background: #FFFFFF !important;
+}
+
+/* Mobile-first corrections for management views, settings and dense layouts. */
+@media (max-width: 980px) {
+  .app-shell .settings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .app-shell.admin-shell .admin-grades-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .app-shell.admin-shell .admin-roster {
+    position: static !important;
+  }
+
+  .app-shell.admin-shell .admin-student-list {
+    max-height: 300px !important;
+  }
+
+  .app-shell.admin-shell .ac-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 650px) {
+  .app-shell .page-content {
+    padding: 16px 13px 34px !important;
+  }
+
+  .app-shell .settings-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 9px !important;
+  }
+
+  .app-shell .settings-tile {
+    min-height: 96px !important;
+    padding: 13px 14px !important;
+  }
+
+  .app-shell .settings-detail {
+    padding: 16px !important;
+  }
+
+  .app-shell.admin-shell .admin-overview,
+  .app-shell.admin-shell .ac-overview {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .app-shell.admin-shell .admin-student-meta-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 3px !important;
+    padding: 9px 11px !important;
+  }
+
+  .app-shell.admin-shell .admin-student-meta-value.is-ltr {
+    text-align: left !important;
+  }
+
+  .app-shell.admin-shell .admin-grade-row {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 10px !important;
+  }
+
+  .app-shell.admin-shell .admin-grade-actions {
+    grid-column: 1 / -1 !important;
+    justify-content: flex-start !important;
+  }
+
+  .app-shell.admin-shell .admin-form-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .app-shell.admin-shell .admin-form-wide {
+    grid-column: auto !important;
+  }
+
+  .app-shell.admin-shell .ac-form-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .app-shell :is(.admin-table-wrap, .ac-list-card, .at-panel) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+
+  .app-shell :is(button, .button, .btn, input, select) {
+    min-height: 40px;
+  }
+
+  .app-shell textarea {
+    min-height: 88px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *,
+  .app-shell *::before,
+  .app-shell *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
