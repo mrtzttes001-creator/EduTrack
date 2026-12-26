@@ -37,11 +37,7 @@ const StudentFinalExams = lazy(() => import('./components/StudentPublishedConten
 import './components/alarm.css';
 import { searchEduTrack, type SmartSearchEntry } from './smart-search';
 import './app-smart-navigation.css';
-import './aqua-rose-theme.css';
 import './ux-system.css';
-import './edu-track-visual-refresh.css';
-import './edu-track-unified-light.css';
-import './edu-track-premium-system.css';
 
 const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;
