@@ -49,3 +49,21 @@
   .smart-search-field{height:42px}
   .smart-search-results{max-height:65vh}
 }
+
+
+/* Mobile menu control: intentional plum surface with a visible, restrained icon. */
+.app-shell .menu-toggle{
+ display:none;align-items:center;justify-content:center;flex:0 0 40px;
+ width:40px;height:40px;padding:0;border:1px solid #60434D;border-radius:13px;
+ background:linear-gradient(145deg,#432B35,#2B1821);color:#E9F056;
+ box-shadow:0 5px 13px rgba(43,24,33,.13);cursor:pointer
+}
+.app-shell .menu-toggle svg{
+ display:block;width:18px;height:18px;fill:none;stroke:currentColor;
+ stroke-width:2;stroke-linecap:round;stroke-linejoin:round
+}
+.app-shell .menu-toggle:focus-visible{outline:2px solid #AEB8A0;outline-offset:3px}
+.app-shell .menu-toggle:active{transform:scale(.97)}
+@media(max-width:760px){
+ .app-shell .menu-toggle{display:grid;flex:0 0 38px;width:38px;height:38px;border-radius:12px}
+}
