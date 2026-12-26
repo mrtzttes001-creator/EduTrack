@@ -403,3 +403,39 @@ button{cursor:pointer}
   .pdf-reader-top-page-button{min-width:54px;min-height:35px;padding:0 6px;font-size:9px}
   .pdf-reader-bottom-indicator{min-height:29px;padding:3px 8px}
 }
+
+
+/* Timetable: the period number is a soft rounded badge, not a dark square. */
+.app-shell .timetable-grid .day-card{
+ border-radius:26px!important;overflow:hidden!important;
+}
+.app-shell .timetable-grid .day-card .day-head{
+ background:transparent!important;border-radius:0!important;
+ border-bottom-color:#D2DACE!important;
+}
+.app-shell .timetable-grid .day-card .day-head>span{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-height:31px!important;padding:6px 12px!important;
+ border:1px solid #D4DCCB!important;border-radius:999px!important;
+ background:#E6EBDD!important;color:#20271F!important;
+}
+.app-shell .timetable-grid .day-card .lesson{
+ display:flex!important;align-items:center!important;gap:11px!important;
+ margin:7px 0!important;padding:9px 11px!important;
+ border:1px solid #D7DED2!important;border-radius:16px!important;
+ background:#F0F1E8!important;color:#20271F!important;
+}
+.app-shell .timetable-grid .day-card .lesson-no{
+ display:grid!important;place-items:center!important;
+ width:38px!important;min-width:38px!important;height:36px!important;
+ border:1px solid #CAD7C8!important;border-radius:13px!important;
+ background:#DDE9DC!important;color:#20271F!important;
+ font-weight:800!important;letter-spacing:.3px!important;
+}
+.app-shell .timetable-grid .day-card .lesson b{color:#20271F!important}
+.app-shell .timetable-grid .day-card .lesson .subject-dot{flex:0 0 8px!important}
+@media(max-width:760px){
+ .app-shell .timetable-grid .day-card{padding:16px!important;border-radius:23px!important}
+ .app-shell .timetable-grid .day-card .lesson{border-radius:15px!important;padding:9px!important}
+ .app-shell .timetable-grid .day-card .lesson-no{width:36px!important;min-width:36px!important;height:35px!important;border-radius:12px!important}
+}
