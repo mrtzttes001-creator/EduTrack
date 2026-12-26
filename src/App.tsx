@@ -735,7 +735,7 @@ export default function App({ user }: { user: User }) {
       </aside>
 
       <main className="main-area">
-        <header className="topbar">
+        <header className={page === "settings" ? "topbar settings-topbar" : "topbar"}>
           <div className="topbar-leading">
             <button className="menu-toggle" type="button" onClick={() => setMobileMenu(v => !v)} aria-label={mobileMenu ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={mobileMenu} aria-controls="edutrack-sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={mobileMenu ? "M6 6 18 18M18 6 6 18" : "M3 6h18M3 12h18M3 18h18"} /></svg></button>
             <button
@@ -1007,7 +1007,7 @@ export default function App({ user }: { user: User }) {
           </div>
         </Suspense>
       </main>
-      <nav className="mobile-bottom-nav" aria-label="التنقل الرئيسي">
+      <nav className={page === "settings" ? "mobile-bottom-nav settings-bottom-nav" : "mobile-bottom-nav"} aria-label="التنقل الرئيسي">
         {mobileNav.map(item => (
           <button key={item.id} type="button" className={page === item.id ? 'active' : ''} aria-current={page === item.id ? 'page' : undefined} onClick={() => go(item.id)}>
             <span className="mobile-nav-icon"><Icon name={item.icon} /></span>

@@ -1,40 +1,63 @@
-/* Settings center — premium, legible and responsive. */
-.settings-page{width:100%;max-width:1120px;margin-inline:auto;padding-bottom:18px}
+/* EduTrack settings — white editorial layout with navy and restrained gold accents. */
+.settings-page{width:100%;max-width:900px;margin-inline:auto;padding:14px 0 20px;color:#172A45}
 .settings-page>.page-intro{
- position:relative;isolation:isolate;overflow:hidden;margin:0 0 22px;padding:clamp(22px,3vw,32px);
- border:1px solid #5B414A;border-radius:24px;
- background:radial-gradient(circle at 12% 10%,rgba(233,240,86,.16),transparent 28%),linear-gradient(118deg,#2B1821 0%,#402832 58%,#523842 100%);
- box-shadow:0 16px 34px rgba(43,24,33,.16);color:#F6F1F2
+ position:relative;isolation:isolate;overflow:hidden;margin:0 0 18px;padding:23px 24px;
+ border:1px solid #E1E5E8;border-radius:20px;background:#FFFFFF;
+ color:#172A45;box-shadow:0 5px 16px rgba(25,43,64,.055)
 }
-.settings-page>.page-intro:after{content:"";position:absolute;z-index:-1;left:-56px;bottom:-116px;width:260px;height:260px;border:1px solid rgba(233,240,86,.15);border-radius:50%;box-shadow:0 0 0 22px rgba(255,255,255,.025),0 0 0 48px rgba(255,255,255,.02)}
-.settings-page>.page-intro .section-kicker{display:inline-flex;align-items:center;gap:8px;padding:6px 11px;border:1px solid rgba(233,240,86,.25);border-radius:999px;background:rgba(233,240,86,.12);color:#E9F056;font-size:9px;font-weight:900;letter-spacing:1px}
-.settings-page>.page-intro h1{margin:13px 0 5px;color:#F8F4F4;font-size:clamp(27px,3.4vw,36px);font-weight:950;letter-spacing:-.5px}
-.settings-page>.page-intro p{max-width:660px;margin:0;color:#D7C9CD;font-size:12px;line-height:1.95}
-.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.settings-page>.page-intro:after{content:none}
+.settings-page>.page-intro .section-kicker{
+ display:inline-flex;align-items:center;gap:8px;padding:5px 10px;
+ border:1px solid #E2E6E9;border-radius:999px;background:#F8F9F9;
+ color:#5D6878;font-size:9px;font-weight:850;letter-spacing:.75px
+}
+.settings-page>.page-intro .section-kicker:before{
+ content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#E2B94E;
+ box-shadow:0 0 0 3px rgba(226,185,78,.15)
+}
+.settings-page>.page-intro h1{margin:12px 0 4px;color:#172A45;font-size:clamp(25px,3vw,31px);font-weight:950;letter-spacing:-.35px}
+.settings-page>.page-intro p{max-width:680px;margin:0;color:#697382;font-size:12px;line-height:1.9}
+.settings-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
 .settings-tile{
- position:relative;isolation:isolate;display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-rows:auto auto;
- align-items:center;column-gap:14px;row-gap:5px;min-height:108px;padding:17px 48px 17px 17px;
- overflow:hidden;border:1px solid #C9CDCE;border-radius:19px;
- background:linear-gradient(145deg,#F2F3F1 0%,#E8EBE9 100%);color:#171717;
- text-align:right;box-shadow:0 7px 19px rgba(23,23,23,.055);
- transition:transform .18s,border-color .18s,box-shadow .18s,background .18s
+ position:relative;isolation:isolate;display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;
+ align-items:center;column-gap:13px;row-gap:3px;min-width:0;min-height:94px;
+ padding:14px 54px 14px 15px;overflow:hidden;
+ border:1px solid #E0E4E7;border-radius:18px;
+ background:#FFFFFF;color:#172A45;text-align:right;
+ box-shadow:0 4px 13px rgba(24,42,63,.045);
+ transition:border-color .18s,box-shadow .18s,transform .18s
 }
-.settings-tile:before{content:"";position:absolute;z-index:-1;left:-32px;bottom:-58px;width:112px;height:112px;border:1px solid rgba(53,30,40,.07);border-radius:50%;box-shadow:0 0 0 14px rgba(255,255,255,.12)}
-.settings-tile:hover,.settings-tile:focus-visible{transform:translateY(-2px);border-color:#AEB8A0;box-shadow:0 13px 26px rgba(23,23,23,.09);outline:none}
-.settings-tile>span{
- grid-column:1;grid-row:1/3;display:grid;place-items:center;width:42px;height:42px;margin:0;
- border:1px solid rgba(53,30,40,.12);border-radius:13px;
- background:linear-gradient(145deg,#F3E7A0,#E9F056);color:#351E28;
- font-size:19px;line-height:1;box-shadow:0 4px 10px rgba(53,30,40,.07)
+.settings-tile:before{content:none}
+.settings-tile:hover,.settings-tile:focus-visible{
+ transform:translateY(-1px);border-color:#D8C47C;
+ box-shadow:0 8px 18px rgba(24,42,63,.075);outline:none
 }
-.settings-tile b{grid-column:2;grid-row:1;color:#171717;font-size:14px;font-weight:900;line-height:1.55}
-.settings-tile small{grid-column:2;grid-row:2;color:#55585B;font-size:10px;line-height:1.75}
-.settings-tile i{position:absolute;left:14px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:29px;height:29px;border:1px solid #C9CDCE;border-radius:50%;background:#F2F3F1;color:#351E28;font-size:15px;font-style:normal;transition:background .18s,color .18s,transform .18s}
-.settings-tile:hover i{background:#351E28;color:#E9F056;transform:translateY(-50%) translateX(-2px)}
-.settings-tile-accent{border-color:#D5DCA1;background:linear-gradient(125deg,#F0F1D9,#E7EBC7)}
-.settings-tile-accent>span{background:#351E28;color:#E9F056;border-color:#5B414A}
-.settings-tile-feedback{background:linear-gradient(125deg,#EAF0EC,#E0E8E2);border-color:#C9D4CD}
-.settings-update-indicator{position:absolute;top:13px;left:14px;width:8px;height:8px;border-radius:50%;background:#FF5C34;box-shadow:0 0 0 4px rgba(255,92,52,.13)}
+.settings-tile>span.settings-tile-icon{
+ grid-column:1;grid-row:1/3;display:grid;place-items:center;
+ width:42px;height:42px;margin:0;border:1px solid #E7D99E;border-radius:15px;
+ background:linear-gradient(145deg,#FFF9E7,#FFF1C6);color:#23436E;
+ box-shadow:0 3px 8px rgba(158,128,48,.07)
+}
+.settings-tile>span.settings-tile-icon svg{
+ display:block;width:21px;height:21px;fill:none;stroke:currentColor;
+ stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round
+}
+.settings-tile b{grid-column:2;grid-row:1;color:#172A45;font-size:14px;font-weight:900;line-height:1.5}
+.settings-tile small{grid-column:2;grid-row:2;color:#77808B;font-size:10px;line-height:1.7}
+.settings-tile i{
+ position:absolute;left:14px;top:50%;transform:translateY(-50%);
+ display:grid;place-items:center;width:29px;height:29px;
+ border:1px solid #E0E5E9;border-radius:50%;background:#F5F7F8;
+ color:#607080;font-size:15px;font-style:normal;
+ transition:background .18s,color .18s,transform .18s
+}
+.settings-tile:hover i{background:#EDF2F8;color:#1D477A;transform:translateY(-50%) translateX(-2px)}
+.settings-tile-accent,.settings-tile-feedback{border-color:#E0E4E7;background:#FFFFFF}
+.settings-tile-accent>span.settings-tile-icon{background:linear-gradient(145deg,#FFF8DF,#FCEAB1);border-color:#E6D48D}
+.settings-update-indicator{
+ position:absolute;left:52px;bottom:13px;padding:3px 7px;border:1px solid #E1EAF5;
+ border-radius:999px;background:#F0F5FB;color:#37618C;font-size:8px;font-style:normal;font-weight:800
+}
 .settings-detail{max-width:920px;margin:14px auto 0;padding:clamp(19px,3vw,30px);border:1px solid #C9CDCE;border-radius:22px;background:linear-gradient(145deg,#F2F3F1,#E7EAE8);color:#171717;box-shadow:0 10px 25px rgba(23,23,23,.065)}
 .settings-back{display:inline-flex;align-items:center;gap:8px;min-height:38px;margin-bottom:15px;padding:8px 14px;border:1px solid #C9CDCE;border-radius:12px;background:#E1E5E3;color:#351E28;font-size:11px;font-weight:850}
 .settings-detail h2{margin:7px 0;color:#171717;font-size:24px;font-weight:950}
@@ -58,22 +81,53 @@
 .update-notification-actions,.update-permission-actions{display:flex;flex-wrap:wrap;gap:10px;margin:17px 0}
 .update-notification-actions button,.update-permission-actions button{min-height:42px;padding:10px 15px;font-size:11px}
 .update-permission-actions .outline-btn{border:1px solid #C9CDCE;color:#351E28;background:#E1E5E3}
+
+/* Header and bottom navigation take the same white/navy/gold language on Settings only. */
+.app-shell .topbar.settings-topbar{background:rgba(255,255,255,.97)!important;border-bottom:1px solid #E5E8EB!important;box-shadow:0 3px 12px rgba(23,42,69,.035)!important}
+.app-shell .settings-topbar .breadcrumb,.app-shell .settings-topbar .breadcrumb b{color:#1C3558!important}
+.app-shell .settings-topbar .menu-toggle,
+.app-shell .settings-topbar .smart-back-button,
+.app-shell .settings-topbar .smart-search-trigger{background:#FFFFFF!important;color:#1D3F6D!important;border:1px solid #E0E5E9!important;box-shadow:none!important;border-radius:11px!important}
+.app-shell .settings-topbar .menu-toggle svg,
+.app-shell .settings-topbar .smart-back-button svg,
+.app-shell .settings-topbar .smart-search-trigger svg{stroke:currentColor!important}
+.app-shell .settings-topbar .avatar{background:#1C3A6B!important;color:#F4D66D!important;border:2px solid #E7D38A!important;box-shadow:0 0 0 2px #FFFFFF!important}
+.app-shell .settings-topbar .smart-search-field{background:#F9FAFB!important;color:#203C60!important;border-color:#E0E5E9!important}
 @media(max-width:760px){
- .settings-page>.page-intro{margin-bottom:16px;padding:20px 18px;border-radius:20px}
- .settings-page>.page-intro h1{font-size:27px}.settings-page>.page-intro p{font-size:11px}
- .settings-grid{grid-template-columns:1fr;gap:10px}
- .settings-tile{min-height:91px;padding:14px 44px 14px 14px;grid-template-columns:39px minmax(0,1fr);column-gap:11px;border-radius:16px}
- .settings-tile>span{width:36px;height:36px;border-radius:11px;font-size:17px}
- .settings-tile b{font-size:13px}.settings-tile small{font-size:10px}
- .settings-tile i{left:11px;width:26px;height:26px}
- .settings-detail{padding:17px;border-radius:18px}.settings-detail h2{font-size:21px}
- .settings-info-list{grid-template-columns:1fr}.settings-terms{padding-right:27px}
- .topbar-right{gap:6px}.sync-label{display:none}
- .update-preference-row{padding:12px;gap:9px}
- .update-notification-actions,.update-permission-actions{display:grid;grid-template-columns:1fr}
- .update-notification-actions button,.update-permission-actions button{width:100%;min-height:44px}
+ .settings-page{padding-top:12px}
+ .settings-page>.page-intro{margin:0 0 14px;padding:18px 17px;border-radius:17px;box-shadow:0 4px 12px rgba(24,42,63,.045)}
+ .settings-page>.page-intro h1{font-size:25px;margin-top:10px}
+ .settings-page>.page-intro p{font-size:10.5px;line-height:1.8}
+ .settings-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+ .settings-tile{min-height:88px;padding:12px 48px 12px 12px;grid-template-columns:40px minmax(0,1fr);column-gap:11px;border-radius:16px}
+ .settings-tile>span.settings-tile-icon{width:38px;height:38px;border-radius:50%}
+ .settings-tile>span.settings-tile-icon svg{width:20px;height:20px}
+ .settings-tile b{font-size:12.5px}
+ .settings-tile small{font-size:9.5px}
+ .settings-tile i{left:12px;width:27px;height:27px}
+ .settings-update-indicator{left:47px;bottom:10px;font-size:7px}
+ .settings-page .settings-info-list{grid-template-columns:1fr}
+ .app-shell .mobile-bottom-nav.settings-bottom-nav{
+  position:fixed!important;z-index:95!important;display:grid!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;width:100vw!important;max-width:100vw!important;
+  right:0!important;left:0!important;transform:none!important;bottom:0!important;
+  min-height:calc(68px + env(safe-area-inset-bottom))!important;height:auto!important;
+  padding:7px 8px calc(7px + env(safe-area-inset-bottom))!important;gap:3px!important;
+  border:0!important;border-top:1px solid #E3E7EA!important;border-radius:0!important;
+  background:rgba(255,255,255,.98)!important;box-shadow:0 -4px 15px rgba(23,42,69,.045)!important;
+  backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important
+ }
+ .app-shell .mobile-bottom-nav.settings-bottom-nav button{min-height:53px!important;border-radius:11px!important;color:#687586!important}
+ .app-shell .mobile-bottom-nav.settings-bottom-nav button.active,
+ .app-shell .mobile-bottom-nav.settings-bottom-nav button[aria-current="page"]{color:#1D477A!important;background:#F1F5FA!important;border:1px solid #E2EAF4!important;box-shadow:none!important}
+ .app-shell .mobile-bottom-nav.settings-bottom-nav button.active .mobile-nav-icon,
+ .app-shell .mobile-bottom-nav.settings-bottom-nav button[aria-current="page"] .mobile-nav-icon{background:transparent!important;color:#1D477A!important}
 }
-@media(max-width:360px){.settings-tile{grid-template-columns:34px minmax(0,1fr);padding-inline:11px 40px}.settings-tile>span{width:32px;height:32px}}
+@media(max-width:390px){
+ .settings-tile{min-height:84px;padding-inline:11px 46px}
+ .settings-tile b{font-size:12px}
+ .settings-tile small{font-size:9px}
+}
 
 
 /* Inner settings screens — designed as complete screens, not plain content-card text. */
