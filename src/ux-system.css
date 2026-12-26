@@ -891,7 +891,7 @@ body {
     max-height:100dvh!important;padding:calc(16px + env(safe-area-inset-top)) 13px calc(14px + env(safe-area-inset-bottom))!important;
     transform:translateX(110%);transition:transform .22s ease!important;
   }
-  .app-shell .sidebar.is-open,.app-shell .sidebar.open,.app-shell .sidebar[data-open="true"]{transform:translateX(0)!important}
+  .app-shell .sidebar.sidebar-open{transform:translateX(0)!important}
   .app-shell .sidebar>.side-nav{overflow-y:auto!important;min-height:0!important}
   .app-shell .menu-toggle{display:grid!important;flex:0 0 38px!important;width:38px!important;height:38px!important}
   .app-shell .home-welcome-panel{padding:18px!important;gap:14px!important;border-radius:21px!important}
