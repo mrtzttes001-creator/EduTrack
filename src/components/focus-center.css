@@ -102,3 +102,39 @@
 .focus-history-item>b{color:#73583D!important}
 .focus-history-empty>span{color:#92764B!important}
 .focus-primary-action{color:#252820!important}
+
+
+/* Recent sessions: each row is a separate rounded surface with breathing room. */
+.app-shell .focus-history-card{
+ border:1px solid #CBD6C8!important;border-radius:27px!important;
+ background:linear-gradient(145deg,#F2F3EA,#E9EFE5)!important;
+ box-shadow:0 10px 26px rgba(66,83,62,.08)!important;
+ overflow:visible!important;
+}
+.app-shell .focus-history-count{
+ padding:8px 13px!important;border:1px solid #C8D4C5!important;
+ border-radius:999px!important;background:#E3EADF!important;color:#20271F!important;
+}
+.app-shell .focus-session-history{
+ display:grid!important;gap:10px!important;margin-top:16px!important;
+}
+.app-shell .focus-history-item{
+ display:flex!important;align-items:center!important;gap:12px!important;
+ min-height:74px!important;padding:13px 15px!important;
+ border:1px solid #D1DACD!important;border-radius:18px!important;
+ background:linear-gradient(145deg,#F2F3EA,#E6EDE3)!important;
+ color:#20271F!important;box-shadow:0 4px 12px rgba(66,83,62,.045)!important;
+}
+.app-shell .focus-history-item:first-child{border-top:1px solid #D1DACD!important}
+.app-shell .focus-history-item>div{gap:4px!important}
+.app-shell .focus-history-item>div :is(strong,small),.app-shell .focus-history-item>b{color:#20271F!important}
+.app-shell .focus-history-icon{
+ width:38px!important;height:38px!important;flex:0 0 38px!important;
+ border:1px solid #C7D5C5!important;border-radius:14px!important;
+ background:#DDE9DC!important;color:#20271F!important;
+}
+@media(max-width:560px){
+ .app-shell .focus-history-card{padding:17px 14px!important;border-radius:24px!important}
+ .app-shell .focus-session-history{gap:9px!important}
+ .app-shell .focus-history-item{min-height:72px!important;padding:12px 11px!important;border-radius:17px!important;gap:9px!important}
+}
