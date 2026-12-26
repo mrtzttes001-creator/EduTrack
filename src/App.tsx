@@ -41,6 +41,7 @@ import './aqua-rose-theme.css';
 import './ux-system.css';
 import './edu-track-visual-refresh.css';
 import './edu-track-unified-light.css';
+import './edu-track-premium-system.css';
 
 const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;
