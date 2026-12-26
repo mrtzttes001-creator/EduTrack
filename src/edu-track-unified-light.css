@@ -252,3 +252,145 @@
 }
 .app-shell .library-page .library-book-cover[data-book-cover] .library-book-cover-illustration{border-color:var(--cover-edge)!important;color:#242820!important}
 .app-shell .library-page .library-book-cover[data-book-cover] :is(strong,em,small,.library-book-cover-bottom){color:#242820!important;text-shadow:none!important}
+
+
+/* EduTrack global visual system — rounded geometry, soft colored surfaces, dark ink only. */
+:root{
+ --et-ink:#20271F;
+ --et-ink-soft:#354033;
+ --et-paper:#F0F1E7;
+ --et-paper-2:#E7EBDD;
+ --et-sage:#DCE8D9;
+ --et-sage-2:#C9DCCB;
+ --et-blue:#DCEAF0;
+ --et-lilac:#E9E2F0;
+ --et-sand:#F0E4D2;
+ --et-line:#CCD5C8;
+ --et-shadow:0 8px 24px rgba(75,91,69,.10);
+}
+html,body,#root{
+ background:#E9ECE2!important;
+ color:var(--et-ink)!important;
+}
+.app-shell,.main-area,.page-content,.content-area,.dashboard-page{
+ background-color:#E9ECE2!important;
+ color:var(--et-ink)!important;
+ background-image:radial-gradient(ellipse at 12% 8%,rgba(208,225,211,.55),transparent 38%),linear-gradient(145deg,#EEF0E6,#E5E9DF)!important;
+}
+/* Replace the remaining charcoal/black application chrome with soft sage surfaces. */
+.app-shell :is(.topbar,.sidebar,.mobile-bottom-nav,.sidebar-bottom,.side-caption,.sidebar-account-actions){
+ background:linear-gradient(145deg,#F2F2E9,#E4EADF)!important;
+ color:var(--et-ink)!important;
+ border-color:var(--et-line)!important;
+ box-shadow:0 5px 18px rgba(70,85,66,.08)!important;
+}
+.app-shell .topbar{border-bottom:1px solid var(--et-line)!important}
+.app-shell .sidebar{border-left:1px solid var(--et-line)!important}
+.app-shell .mobile-bottom-nav{border:1px solid var(--et-line)!important}
+.app-shell :is(.nav-item,.mobile-bottom-nav button,.smart-search-trigger,.smart-search-result){
+ color:var(--et-ink)!important;
+}
+.app-shell :is(.nav-item.selected,.mobile-bottom-nav button.active){
+ background:linear-gradient(135deg,#D7E6D7,#E5EBDD)!important;
+ color:var(--et-ink)!important;
+ border:1px solid #BDCEBE!important;
+}
+/* Universal rounded geometry for UI surfaces. */
+.app-shell :is(
+ .content-card,.stat-card,.day-card,.teacher-card,.settings-tile,.settings-detail,
+ .float-card,.sidebar-bottom,.dashboard-shortcut,.dashboard-stat-card,
+ .dashboard-overview-card,.dashboard-panel,.dashboard-widget,.dashboard-section,
+ .library-subject-card,.library-subject-tile,.library-book-card,.library-official-book-card,
+ .library-shared-section,.library-book-cover,.library-category-card,
+ .schedule-card,.schedule-item,.grade-card,.report-card,.focus-card,.focus-panel,
+ .feedback-card,.note-card,.teacher-card,.modal,.modal-content,.dialog,.dialog-content,
+ .settings-card,.settings-panel,.update-card,.update-panel,.search-panel,
+ .smart-search-results,.smart-search-result,.empty-state,.empty-card,
+ .pdf-reader-topbar,.pdf-reader-bottom-bar,.pdf-viewer-head,.pdfjs-toolbar
+){
+ border-radius:24px!important;
+}
+/* No near-black card, tile, panel, or modal fills. */
+.app-shell :is(
+ .content-card,.stat-card,.day-card,.teacher-card,.settings-tile,.settings-detail,
+ .float-card,.sidebar-bottom,.dashboard-shortcut,.dashboard-stat-card,
+ .dashboard-overview-card,.dashboard-panel,.dashboard-widget,.dashboard-section,
+ .library-subject-card,.library-subject-tile,.library-book-card,.library-official-book-card,
+ .library-shared-section,.library-category-card,.schedule-card,.schedule-item,
+ .grade-card,.report-card,.focus-card,.focus-panel,.feedback-card,.note-card,
+ .settings-card,.settings-panel,.update-card,.update-panel,.search-panel,
+ .smart-search-results,.smart-search-result,.empty-state,.empty-card,
+ .modal,.modal-content,.dialog,.dialog-content
+){
+ background-color:var(--et-paper)!important;
+ background-image:linear-gradient(145deg,#F3F3EA,#E6EBDD)!important;
+ color:var(--et-ink)!important;
+ border-color:var(--et-line)!important;
+ box-shadow:var(--et-shadow)!important;
+}
+/* Alternate restrained pastel surfaces to give hierarchy without dark blocks. */
+.app-shell :is(.dashboard-shortcut:nth-child(4n+1),.stat-card:nth-child(4n+1),.settings-tile:nth-child(4n+1)){
+ background:linear-gradient(145deg,#EDF2E8,#DDE9DA)!important;
+}
+.app-shell :is(.dashboard-shortcut:nth-child(4n+2),.stat-card:nth-child(4n+2),.settings-tile:nth-child(4n+2)){
+ background:linear-gradient(145deg,#EDF2F3,#DDE9EC)!important;
+}
+.app-shell :is(.dashboard-shortcut:nth-child(4n+3),.stat-card:nth-child(4n+3),.settings-tile:nth-child(4n+3)){
+ background:linear-gradient(145deg,#F3EEE5,#EDE2D1)!important;
+}
+.app-shell :is(.dashboard-shortcut:nth-child(4n),.stat-card:nth-child(4n),.settings-tile:nth-child(4n)){
+ background:linear-gradient(145deg,#F0EDF4,#E5DFED)!important;
+}
+/* Text, labels, icons, borders, and numerals use one dark-ink family only. */
+.app-shell :is(
+ h1,h2,h3,h4,h5,h6,p,span,strong,b,small,label,em,
+ .nav-item-label,.side-caption,.breadcrumb,.dashboard-shortcut-copy,
+ .dashboard-shortcut-copy strong,.dashboard-shortcut-copy small,
+ .dashboard-shortcut-cta,.stat-value,.stat-label,.card-title,
+ .library-book-details,.library-book-details p,.library-subject-tile-footer,
+ .library-subject-tile-footer span,.sidebar .side-foot,
+ .smart-search-result-copy,.smart-search-result-copy small,
+ .pdf-reader-book-title strong,.pdf-reader-book-title small,
+ .pdf-reader-page-indicator,.pdf-reader-page-indicator strong
+){
+ color:var(--et-ink)!important;
+ text-shadow:none!important;
+}
+.app-shell :is(svg,i,.icon){color:var(--et-ink)!important;stroke:currentColor!important}
+.app-shell :is(.muted,.subtitle,.description,.helper-text,.hint,.text-muted){
+ color:var(--et-ink-soft)!important;
+}
+/* Inputs and controls remain readable, rounded, and never black-filled. */
+.app-shell :is(input,textarea,select,.search-input,.smart-search-field,.pdf-reader-search){
+ color:var(--et-ink)!important;
+ background:#F7F7F0!important;
+ border:1px solid #C8D2C5!important;
+ border-radius:16px!important;
+ box-shadow:inset 0 1px 2px rgba(75,91,69,.04)!important;
+}
+.app-shell :is(input,textarea,select)::placeholder{color:#697365!important;opacity:1!important}
+.app-shell :is(button,.button,.btn,[role="button"]){
+ border-radius:18px!important;
+ color:var(--et-ink)!important;
+}
+.app-shell :is(.primary-button,.btn-primary,.dashboard-shortcut-cta,.library-action-button){
+ background:linear-gradient(135deg,#D7E7D7,#C6DCCB)!important;
+ border:1px solid #B8CCBB!important;
+ color:var(--et-ink)!important;
+ box-shadow:0 4px 12px rgba(76,99,77,.10)!important;
+}
+/* Prevent old theme pseudo-elements from reintroducing dark decorations. */
+.app-shell :is(.content-card,.stat-card,.day-card,.teacher-card,.settings-tile,.dashboard-shortcut,.library-subject-card,.library-book-card)::before,
+.app-shell :is(.content-card,.stat-card,.day-card,.teacher-card,.settings-tile,.dashboard-shortcut,.library-subject-card,.library-book-card)::after{
+ border-radius:inherit!important;
+}
+/* Preserve document pages themselves; only the PDF reader interface is themed. */
+.app-shell .pdfjs-page,.app-shell .pdfjs-page canvas{background:#FFFFFF!important}
+@media(max-width:760px){
+ .app-shell :is(.content-card,.stat-card,.day-card,.teacher-card,.settings-tile,.settings-detail,
+ .dashboard-shortcut,.library-subject-card,.library-subject-tile,.library-book-card,
+ .library-official-book-card,.schedule-card,.grade-card,.report-card,.focus-card,
+ .feedback-card,.note-card,.modal-content,.dialog-content){border-radius:20px!important}
+ .app-shell .topbar{border-radius:0 0 22px 22px!important}
+ .app-shell .mobile-bottom-nav{border-radius:24px!important}
+}
