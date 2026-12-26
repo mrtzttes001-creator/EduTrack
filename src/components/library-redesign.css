@@ -123,3 +123,28 @@
 @media(max-width:760px){
  .library-page .library-hero .library-quick-stats>.library-quick-stat{min-height:69px!important;padding:8px 6px!important;border-radius:17px!important}
 }
+
+
+/* Repair the library sync glyph: it must remain a compact control, never a raw 300px SVG. */
+.library-page .library-hero{position:relative}
+.library-page .library-sync-indicator{
+ position:absolute!important;left:18px!important;bottom:17px!important;z-index:2;
+ display:grid!important;place-items:center!important;width:34px!important;height:34px!important;
+ min-width:34px!important;min-height:34px!important;padding:0!important;margin:0!important;
+ border:1px solid rgba(53,30,40,.14)!important;border-radius:12px!important;
+ background:rgba(242,243,241,.88)!important;color:#351E28!important;
+ box-shadow:0 5px 13px rgba(23,23,23,.07)!important;overflow:hidden!important;
+}
+.library-page .library-sync-indicator svg{
+ display:block!important;width:17px!important;height:17px!important;max-width:17px!important;max-height:17px!important;
+ fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;
+ stroke-linecap:round!important;stroke-linejoin:round!important;overflow:visible!important
+}
+@media(max-width:760px){
+ .library-page .library-sync-indicator{left:12px!important;bottom:12px!important;width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;border-radius:10px!important}
+ .library-page .library-sync-indicator svg{width:15px!important;height:15px!important;max-width:15px!important;max-height:15px!important}
+}
+
+/* Library editorial styling: keep the illustration and statistics balanced on narrow screens. */
+.library-page .library-hero{box-shadow:0 13px 30px rgba(38,63,89,.075),inset 0 1px rgba(255,255,255,.9)}
+.library-page .library-hero-copy h1{letter-spacing:-.35px}
