@@ -100,3 +100,26 @@
 
 .library-shared-subject-section{display:grid;gap:14px;padding:18px;border:1px solid #D5E6EC;border-radius:22px;background:linear-gradient(145deg,rgba(244,250,252,.9),rgba(196,221,232,.44))}
 @media(max-width:760px){.library-shared-subject-section{padding:12px;border-radius:17px}}
+
+
+/* Final mobile library stats: solid pastel tiles, never charcoal or navy. */
+.library-page .library-hero .library-quick-stats{gap:9px!important}
+.library-page .library-hero .library-quick-stats>.library-quick-stat{
+ min-width:0!important;min-height:76px!important;padding:10px 8px!important;
+ display:grid!important;align-content:center!important;justify-items:center!important;gap:5px!important;
+ border:1px solid #CAD5C8!important;border-radius:19px!important;
+ background:#E3EADF!important;background-image:linear-gradient(145deg,#EDF1E8,#DDE7DB)!important;
+ color:#20271F!important;box-shadow:0 5px 14px rgba(65,81,62,.07)!important;
+}
+.library-page .library-hero .library-quick-stats>.library-quick-stat:nth-child(2){
+ background:#E3EBF0!important;background-image:linear-gradient(145deg,#EFF3F4,#DDE8ED)!important;border-color:#CAD7DC!important;
+}
+.library-page .library-hero .library-quick-stats>.library-quick-stat:nth-child(3){
+ background:#F0E7D9!important;background-image:linear-gradient(145deg,#F4EEE4,#E9DECE)!important;border-color:#DCCFBC!important;
+}
+.library-page .library-hero .library-quick-stats>.library-quick-stat :is(strong,span){
+ color:#20271F!important;text-shadow:none!important;
+}
+@media(max-width:760px){
+ .library-page .library-hero .library-quick-stats>.library-quick-stat{min-height:69px!important;padding:8px 6px!important;border-radius:17px!important}
+}
