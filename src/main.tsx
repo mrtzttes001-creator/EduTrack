@@ -176,7 +176,15 @@ function AppBootstrap() {
       }}
     >
       <strong style={{ color: '#A65F4B', letterSpacing: '.12em' }}>EduTrack</strong>
-      <p style={{ color: '#537083' }}>يتم تجهيز المنصة...</p>
+      <h1 style={{ margin: 0, fontSize: '23px', textAlign: 'center' }}>المنصة التعليمية الرقمية الأردنية</h1>
+      <p style={{ maxWidth: '560px', margin: 0, color: '#30453D', lineHeight: 1.9, textAlign: 'center' }}>
+        EduTrack منصة تعليمية رقمية أردنية مستقلة تساعد الطلاب على تنظيم تجربتهم الدراسية ومتابعة تقدمهم الأكاديمي من خلال الجدول الدراسي، ومسار الأعمال، وسجل العلامات، والتقرير الدراسي، والمكتبة المدرسية، ووضع التركيز، والمنبّه الدراسي، والامتحانات النهائية، ودليل المعلمين.
+      </p>
+      <p style={{ maxWidth: '560px', margin: 0, color: '#64766B', lineHeight: 1.8, textAlign: 'center' }}>
+        المؤسس: محمد عزيز حساني إبراهيم المشاهرة. المنصة مشروع مستقل وليست خدمة حكومية أو تابعة لوزارة التربية والتعليم.
+      </p>
+      <a href="/about/" style={{ color: '#8C523F', fontWeight: 700, textDecoration: 'underline' }}>اقرأ التعريف الرسمي وخدمات EduTrack</a>
+      <p style={{ color: '#537083', margin: 0 }}>يتم تحميل واجهة الاستخدام التفاعلية...</p>
     </main>
   );
 }
