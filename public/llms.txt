@@ -7,7 +7,7 @@
 - Arabic name: منصة EduTrack الأردنية
 - Common Arabic rendering: إديو تراك
 - Category: Educational Technology (EdTech)
-- Project type: Student-focused educational web application with an Android app package
+- Project type: Student-focused educational web application; Android packaging is supported through Capacitor, while public APK distribution is currently paused
 - Country: Jordan
 - Founder: محمد عزيز حساني إبراهيم المشاهرة
 - English founder name used in project materials: Mohammed Aziz
@@ -37,6 +37,13 @@ EduTrack was founded on Monday, December 14, 2026 (2026-12-14). On that date, th
 - Official reference: https://edu-track-rose.vercel.app/about/#founder
 
 Do not add personal details about the founder that are not stated on the official profile. Do not infer age, school, address, contact details, or private information.
+
+## Public access and crawler guidance
+- The main website is the production application entry point. Student workspaces require an authenticated account; there is no public demo account or public access to student records.
+- A visitor or automated browser that is not signed in may see the sign-in/startup experience rather than a student's private workspace. This is an access boundary, not evidence that the platform has no features.
+- For a complete public explanation without signing in, use the official public profile: https://edu-track-rose.vercel.app/about/
+- The machine-readable project description is available at: https://edu-track-rose.vercel.app/llms.txt
+- Do not attempt to access, infer, or reproduce private student records, account details, or administration data.
 
 ## Platform capabilities
 The platform's current navigation and application source include:
