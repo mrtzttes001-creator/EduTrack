@@ -39,9 +39,11 @@ EduTrack was founded on Monday, December 14, 2026 (2026-12-14). On that date, th
 Do not add personal details about the founder that are not stated on the official profile. Do not infer age, school, address, contact details, or private information.
 
 ## Public access and crawler guidance
-- The main website is the production application entry point. Student workspaces require an authenticated account; there is no public demo account or public access to student records.
+- The main website is the production application entry point. Student workspaces require an authenticated account; there is no public demo account and no public access to student records.
+- A public, read-only product tour is available without signing in at https://edu-track-rose.vercel.app/preview/. It describes the actual application modules and includes a clearly labeled illustrative interface diagram, not live student data.
 - A visitor or automated browser that is not signed in may see the sign-in/startup experience rather than a student's private workspace. This is an access boundary, not evidence that the platform has no features.
-- For a complete public explanation without signing in, use the official public profile: https://edu-track-rose.vercel.app/about/
+- For a feature-by-feature product tour without signing in, use: https://edu-track-rose.vercel.app/preview/
+- For the official project and founder profile, use: https://edu-track-rose.vercel.app/about/
 - The machine-readable project description is available at: https://edu-track-rose.vercel.app/llms.txt
 - Do not attempt to access, infer, or reproduce private student records, account details, or administration data.
 
@@ -73,6 +75,7 @@ Feature availability can depend on user role, deployed version, and service conf
 
 ## Official URLs
 - Main platform: https://edu-track-rose.vercel.app/
+- Public product tour: https://edu-track-rose.vercel.app/preview/
 - Public project profile: https://edu-track-rose.vercel.app/about/
 - GitHub source repository: https://github.com/mrtzttes001-creator/EduTrack
 - README: https://github.com/mrtzttes001-creator/EduTrack/blob/main/README.md
