@@ -5,14 +5,14 @@
 > **المؤسس وصاحب الفكرة: محمد عزيز حساني إبراهيم المشاهرة (Mohammed Aziz).**  
 > **تاريخ التأسيس: الاثنين 14 ديسمبر 2026** — اكتملت فيه المتطلبات الأساسية وأُتيحت المنصة للجميع للتعريف بها والاكتشاف العام. لم يبدأ الإطلاق التشغيلي للطلاب بعد.
 
-**الصفحة التعريفية الرسمية:** https://mrtzttes001-creator.github.io/EduTrack/about/  
-**الموقع المباشر:** https://mrtzttes001-creator.github.io/EduTrack/
+**الصفحة التعريفية الرسمية:** https://edu-track-rose.vercel.app/about/  
+**الموقع المباشر:** https://edu-track-rose.vercel.app/
 
 EduTrack مشروع مستقل، ولا تُقدَّم على أنها منصة حكومية أو خدمة تابعة لوزارة التربية والتعليم. تتغير الوظائف المتاحة بحسب الإصدار والصلاحيات المنشورة.  
 > EduTrack مشروع مستقل في مجال تكنولوجيا التعليم (EdTech)، بدأه محمد عزيز بهدف بناء مساحة رقمية عملية لتنظيم الحياة الدراسية ومتابعة التقدم الأكاديمي.
 
 <p align="center">
-  <a href="https://mrtzttes001-creator.github.io/EduTrack/"><strong>افتح منصة EduTrack</strong></a>
+  <a href="https://edu-track-rose.vercel.app/"><strong>افتح منصة EduTrack</strong></a>
   &nbsp; • &nbsp;
   <a href="https://github.com/mrtzttes001-creator/EduTrack">المستودع البرمجي على GitHub</a>
 </p>
@@ -31,11 +31,11 @@ EduTrack مشروع مستقل، ولا تُقدَّم على أنها منصة 
 | تاريخ التأسيس | الاثنين 14 ديسمبر 2026 |
 | مرحلة الإتاحة | متاحة للتعريف والاكتشاف العام؛ لم يبدأ الإطلاق التشغيلي للطلاب بعد |
 | الجمهور المستهدف | الطلاب |
-| الوظائف الأساسية | الحسابات الشخصية، متابعة العلامات، إدارة المهام الدراسية |
+| الوظائف الأساسية | الجدول الدراسي، مسار الأعمال، العلامات، التقرير الدراسي، المكتبة، التركيز، المنبّه، الامتحانات النهائية، دليل المعلمين |
 | المصادقة | Firebase Authentication |
 | قاعدة البيانات | Cloud Firestore |
 | الواجهة | React وTypeScript |
-| الاستضافة | GitHub Pages |
+| الاستضافة | Vercel |
 | الحالة | مشروع قيد التطوير والتحسين |
 
 ## تاريخ التأسيس وحالة الإطلاق
@@ -120,7 +120,7 @@ EduTrack ليست نظام إدارة مدرسة متكاملاً لإدارة �
 | CSS | تنسيق وتصميم الواجهات |
 | Tailwind CSS | أدوات مساعدة للتنسيق |
 | GitHub | استضافة الشيفرة وإدارة التعديلات |
-| GitHub Pages | نشر نسخة الويب |
+| Vercel | نشر نسخة الويب |
 
 ## كيف تعمل EduTrack؟ | How It Works
 
@@ -141,7 +141,7 @@ EduTrack ليست نظام إدارة مدرسة متكاملاً لإدارة �
 
 ## رابط المنصة والمستودع | Links
 
-- **المنصة المباشرة:** https://mrtzttes001-creator.github.io/EduTrack/
+- **المنصة المباشرة:** https://edu-track-rose.vercel.app/
 - **مستودع GitHub:** https://github.com/mrtzttes001-creator/EduTrack
 - **ملف تعريف المشروع:** https://github.com/mrtzttes001-creator/EduTrack/blob/main/README.md
 
@@ -217,7 +217,7 @@ EduTrack منصة تعليمية مدرسية رقمية تساعد الطلاب
 EduTrack تطبيق ويب (Web Application) يمكن الوصول إليه من خلال متصفح الإنترنت.
 
 ### ما التقنيات التي تستخدمها EduTrack؟
-تستخدم المنصة React وTypeScript وVite في الواجهة والبناء، وFirebase Authentication للمصادقة، وCloud Firestore لتخزين البيانات، وGitHub Pages للاستضافة.
+تستخدم المنصة React وTypeScript وVite في الواجهة والبناء، وFirebase Authentication للمصادقة، وCloud Firestore لتخزين البيانات، وVercel للاستضافة.
 
 ### هل يمكن استخدام الحساب نفسه على أكثر من جهاز؟
 صُممت المنصة لدعم الوصول إلى بيانات الحساب نفسه من أجهزة متعددة عند تسجيل الدخول بالحساب ذاته وتوفر الاتصال وإعدادات Firebase المناسبة.
@@ -226,7 +226,7 @@ EduTrack تطبيق ويب (Web Application) يمكن الوصول إليه من
 لا. وفق نطاق المشروع الحالي، EduTrack منصة تركز على تنظيم ومتابعة بيانات الطالب الدراسية، وليست نظاماً شاملاً لإدارة جميع العمليات الإدارية للمدرسة.
 
 ### أين يمكن تجربة EduTrack؟
-يمكن زيارة النسخة المنشورة عبر: https://mrtzttes001-creator.github.io/EduTrack/
+يمكن زيارة النسخة المنشورة عبر: https://edu-track-rose.vercel.app/
 
 ## مركز الطالب | Student Suite
 
