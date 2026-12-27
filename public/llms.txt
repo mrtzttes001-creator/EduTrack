@@ -62,7 +62,7 @@ Feature availability can depend on user role, deployed version, and service conf
 - Cloud Firestore
 - Capacitor for Android packaging
 - GitHub for source control
-- GitHub Pages for the public web deployment
+- Vercel for the public web deployment
 
 ## Official URLs
 - Main platform: https://edu-track-rose.vercel.app/
