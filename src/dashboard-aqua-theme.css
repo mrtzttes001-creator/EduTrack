@@ -1,0 +1,263 @@
+/*
+ * EduTrack dashboard aqua palette.
+ * Scoped to the home dashboard only. Library pages, book cards and book covers
+ * are deliberately excluded from every selector in this file.
+ */
+.home-page-content {
+  --home-ink: #123B61;
+  --home-muted: #597D9A;
+  --home-aqua: #00AFC1;
+  --home-cyan: #21C7D5;
+  --home-blue: #1767E8;
+  --home-border: #B8E5F0;
+}
+
+/* Replace the old dark-earth / antique-gold welcome panel with a vivid water-blue hero. */
+.home-page-content .home-welcome-panel.home-hero-redesign.home-hero-earth {
+  color: #F5FCFF !important;
+  border: 1px solid rgba(176, 248, 255, .78) !important;
+  background:
+    radial-gradient(ellipse at 78% 18%, rgba(116, 244, 255, .30), transparent 35%),
+    radial-gradient(ellipse at 12% 100%, rgba(36, 211, 207, .25), transparent 40%),
+    linear-gradient(112deg, #087C9C 0%, #079EAD 48%, #1764D8 100%) !important;
+  box-shadow:
+    0 20px 46px rgba(17, 119, 164, .24),
+    inset 0 1px rgba(255, 255, 255, .38) !important;
+}
+.home-page-content .home-hero-redesign:before {
+  width: 58% !important;
+  background:
+    radial-gradient(ellipse at 42% 48%, rgba(184, 255, 255, .18), transparent 62%),
+    linear-gradient(120deg, transparent 15%, rgba(255,255,255,.045), transparent 78%) !important;
+}
+.home-page-content .home-hero-redesign:after {
+  content: "" !important;
+  position: absolute !important;
+  inset: auto -8% -72% 38% !important;
+  height: 240px !important;
+  border: 1px solid rgba(197, 250, 255, .18) !important;
+  border-radius: 50% !important;
+  box-shadow:
+    0 0 0 18px rgba(197, 250, 255, .055),
+    0 0 0 42px rgba(197, 250, 255, .04) !important;
+  pointer-events: none !important;
+}
+.home-page-content .home-hero-brand>strong,
+.home-page-content .home-hero-greeting h1 {
+  color: #FFFFFF !important;
+  text-shadow: 0 2px 18px rgba(7, 65, 111, .15) !important;
+}
+.home-page-content .home-hero-brand>small,
+.home-page-content .home-hero-note,
+.home-page-content .home-hero-bottomline {
+  color: #D8F9FF !important;
+}
+.home-page-content .home-hero-mark,
+.home-page-content .home-hero-eyebrow {
+  color: #A7F7FF !important;
+}
+.home-page-content .home-date-pill {
+  color: #F1FDFF !important;
+  background: rgba(4, 87, 137, .25) !important;
+  border: 1px solid rgba(192, 249, 255, .48) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.18) !important;
+}
+.home-page-content .home-hero-greeting p {
+  color: #D7F5FC !important;
+}
+.home-page-content .home-hero-greeting .primary-btn,
+.home-page-content .home-hero-actions .primary-btn {
+  color: #07517F !important;
+  background: linear-gradient(110deg, #F5FEFF 0%, #C7F6F8 100%) !important;
+  border: 1px solid rgba(255,255,255,.84) !important;
+  border-radius: 13px !important;
+  box-shadow: 0 9px 22px rgba(3, 63, 115, .18), inset 0 1px #fff !important;
+}
+.home-page-content .home-hero-greeting .primary-btn:hover {
+  color: #063F73 !important;
+  background: #FFFFFF !important;
+}
+.home-page-content .home-hero-visual {
+  border-right-color: rgba(185, 250, 255, .34) !important;
+}
+.home-page-content .home-hero-visual-title {
+  color: rgba(224, 253, 255, .19) !important;
+}
+.home-page-content .home-hero-visual-line {
+  background: linear-gradient(90deg, transparent, rgba(194, 251, 255, .68), transparent) !important;
+}
+.home-page-content .home-hero-visual-index {
+  color: #B8F5FB !important;
+}
+.home-page-content .home-hero-bottomline {
+  border-top-color: rgba(194, 251, 255, .25) !important;
+}
+.home-page-content .home-hero-art-glow {
+  background: radial-gradient(circle, rgba(111, 245, 255, .28), transparent 70%) !important;
+}
+
+/* Home summary tiles: visible, separate aqua/sky/blue families instead of grey, olive and brown. */
+.home-page-content .dashboard-metric {
+  border: 1px solid #B9E8F0 !important;
+  border-radius: 19px !important;
+  box-shadow: 0 10px 25px rgba(38, 125, 166, .11), inset 0 1px rgba(255,255,255,.9) !important;
+}
+.home-page-content .dashboard-metric:nth-child(1) {
+  background: linear-gradient(145deg, #D9F8F3 0%, #C3F0EC 100%) !important;
+  border-color: #A7E5DD !important;
+}
+.home-page-content .dashboard-metric:nth-child(2) {
+  background: linear-gradient(145deg, #DDF6FF 0%, #C8EAFE 100%) !important;
+  border-color: #A9DDF4 !important;
+}
+.home-page-content .dashboard-metric:nth-child(3) {
+  background: linear-gradient(145deg, #E2EDFF 0%, #CFDFFF 100%) !important;
+  border-color: #BDCEFA !important;
+}
+.home-page-content .dashboard-metric-icon {
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255,255,255,.7) !important;
+  background: linear-gradient(145deg, #14B8B5, #0785B1) !important;
+  box-shadow: 0 6px 13px rgba(5, 132, 157, .20) !important;
+}
+.home-page-content .dashboard-metric:nth-child(2) .dashboard-metric-icon {
+  background: linear-gradient(145deg, #25B8D6, #247BD8) !important;
+}
+.home-page-content .dashboard-metric:nth-child(3) .dashboard-metric-icon {
+  background: linear-gradient(145deg, #458BEF, #3557D5) !important;
+}
+.home-page-content .dashboard-metric strong {
+  color: #123E69 !important;
+}
+.home-page-content .dashboard-metric-value span {
+  color: #245B7D !important;
+}
+.home-page-content .dashboard-metric>small {
+  color: #537D98 !important;
+}
+
+/* Learning shortcuts: five noticeable water-inspired colours. These are dashboard shortcuts,
+   not the actual book cards in the library. */
+.home-page-content .dashboard-section-heading>div>span {
+  color: #078F9E !important;
+}
+.home-page-content .dashboard-section-heading h2 {
+  color: #123B61 !important;
+}
+.home-page-content .dashboard-section-heading>p {
+  color: #6687A0 !important;
+}
+.home-page-content .dashboard-shortcut {
+  color: #123B61 !important;
+  border: 1px solid #BDE5EF !important;
+  border-radius: 20px !important;
+  box-shadow: 0 10px 24px rgba(38, 125, 166, .095), inset 0 1px rgba(255,255,255,.88) !important;
+}
+.home-page-content .dashboard-shortcut[data-tone="clay"] {
+  background: linear-gradient(145deg, #D8F7F2 0%, #BCEDE8 100%) !important;
+  border-color: #A4E2DC !important;
+}
+.home-page-content .dashboard-shortcut[data-tone="sage"] {
+  background: linear-gradient(145deg, #DDF7FF 0%, #BCEAF4 100%) !important;
+  border-color: #A7DDE9 !important;
+}
+.home-page-content .dashboard-shortcut[data-tone="slate"] {
+  background: linear-gradient(145deg, #E0F1FF 0%, #C9E2FA 100%) !important;
+  border-color: #B5D6F0 !important;
+}
+.home-page-content .dashboard-shortcut[data-tone="sand"] {
+  background: linear-gradient(145deg, #DDF0FF 0%, #C7DBFF 100%) !important;
+  border-color: #B5CEF7 !important;
+}
+.home-page-content .dashboard-shortcut[data-tone="olive"] {
+  background: linear-gradient(145deg, #D4F7FA 0%, #B5E9F1 100%) !important;
+  border-color: #9EDCE7 !important;
+}
+.home-page-content .dashboard-shortcut:before {
+  border-color: rgba(24, 112, 153, .12) !important;
+  box-shadow: 0 0 0 17px rgba(255,255,255,.17), 0 0 0 36px rgba(255,255,255,.10) !important;
+}
+.home-page-content .dashboard-shortcut:after {
+  height: 4px !important;
+  background: linear-gradient(90deg, #19BEB7, #27AEEA, #3979EB) !important;
+}
+.home-page-content .dashboard-shortcut-icon {
+  color: #087DA5 !important;
+  background: rgba(248, 255, 255, .76) !important;
+  border: 1px solid rgba(255,255,255,.95) !important;
+  box-shadow: 0 6px 14px rgba(39, 120, 159, .10) !important;
+}
+.home-page-content .dashboard-card-index {
+  color: #47728F !important;
+}
+.home-page-content .dashboard-shortcut-copy strong {
+  color: #123B61 !important;
+}
+.home-page-content .dashboard-shortcut-copy small {
+  color: #4F7591 !important;
+}
+.home-page-content .dashboard-shortcut-cta {
+  color: #087E9E !important;
+}
+.home-page-content .dashboard-shortcut-cta b {
+  color: #FFFFFF !important;
+  background: linear-gradient(145deg, #20B9C0, #247BDD) !important;
+}
+.home-page-content .dashboard-shortcut:hover {
+  border-color: #54C8D4 !important;
+  box-shadow: 0 15px 30px rgba(23, 139, 177, .16) !important;
+}
+
+/* Today's clock/date/weather panel follows the same cool water palette. */
+.home-page-content .day-info-panel {
+  color: #153F63 !important;
+  background:
+    radial-gradient(ellipse at 90% 0%, rgba(255,255,255,.85), transparent 42%),
+    linear-gradient(115deg, #D8F5F4 0%, #D9F0FF 55%, #DDE8FF 100%) !important;
+  border: 1px solid #B9E2F0 !important;
+  border-radius: 19px !important;
+  box-shadow: 0 11px 26px rgba(41, 120, 163, .10), inset 0 1px #fff !important;
+}
+.home-page-content .day-info-label {
+  color: #087D91 !important;
+}
+.home-page-content .day-info-block strong,
+.home-page-content .day-clock strong {
+  color: #174D79 !important;
+}
+.home-page-content .day-info-block small {
+  color: #6487A0 !important;
+}
+.home-page-content .day-info-divider {
+  background: #A9D9E8 !important;
+}
+.home-page-content .day-weather {
+  border-top-color: #A9D9E8 !important;
+}
+.home-page-content .day-weather .weather-retry {
+  color: #086E91 !important;
+  background: #F1FCFF !important;
+  border: 1px solid #A9DCEB !important;
+}
+.home-page-content .day-weather .weather-retry:hover {
+  color: #FFFFFF !important;
+  background: #159FB4 !important;
+  border-color: #159FB4 !important;
+}
+.home-page-content .section-kicker {
+  color: #07899B !important;
+}
+.home-page-content .home-important-heading h2 {
+  color: #123B61 !important;
+}
+
+/* Keep the palette accessible and avoid motion for reduced-motion users. */
+.home-page-content :is(.dashboard-shortcut,.home-hero-greeting .primary-btn):focus-visible {
+  outline: 3px solid #1767E8 !important;
+  outline-offset: 3px !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-page-content .dashboard-shortcut {
+    transition: none !important;
+  }
+}
