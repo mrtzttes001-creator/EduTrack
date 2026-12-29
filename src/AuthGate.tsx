@@ -368,4 +368,3 @@ export default function AuthGate({ children }: Props) {
     </main>
   );
 }
-}
