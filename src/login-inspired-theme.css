@@ -1,0 +1,286 @@
+/*
+ * EduTrack — login-inspired blue visual identity.
+ * This file styles the application shell and non-library sections only.
+ * Library pages, book cards, book covers and their artwork are intentionally untouched.
+ */
+:root {
+  --et-ink: #17254D;
+  --et-ink-secondary: #263B68;
+  --et-muted: #7180A0;
+  --et-bg: #EAF1FF;
+  --et-bg-secondary: #E1EAFE;
+  --et-blue: #155DE0;
+  --et-blue-deep: #173DC8;
+  --et-blue-soft: #DCE8FF;
+  --et-surface: #F0F5FF;
+  --et-surface-raised: #F5F8FF;
+  --et-line: #D6E2FA;
+  --et-shadow: 0 10px 26px rgba(64, 96, 160, .10);
+  --et-shadow-hover: 0 15px 32px rgba(50, 88, 166, .15);
+}
+html:has(.app-shell), body:has(.app-shell) {
+  background: #EAF1FF !important;
+  color: #17254D !important;
+}
+body:has(.app-shell) {
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(255,255,255,.92), transparent 35%),
+    radial-gradient(ellipse at 95% 80%, rgba(91,139,239,.12), transparent 32%),
+    linear-gradient(145deg,#EAF1FF 0%,#E3ECFF 55%,#EDF3FF 100%) !important;
+}
+.app-shell {
+  color: #17254D !important;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(255,255,255,.88), transparent 34%),
+    radial-gradient(ellipse at 94% 78%, rgba(105,151,244,.10), transparent 30%),
+    linear-gradient(145deg,#EAF1FF 0%,#E3ECFF 56%,#EDF3FF 100%) !important;
+}
+.app-shell .main-area,
+.app-shell .page-content {
+  color: #17254D !important;
+  background: transparent !important;
+}
+.app-shell :is(.page-intro h1,.section-heading h2,.card-heading h3,.content-card h3,.day-head h3,.task-info b,.quick-link b) {
+  color: #17254D !important;
+}
+.app-shell :is(.page-intro p,.muted-date,.card-desc,.task-info small,.quick-link small,.stat-label,.stat-foot,.breadcrumb,.topbar-right) {
+  color: #7180A0 !important;
+}
+.app-shell .sidebar {
+  background:
+    radial-gradient(ellipse at 0% 0%,rgba(255,255,255,.9),transparent 40%),
+    linear-gradient(165deg,#E6EEFF 0%,#DCE7FC 55%,#D7E3FB 100%) !important;
+  border-left: 1px solid #C9D8F5 !important;
+  box-shadow: 7px 0 28px rgba(58,91,153,.10) !important;
+}
+.app-shell .sidebar .brand strong { color: #172B62 !important; }
+.app-shell .sidebar .brand small,
+.app-shell .sidebar .side-caption,
+.app-shell .sidebar .side-foot { color: #7183A8 !important; }
+.app-shell .sidebar .brand-mark {
+  color: #fff !important;
+  background: linear-gradient(145deg,#278AF5 0%,#155DE0 55%,#243FCB 100%) !important;
+  border: 1px solid rgba(255,255,255,.8) !important;
+  box-shadow: 0 9px 22px rgba(35,91,210,.22),inset 0 1px rgba(255,255,255,.55) !important;
+}
+.app-shell .sidebar .nav-item {
+  color: #617397 !important;
+  border: 1px solid transparent !important;
+  background: rgba(255,255,255,.25) !important;
+  border-radius: 15px !important;
+  transition: background .18s ease,color .18s ease,transform .18s ease,border-color .18s ease !important;
+}
+.app-shell .sidebar .nav-item:hover {
+  color: #174DB8 !important;
+  background: rgba(255,255,255,.72) !important;
+  border-color: #D4E1FA !important;
+}
+.app-shell .sidebar .nav-item.selected {
+  color: #fff !important;
+  background: linear-gradient(105deg,#2586F0 0%,#155DE0 55%,#243FCB 100%) !important;
+  border-color: rgba(255,255,255,.7) !important;
+  box-shadow: 0 8px 18px rgba(35,91,210,.20),inset 0 1px rgba(255,255,255,.22) !important;
+}
+.app-shell .sidebar .nav-item.selected small,
+.app-shell .sidebar .nav-item.selected .nav-item-index { color: #E4EDFF !important; }
+.app-shell .sidebar .sidebar-bottom {
+  color: #263B68 !important;
+  background: linear-gradient(145deg,#F4F7FF,#DFE9FF) !important;
+  border: 1px solid #D2DFFC !important;
+  border-radius: 19px !important;
+  box-shadow: 0 8px 20px rgba(70,103,163,.09),inset 0 1px #fff !important;
+}
+.app-shell .sidebar .sidebar-bottom b { color: #263B68 !important; }
+.app-shell .sidebar .sidebar-bottom p { color: #7180A0 !important; }
+.app-shell .sidebar .mini-orbit {
+  color: #fff !important;
+  background: linear-gradient(145deg,#278AF5,#155DE0) !important;
+}
+.app-shell .topbar {
+  color: #17254D !important;
+  background: rgba(239,245,255,.88) !important;
+  border-bottom: 1px solid #D6E2FA !important;
+  box-shadow: 0 5px 18px rgba(64,96,160,.055) !important;
+  backdrop-filter: blur(18px);
+}
+.app-shell .breadcrumb { color: #8190AD !important; }
+.app-shell .breadcrumb i { color: #AAB8D1 !important; }
+.app-shell .breadcrumb b { color: #263B68 !important; }
+.app-shell .topbar-right { color: #7180A0 !important; }
+.app-shell .avatar {
+  color: #fff !important;
+  background: linear-gradient(145deg,#278AF5,#2148D1) !important;
+  border: 1px solid rgba(255,255,255,.85) !important;
+  box-shadow: 0 5px 13px rgba(35,91,210,.16) !important;
+}
+.app-shell .menu-toggle {
+  color: #2452B7 !important;
+  background: #EDF3FF !important;
+  border: 1px solid #D1DFFC !important;
+  border-radius: 13px !important;
+}
+.app-shell :is(.content-card,.stat-card,.day-card,.teacher-card,.criteria-card,.records-card,.grade-summary,.subject-progress,.feedback-card,.feedback-panel,.admin-card,.admin-panel,.admin-section,.admin-content-card,.admin-stat-card,.admin-metric-card,.admin-table-wrap,.admin-form-card,.admin-list-card,.admin-unit-card,.admin-exam-card,.progress-card,.progress-panel,.report-card,.report-panel,.report-summary,.focus-card,.focus-panel,.focus-session-card,.focus-goal-card,.focus-stats-card,.focus-history-card,.alarm-card,.alarm-panel,.note-card,.feedback-item,.settings-detail,.update-card,.update-panel,.update-release-card,.update-progress-card,.dashboard-card,.dashboard-panel,.dashboard-widget,.dashboard-shortcut,.dashboard-stat-card,.dashboard-overview-card,.dashboard-section,.schedule-card,.schedule-panel,.schedule-item,.timetable-card,.teacher-panel,.teacher-row,.grade-card,.grade-panel,.exam-card,.business-unit-card,.final-exam-card,.tomorrow-card,.tomorrow-summary,.tomorrow-lesson,.tomorrow-no-lessons,.admin-roster,.admin-student-workspace,.admin-student-profile,.ac-editor,.ac-list-card,.at-panel,.feedback-admin-panel) {
+  color: #263B68 !important;
+  background: linear-gradient(150deg,#F5F8FF 0%,#EDF3FF 100%) !important;
+  border: 1px solid #D7E3FA !important;
+  border-radius: 20px !important;
+  box-shadow: 0 10px 26px rgba(64,96,160,.09),inset 0 1px rgba(255,255,255,.92) !important;
+}
+.app-shell :is(.content-card,.stat-card,.day-card,.teacher-card,.criteria-card,.records-card,.grade-summary,.subject-progress,.feedback-card,.feedback-panel,.admin-card,.admin-panel,.admin-section,.admin-content-card,.admin-stat-card,.admin-metric-card,.admin-table-wrap,.admin-form-card,.admin-list-card,.admin-unit-card,.admin-exam-card,.progress-card,.progress-panel,.report-card,.report-panel,.report-summary,.focus-card,.focus-panel,.focus-session-card,.focus-goal-card,.focus-stats-card,.focus-history-card,.alarm-card,.alarm-panel,.note-card,.feedback-item,.settings-detail,.update-card,.update-panel,.update-release-card,.update-progress-card,.dashboard-card,.dashboard-panel,.dashboard-widget,.dashboard-shortcut,.dashboard-stat-card,.dashboard-overview-card,.dashboard-section,.schedule-card,.schedule-panel,.schedule-item,.timetable-card,.teacher-panel,.teacher-row,.grade-card,.grade-panel,.exam-card,.business-unit-card,.final-exam-card,.tomorrow-card,.tomorrow-summary,.tomorrow-lesson,.tomorrow-no-lessons,.admin-roster,.admin-student-workspace,.admin-student-profile,.ac-editor,.ac-list-card,.at-panel,.feedback-admin-panel):hover {
+  border-color: #BFD1F5 !important;
+  box-shadow: 0 15px 32px rgba(50,88,166,.14),inset 0 1px rgba(255,255,255,.95) !important;
+}
+.app-shell .welcome-panel {
+  color: #fff !important;
+  border: 1px solid rgba(255,255,255,.65) !important;
+  background:
+    radial-gradient(circle at 78% 35%,rgba(255,255,255,.18),transparent 27%),
+    linear-gradient(108deg,#2388F1 0%,#155DE0 54%,#263FCB 100%) !important;
+  box-shadow: 0 20px 45px rgba(35,91,210,.20) !important;
+}
+.app-shell .welcome-copy h1,
+.app-shell .welcome-copy h1 em { color: #fff !important; }
+.app-shell .welcome-copy p,
+.app-shell .eyebrow,
+.app-shell .panel-index { color: #E5EEFF !important; }
+.app-shell .eyebrow i { background: #fff !important; box-shadow: 0 0 0 5px rgba(255,255,255,.16) !important; }
+.app-shell .welcome-panel .primary-btn {
+  color: #1748B4 !important;
+  background: #F4F7FF !important;
+  border: 1px solid rgba(255,255,255,.75) !important;
+  box-shadow: 0 7px 18px rgba(15,52,143,.18) !important;
+}
+.app-shell .art-core {
+  color: #fff !important;
+  background: linear-gradient(145deg,#DCE9FF,#8CB6FF) !important;
+  box-shadow: 0 15px 35px rgba(14,49,128,.22),inset 0 1px #fff !important;
+}
+.app-shell .art-core svg { color: #1748B4 !important; }
+.app-shell .orbit { border-color: rgba(232,241,255,.48) !important; }
+.app-shell .float-card {
+  color: #EDF4FF !important;
+  background: rgba(19,54,143,.56) !important;
+  border: 1px solid rgba(255,255,255,.24) !important;
+  box-shadow: 0 9px 22px rgba(16,48,125,.17) !important;
+  backdrop-filter: blur(8px);
+}
+.app-shell .panel-index span { color: #fff !important; }
+.app-shell .stat-icon {
+  border: 1px solid rgba(255,255,255,.82) !important;
+  border-radius: 13px !important;
+  box-shadow: 0 5px 12px rgba(65,103,171,.08) !important;
+}
+.app-shell .stat-icon.teal,
+.app-shell .stat-icon.blue { color: #155DE0 !important; background: #DFEAFF !important; }
+.app-shell .stat-icon.gold { color: #2457BE !important; background: #E7EEFF !important; }
+.app-shell .stat-icon.violet { color: #315BC0 !important; background: #E7EDFF !important; }
+.app-shell .stat-card strong { color: #17366F !important; }
+.app-shell .stat-card strong small { color: #7180A0 !important; }
+.app-shell .stat-foot { color: #3268C5 !important; }
+.app-shell .task-number,.app-shell .quick-symbol,.app-shell .form-plus,.app-shell .teacher-avatar {
+  color: #155DE0 !important;
+  background: #DFEAFF !important;
+  border: 1px solid #C9D9FA !important;
+}
+.app-shell .quick-link { color: #263B68 !important; border-color: #DFE8F8 !important; }
+.app-shell .quick-link b { color: #263B68 !important; }
+.app-shell .quick-link small { color: #8290AA !important; }
+.app-shell .quick-link i,.app-shell .text-action { color: #155DE0 !important; }
+.app-shell .task-row,.app-shell .lesson,.app-shell .day-head { border-color: #DFE8F8 !important; }
+.app-shell .lesson b,.app-shell .task-info b { color: #263B68 !important; }
+.app-shell .lesson-no { color: #8290AA !important; }
+.app-shell .day-head small,.app-shell .section-kicker,.app-shell .side-caption { color: #3268C5 !important; }
+.app-shell .day-head>span {
+  color: #2457BE !important;
+  background: #E5EEFF !important;
+  border: 1px solid #D2E0FB !important;
+}
+.app-shell .status { color: #647596 !important; background: #E7EEF9 !important; }
+.app-shell .status.working { color: #2457BE !important; background: #E3ECFF !important; }
+.app-shell .status.done { color: #197B69 !important; background: #E0F4EF !important; }
+.app-shell .primary-btn,.app-shell .form-submit,.app-shell .auth-submit {
+  color: #fff !important;
+  background: linear-gradient(105deg,#278AF5 0%,#155DE0 54%,#273FCB 100%) !important;
+  border: 1px solid rgba(255,255,255,.6) !important;
+  border-radius: 17px !important;
+  box-shadow: 0 10px 22px rgba(35,91,210,.20),inset 0 1px rgba(255,255,255,.28) !important;
+}
+.app-shell .primary-btn:hover,.app-shell .form-submit:hover {
+  filter: saturate(1.08) brightness(1.03);
+  box-shadow: 0 14px 26px rgba(35,91,210,.24) !important;
+}
+.app-shell .outline-btn,.app-shell .text-action {
+  color: #2457BE !important;
+  background: #E9F0FF !important;
+  border: 1px solid #CFDDF9 !important;
+  border-radius: 13px !important;
+}
+.app-shell input:not([type=checkbox]):not([type=radio]),
+.app-shell select,.app-shell textarea {
+  color: #263B68 !important;
+  background: #F2F6FF !important;
+  border: 1px solid #D2DFF8 !important;
+  border-radius: 13px !important;
+}
+.app-shell input::placeholder,.app-shell textarea::placeholder { color: #8795B0 !important; }
+.app-shell input:focus,.app-shell select:focus,.app-shell textarea:focus {
+  border-color: #7EA7F2 !important;
+  box-shadow: 0 0 0 4px rgba(37,99,220,.10) !important;
+  outline: none !important;
+}
+.app-shell .criteria-head,.app-shell .records-table th {
+  color: #3B5785 !important;
+  background: #E4EDFF !important;
+}
+.app-shell .criteria-row,.app-shell .records-table td {
+  color: #52678C !important;
+  border-color: #E1E9F8 !important;
+}
+.app-shell .criteria-row b { color: #263B68 !important; }
+.app-shell .delete-btn {
+  color: #B34B61 !important;
+  background: #FFF0F3 !important;
+  border-color: #F2CBD4 !important;
+}
+.app-shell .progress-track { background: #D8E4FA !important; }
+.app-shell .progress-track i { background: linear-gradient(90deg,#278AF5,#2148D1) !important; }
+.app-shell .progress-ring { background: conic-gradient(#216BE6 var(--progress),#D7E3F9 0) !important; }
+.app-shell .progress-ring:before { background: #F0F5FF !important; }
+.app-shell .progress-ring span,.app-shell .performance-number,.app-shell .ring-wrap strong { color: #1748B4 !important; }
+.app-shell .performance-hero { background: linear-gradient(110deg,#E5EEFF,#DCE8FF) !important; border: 1px solid #C9D9F6 !important; border-radius: 20px !important; }
+.app-shell .performance-hero p { color: #7180A0 !important; }
+.app-shell .grade-form label { color: #64789B !important; }
+.app-shell .summary-big { color: #155DE0 !important; }
+.app-shell .summary-big small,.app-shell .summary-line { color: #7180A0 !important; }
+.app-shell .summary-line b { color: #263B68 !important; }
+.app-shell .summary-divider { background: #D6E2FA !important; }
+.app-shell .info-note {
+  color: #52678C !important;
+  background: #EDF3FF !important;
+  border: 1px solid #D4E1FA !important;
+  border-radius: 16px !important;
+}
+.app-shell .empty-state,.app-shell .empty-state b,.app-shell .empty-state small { color: #7180A0 !important; }
+.app-shell .empty-state>span { color: #155DE0 !important; }
+.app-shell .settings-trigger,.app-shell .account-switcher-trigger {
+  color: #2457BE !important;
+  background: #F0F5FF !important;
+  border: 1px solid #D2DFF8 !important;
+  border-radius: 13px !important;
+}
+.app-shell .settings-trigger:hover,.app-shell .account-switcher-trigger:hover { background: #E5EEFF !important; }
+.app-shell .account-switcher-menu {
+  color: #263B68 !important;
+  background: #F5F8FF !important;
+  border: 1px solid #D6E2FA !important;
+  box-shadow: 0 20px 50px rgba(50,88,166,.17) !important;
+}
+.app-shell .account-switcher-menu-head b,.app-shell .account-switcher-option b { color: #263B68 !important; }
+.app-shell .account-switcher-menu-head small,.app-shell .account-switcher-option small { color: #7180A0 !important; }
+.app-shell .account-switcher-option { color: #344E7C !important; border-color: #E0E9FA !important; }
+.app-shell .account-switcher-add { color: #155DE0 !important; }
+.app-shell .mobile-scrim { background: rgba(29,54,105,.28) !important; }
+@media(max-width:760px) {
+  .app-shell .sidebar { box-shadow: -16px 0 40px rgba(49,81,143,.16) !important; }
+  .app-shell .topbar { background: rgba(239,245,255,.94) !important; }
+}
