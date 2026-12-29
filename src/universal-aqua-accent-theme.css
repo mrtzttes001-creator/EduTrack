@@ -258,7 +258,7 @@
   background: #DDF6FA !important;
   border-color: #B4E5ED !important;
 }
-.app-shell :is(.ac-upload-progress-track>span,.book-upload-progress i):not(.library-page *) {
+.app-shell :is(.ac-upload-progress-track>span):not(.library-page *) {
   background: linear-gradient(90deg,#25C7D0,#1767E8) !important;
 }
 
