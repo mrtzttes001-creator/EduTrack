@@ -38,6 +38,7 @@ import './components/alarm.css';
 import { searchEduTrack, type SmartSearchEntry } from './smart-search';
 import './app-smart-navigation.css';
 import './ux-system.css';
+import './login-inspired-theme.css';
 
 const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;
