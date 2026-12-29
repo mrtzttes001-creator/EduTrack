@@ -1,0 +1,292 @@
+/*
+ * EduTrack — platform-wide aqua accent replacement.
+ * Converts old yellow / gold / lime accents to bright aqua and cyan.
+ * Library book cards and book-cover artwork are intentionally excluded.
+ */
+:root {
+  --et-accent-aqua: #12B8C8;
+  --et-accent-cyan: #35D1D9;
+  --et-accent-blue: #1767E8;
+  --et-accent-deep: #087D9D;
+  --et-accent-soft: #D8F5F8;
+  --et-accent-border: #A9DFE9;
+  --et-focus: rgba(24, 173, 202, .22);
+  --lux-gold: #18B8C8;
+  --lux-gold-strong: #71E2E7;
+  --lux-gold-deep: #087D9D;
+  --lux-gold-bright: #71E2E7;
+  --et-gold: #18B8C8;
+  --et-gold-bright: #71E2E7;
+  --et-gold-deep: #087D9D;
+  --et-lime: #39D5D8;
+}
+
+/* Main navigation, app identity, highlights and shared action controls. */
+.app-shell .sidebar .brand-mark,
+.app-shell .sidebar .mini-orbit,
+.app-shell .sidebar .nav-item-icon,
+.app-shell .avatar,
+.app-shell .live-dot,
+.app-shell .sidebar-role-pill,
+.app-shell .sidebar-action-icon,
+.app-shell .sidebar-cloud-dot {
+  color: #FFFFFF !important;
+  background: linear-gradient(145deg, #25C5D0, #1767E8) !important;
+  border-color: rgba(255,255,255,.72) !important;
+  box-shadow: 0 7px 18px rgba(17,145,184,.18), inset 0 1px rgba(255,255,255,.32) !important;
+}
+.app-shell .sidebar .nav-item.selected,
+.app-shell .sidebar-action-button.active,
+.app-shell .sidebar-action-button:hover {
+  color: #FFFFFF !important;
+  background: linear-gradient(105deg, #18B8C8, #1767E8) !important;
+  border-color: #78DCE4 !important;
+  box-shadow: inset -3px 0 #A7F2F3, 0 8px 20px rgba(13,122,178,.18) !important;
+}
+.app-shell .sidebar .nav-item.selected small,
+.app-shell .sidebar .nav-item.selected .nav-item-index { color: #E8FEFF !important; }
+.app-shell .topbar .live-dot {
+  background: #28C5B8 !important;
+  box-shadow: 0 0 0 4px rgba(40,197,184,.15) !important;
+}
+.app-shell .topbar .avatar {
+  color: #FFFFFF !important;
+  background: linear-gradient(145deg,#27C6D0,#245DD8) !important;
+  border: 1px solid #C8F7FA !important;
+}
+.app-shell :is(.primary-btn,.form-submit,.settings-save,.feedback-submit,.admin-primary-action,.update-install-btn,.focus-primary-action):not(.library-page *) {
+  color: #FFFFFF !important;
+  background: linear-gradient(110deg,#20C4D0 0%,#1688E8 55%,#244FD6 100%) !important;
+  border: 1px solid rgba(255,255,255,.68) !important;
+  box-shadow: 0 9px 21px rgba(22,119,202,.20), inset 0 1px rgba(255,255,255,.28) !important;
+}
+.app-shell :is(.primary-btn,.form-submit,.settings-save,.feedback-submit,.admin-primary-action,.update-install-btn,.focus-primary-action):hover:not(:disabled):not(.library-page *) {
+  filter: saturate(1.08) brightness(1.04);
+  box-shadow: 0 13px 25px rgba(22,119,202,.24) !important;
+}
+.app-shell :is(.outline-btn,.secondary-btn,.settings-back,.settings-trigger,.account-switcher-trigger,.tab-button,.filter-button):not(.library-page *) {
+  color: #087E9D !important;
+  background: #E4F8FB !important;
+  border-color: #A9DFE9 !important;
+}
+.app-shell :is(.outline-btn,.secondary-btn,.settings-back,.settings-trigger,.account-switcher-trigger,.tab-button,.filter-button).active:not(.library-page *) {
+  color: #FFFFFF !important;
+  background: linear-gradient(110deg,#20C4D0,#1767E8) !important;
+  border-color: #79DDE6 !important;
+}
+.app-shell :is(.section-kicker,.day-head small,.settings-tile small,.update-center-status,.update-release-details strong,.update-progress-label strong):not(.library-page *) {
+  color: #078CA6 !important;
+}
+.app-shell :is(.text-action,.auth-text-btn,.settings-tile-accent,.dashboard-shortcut-cta):not(.library-page *) {
+  color: #087F9F !important;
+}
+.app-shell .mobile-bottom-nav button.active,
+.app-shell .mobile-bottom-nav button[aria-current="page"] {
+  color: #087FA1 !important;
+  background: #E2F7FB !important;
+  border-color: #A8E0EA !important;
+  box-shadow: inset 0 -2px #20BFD0 !important;
+}
+.app-shell .mobile-bottom-nav button.active .mobile-nav-icon,
+.app-shell .mobile-bottom-nav button[aria-current="page"] .mobile-nav-icon {
+  color: #087FA1 !important;
+  background: #D2F2F7 !important;
+}
+
+/* Replace semantic gold/lime icon tiles, numbers, labels and progress colors. */
+.app-shell :is(.stat-icon.gold,.gold,.mini-orbit,.form-plus,.task-number,.quick-symbol,.teacher-index,.admin-student-chevron,.admin-grade-score b,.admin-grade-footer strong,.admin-grade-score small,.ac-overview b,.ac-recipient-heading span,.at-index,.summary-big,.performance-number,.ring-wrap strong,.day-clock strong,.empty-state>span,.distinction,.full-task-body>small,.unit-chip,.record-count):not(.library-page *) {
+  color: #087F9F !important;
+}
+.app-shell :is(.stat-icon.gold,.gold,.mini-orbit,.form-plus,.task-number,.quick-symbol,.teacher-index,.admin-student-chevron,.ac-overview b,.ac-recipient-heading span,.at-index,.unit-chip):not(.library-page *) {
+  background-color: #DDF6FA !important;
+  border-color: #B5E7EF !important;
+}
+.app-shell :is(.stat-icon.gold,.stat-icon.teal,.stat-icon.blue,.stat-icon.violet):not(.library-page *) {
+  color: #087F9F !important;
+  background: linear-gradient(145deg,#E3FAFB,#D9EDFF) !important;
+  border: 1px solid #BCE8EF !important;
+}
+.app-shell .dot-gold,
+.app-shell .subject-dot.dot-gold { background: #18B8C8 !important; }
+.app-shell .distinction,
+.app-shell .progress-report-table td:last-child { color: #0787A6 !important; }
+.app-shell .status.working,
+.app-shell .status.done,
+.app-shell .admin-notice,
+.app-shell .form-notice,
+.app-shell .auth-notice {
+  color: #087F9F !important;
+  background: #E0F6FA !important;
+  border-color: #B5E6ED !important;
+}
+
+/* Focus mode: selected durations, timer ring, goal and activity progress. */
+.app-shell .focus-session-card,
+.app-shell .focus-goal-card,
+.app-shell .focus-stats-card,
+.app-shell .focus-history-card {
+  --focus-aqua: #19B8C9;
+}
+.app-shell :is(.focus-status-mark,.focus-small-heading>span,.focus-history-icon):not(.library-page *) {
+  color: #087F9F !important;
+  background: #DFF6F9 !important;
+  border-color: #A9DFE9 !important;
+}
+.app-shell :is(.focus-duration-picker button.selected,.focus-goal-options button.selected,.focus-history-count):not(.library-page *) {
+  color: #087F9F !important;
+  background: #DDF6FA !important;
+  border-color: #69CBD9 !important;
+  box-shadow: inset 0 0 0 1px rgba(24,184,200,.12) !important;
+}
+.app-shell :is(.focus-active-subject strong,.focus-active-subject small,.focus-timer-inner strong,.focus-timer-inner small,.focus-goal-value strong,.focus-stat-row strong,.focus-history-item>b):not(.library-page *) {
+  color: #087F9F !important;
+}
+.app-shell .focus-timer-ring {
+  background: conic-gradient(#19B8C9 var(--progress, 0%),#DCEBF4 0) !important;
+  box-shadow: 0 12px 35px rgba(22,139,177,.14), inset 0 0 0 1px rgba(255,255,255,.55) !important;
+}
+.app-shell .focus-timer-inner {
+  border-color: #B9DDE8 !important;
+  background: radial-gradient(circle at 50% 35%,#F7FEFF,#E0F3F8 78%) !important;
+  box-shadow: inset 0 3px 18px rgba(28,118,154,.08) !important;
+}
+.app-shell :is(.focus-goal-track,.focus-history-track,.focus-progress-track):not(.library-page *) {
+  background: #D9EBF2 !important;
+}
+.app-shell :is(.focus-goal-track i,.focus-history-track i,.focus-progress-track i):not(.library-page *) {
+  background: linear-gradient(90deg,#25C7D0,#1767E8) !important;
+}
+.app-shell :is(.focus-goal-value,.focus-stat-row,.focus-history-item):not(.library-page *) {
+  border-color: #D4E9F0 !important;
+}
+
+/* Academic progress and reports: charts, percentage values and selected periods. */
+.app-shell :is(.progress-report-period button.selected,.progress-report-best-tag,.progress-report-metric-icon,.progress-report-focus-symbol):not(.library-page *) {
+  color: #087F9F !important;
+  background: #DDF6FA !important;
+  border-color: #AFE1EA !important;
+}
+.app-shell :is(.progress-report-metric>strong,.progress-report-chart-column>strong,.progress-report-focus-value strong,.progress-report-subject-info>b,.progress-report-insight>span,.progress-report-insight b,.progress-report-table td:last-child):not(.library-page *) {
+  color: #0787A6 !important;
+}
+.app-shell :is(.progress-report-chart-track,.progress-report-focus-track,.progress-report-subject-track):not(.library-page *) {
+  background: #DCEBF2 !important;
+}
+.app-shell :is(.progress-report-chart-track i,.progress-report-focus-track i,.progress-report-subject-track i):not(.library-page *) {
+  background: linear-gradient(90deg,#23C4CD,#2475E2) !important;
+  box-shadow: none !important;
+}
+.app-shell .progress-report-focus-track,
+.app-shell .progress-report-subject-track { background: #DCEBF2 !important; }
+.app-shell .progress-report-trend-note.is-negative b { color: #C05D73 !important; }
+
+/* Alarm centre: time values, selected days, permission notes and ringing actions. */
+.app-shell :is(.alarm-hero h2 em,.alarm-hero-stats b,.alarm-clock-face span,.alarm-time b,.alarm-permission-note>span,.alarm-ringing-card>span,.alarm-ringing-card p,.alarm-permission-status,.alarm-cloud-status,.alarm-ringtone-preview):not(.library-page *) {
+  color: #087F9F !important;
+}
+.app-shell :is(.alarm-clock-face,.alarm-form-icon,.alarm-ringing-icon,.alarm-days button.selected,.alarm-count,.alarm-edit,.alarm-ringtone-preview,.alarm-ringing-actions button:last-child):not(.library-page *) {
+  color: #087F9F !important;
+  background: #DDF6FA !important;
+  border-color: #A9DFE9 !important;
+}
+.app-shell .alarm-days button.selected {
+  box-shadow: inset 0 0 0 1px rgba(24,184,200,.16) !important;
+}
+.app-shell .alarm-ringing-actions button:last-child {
+  color: #FFFFFF !important;
+  background: linear-gradient(110deg,#20C4D0,#1767E8) !important;
+  border-color: #83DCE6 !important;
+}
+.app-shell .alarm-message {
+  color: #087F9F !important;
+  background: #E2F7FA !important;
+  border-color: #B6E7ED !important;
+}
+
+/* Settings, update preferences, and account-level status markers. */
+.app-shell :is(.settings-tile>span.settings-tile-icon,.settings-tile-accent>span.settings-tile-icon,.settings-tile-feedback>span.settings-tile-icon):not(.library-page *) {
+  color: #087F9F !important;
+  background: linear-gradient(145deg,#DDF8FA,#DCEEFF) !important;
+  border-color: #B6E6EC !important;
+}
+.app-shell :is(.settings-update-indicator,.settings-page .settings-detail>.section-kicker):not(.library-page *) {
+  color: #FFFFFF !important;
+  background: linear-gradient(110deg,#19B8C9,#1767E8) !important;
+  border-color: #B8EEF2 !important;
+}
+.app-shell :is(.settings-back,.settings-save,.settings-detail .primary-btn,.update-permission-actions .outline-btn):not(.library-page *) {
+  color: #FFFFFF !important;
+  background: linear-gradient(110deg,#20C4D0,#1767E8) !important;
+  border-color: #A7E9EF !important;
+}
+.app-shell .settings-page .age-display {
+  background: linear-gradient(120deg,#DDF8FA,#DDEBFF) !important;
+  border-color: #B6E5ED !important;
+}
+.app-shell .settings-page .age-display :is(span,strong,small) { color: #174F75 !important; }
+.app-shell .settings-page .settings-info-list article:before { background: #1CB9C9 !important; }
+.app-shell .settings-page .settings-notice,
+.app-shell .settings-page .settings-disclaimer {
+  color: #245875 !important;
+  background: #E3F6FA !important;
+  border-color: #B8E4EC !important;
+}
+.app-shell .settings-page .update-preference-row input { accent-color: #16AFC4 !important; }
+.app-shell .settings-page .settings-field :is(input,select):focus {
+  border-color: #35BFD0 !important;
+  box-shadow: 0 0 0 3px rgba(24,184,200,.15) !important;
+}
+
+/* Feedback and administrator workspaces. */
+.app-shell :is(.feedback-kicker,.feedback-report-stars,.feedback-rating button.selected,.feedback-toolbar,.feedback-admin-toolbar,.feedback-report-category,.feedback-report-status,.ac-overview b,.ac-recipient-heading span,.ac-upload-progress-head>strong,.ac-section-edit-head b,.ac-sections-heading b,.ac-structured-heading b,.ac-entry-head b,.at-index,.at-add-form h4):not(.library-page *) {
+  color: #087F9F !important;
+}
+.app-shell :is(.feedback-heading-icon,.feedback-admin-shield,.feedback-rating button.selected,.feedback-report-category,.feedback-report-status,.ac-upload-progress):not(.library-page *) {
+  background: #DDF6FA !important;
+  border-color: #B4E5ED !important;
+}
+.app-shell :is(.feedback-submit,.feedback-lock-button):not(.library-page *) {
+  color: #FFFFFF !important;
+  background: linear-gradient(110deg,#20C4D0,#1767E8) !important;
+  border-color: #A7E9EF !important;
+}
+.app-shell :is(.admin-notice,.admin-student-tag,.admin-section-heading h2,.admin-grade-score b,.admin-grade-footer strong,.admin-grade-score small,.admin-student-chevron):not(.library-page *) {
+  color: #087F9F !important;
+}
+.app-shell .admin-student-avatar,
+.app-shell .admin-student-chevron {
+  background: #DDF6FA !important;
+  border-color: #B4E5ED !important;
+}
+.app-shell :is(.ac-upload-progress-track>span,.book-upload-progress i):not(.library-page *) {
+  background: linear-gradient(90deg,#25C7D0,#1767E8) !important;
+}
+
+/* Student content, assessment markers and schedule chips. */
+.app-shell :is(.sc-unit summary strong,.sc-unit-block h4,.sc-section-detail>summary>strong,.sc-exam-date,.sc-exam-table td:nth-child(2),.tomorrow-kicker,.tomorrow-toggle b,.tomorrow-summary-icon,.tomorrow-period,.tomorrow-no-lessons>span):not(.library-page *) {
+  color: #087F9F !important;
+}
+.app-shell :is(.sc-exam-date,.tomorrow-toggle b,.tomorrow-summary-icon,.tomorrow-period):not(.library-page *) {
+  background: #DDF6FA !important;
+  border-color: #B4E5ED !important;
+}
+.app-shell .tomorrow-period { background: #E3F8FA !important; }
+.app-shell .tomorrow-summary-icon { border-radius: 11px !important; }
+
+/* Generic focus rings and accessible form-control accents. */
+.app-shell :is(input[type="checkbox"],input[type="radio"],progress) { accent-color: #16AFC4 !important; }
+.app-shell :is(button,a,input,select,textarea):focus-visible {
+  outline-color: #16B9C9 !important;
+}
+.app-shell :is(.progress-track i,.update-progress-track i,.ac-upload-progress-track>span):not(.library-page *) {
+  background: linear-gradient(90deg,#25C7D0,#1767E8) !important;
+}
+.app-shell :is(.criteria-head,.records-table th):not(.library-page *) {
+  border-color: #B9E2EC !important;
+}
+.app-shell :is(.criteria-row .distinction,.criteria-row b,.record-count):not(.library-page *) {
+  color: #087F9F !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell * { scroll-behavior: auto !important; }
+}
