@@ -22,6 +22,7 @@ import {
   waitForAuthReady,
 } from './firebase';
 import type { SavedAccount } from './firebase';
+import './auth-portal.css';
 
 type Props = { children: (user: User) => ReactNode };
 
@@ -49,6 +50,8 @@ export default function AuthGate({ children }: Props) {
   const [studentName, setStudentName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [authTheme, setAuthTheme] = useState<'light' | 'dark'>('light');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>(() => getSavedAccounts());
@@ -211,8 +214,21 @@ export default function AuthGate({ children }: Props) {
 
   if (user && !user.emailVerified) {
     return (
-      <main className="auth-screen" dir="rtl">
-        <section className="auth-card">
+      <main className={`auth-screen auth-portal auth-theme-${authTheme}`} dir="rtl">
+        <button
+          className="auth-theme-toggle"
+          type="button"
+          onClick={() => setAuthTheme(current => current === 'light' ? 'dark' : 'light')}
+          aria-label={authTheme === 'light' ? 'تفعيل الوضع الداكن' : 'تفعيل الوضع الفاتح'}
+          title={authTheme === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح'}
+        >
+          {authTheme === 'light' ? (
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.1 15.2A8.6 8.6 0 0 1 8.8 3.9 8.8 8.8 0 1 0 20.1 15.2Z" fill="currentColor"/></svg>
+          ) : (
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="1.8"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
+          )}
+        </button>
+        <section className="auth-card auth-verification-card">
           <div className="auth-brand"><span className="auth-brand-mark"><svg viewBox="0 0 48 48" role="img" aria-label="EduTrack"><path d="M8 12.5c6.2-3.1 12-2.5 16 1.4v24c-4-3.9-9.8-4.5-16-1.4zM40 12.5c-6.2-3.1-12-2.5-16 1.4v24c4-3.9 9.8-4.5 16-1.4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11.5 19.5c3.5-1.1 6.7-.7 9.5 1.2M36.5 19.5c-3.5-1.1-6.7-.7-9.5 1.2M18 10.5 24 5l6 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>EduTrack</b><small>منصة التعليم المتكاملة</small></div></div>
           <div className="auth-heading">
             <span className="section-kicker">خطوة أمان مطلوبة</span>
@@ -237,35 +253,96 @@ export default function AuthGate({ children }: Props) {
   }
 
   return (
-    <main className="auth-screen" dir="rtl">
-      <section className="auth-card">
-        <div className="auth-brand"><span className="auth-brand-mark"><svg viewBox="0 0 48 48" role="img" aria-label="EduTrack"><path d="M8 12.5c6.2-3.1 12-2.5 16 1.4v24c-4-3.9-9.8-4.5-16-1.4zM40 12.5c-6.2-3.1-12-2.5-16 1.4v24c4-3.9 9.8-4.5 16-1.4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11.5 19.5c3.5-1.1 6.7-.7 9.5 1.2M36.5 19.5c-3.5-1.1-6.7-.7-9.5 1.2M18 10.5 24 5l6 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>EduTrack</b><small>منصة التعليم المتكاملة</small></div></div>
-        <div className="auth-heading">
-          <span className="section-kicker">مساحة الطالب الخاصة</span>
-          <h1>{mode === 'login' ? 'مرحباً بعودتك' : 'أنشئ حسابك'}</h1>
-          <p>{mode === 'login' ? 'سجّل الدخول للوصول إلى جدولك وعلاماتك وبياناتك.' : 'أنشئ حساباً لحفظ بياناتك الدراسية بشكل مستقل وآمن.'}</p>
+    <main className={`auth-screen auth-portal auth-theme-${authTheme}`} dir="rtl">
+      <button
+          className="auth-theme-toggle"
+          type="button"
+          onClick={() => setAuthTheme(current => current === 'light' ? 'dark' : 'light')}
+          aria-label={authTheme === 'light' ? 'تفعيل الوضع الداكن' : 'تفعيل الوضع الفاتح'}
+          title={authTheme === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح'}
+        >
+          {authTheme === 'light' ? (
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.1 15.2A8.6 8.6 0 0 1 8.8 3.9 8.8 8.8 0 1 0 20.1 15.2Z" fill="currentColor"/></svg>
+          ) : (
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="1.8"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
+          )}
+        </button>
+      <section className="auth-card auth-login-card">
+        <div className="auth-brand">
+          <span className="auth-brand-mark">
+            <svg viewBox="0 0 48 48" role="img" aria-label="EduTrack">
+              <path d="M8 12.5c6.2-3.1 12-2.5 16 1.4v24c-4-3.9-9.8-4.5-16-1.4zM40 12.5c-6.2-3.1-12-2.5-16 1.4v24c4-3.9 9.8-4.5 16-1.4z" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round"/>
+              <path d="M11.5 19.5c3.5-1.1 6.7-.7 9.5 1.2M36.5 19.5c-3.5-1.1-6.7-.7-9.5 1.2M18 10.5 24 5l6 5.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </span>
+          <div><b>EduTrack</b><small>المنصة التعليمية الرقمية الأردنية</small></div>
         </div>
-        <form onSubmit={submit}>
-          {mode === 'signup' && <label className="auth-label">اسم المستخدم
-            <input type="text" autoComplete="username" minLength={3} maxLength={20} required value={username} onChange={e => setUsername(e.target.value.replace(/[^a-zA-Z0-9._]/g, '').toLowerCase())} placeholder="مثال: ahmad2026" />
-            <small>يجب أن يكون فريداً، ويُستخدم كاسم تعريفي داخل EduTrack.</small>
-          </label>}
-          {mode === 'signup' && <label className="auth-label">اسم الطالب
-            <input type="text" autoComplete="name" maxLength={80} required value={studentName} onChange={e => setStudentName(e.target.value)} placeholder="اكتب الاسم الكامل" />
-          </label>}
-          <label className="auth-label">البريد الإلكتروني
-            <input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" />
+
+        <div className="auth-heading">
+          <span className="auth-kicker">مساحتك التعليمية الخاصة</span>
+          <h1>{mode === 'login' ? 'مرحباً بعودتك' : 'أنشئ حسابك'}</h1>
+          <p>{mode === 'login' ? 'سجّل الدخول للمتابعة والوصول إلى مسارك الدراسي.' : 'أنشئ حسابك وابدأ بتنظيم تجربتك الدراسية.'}</p>
+        </div>
+
+        <form className="auth-form" onSubmit={submit}>
+          {mode === 'signup' && (
+            <label className="auth-label">
+              <span>اسم المستخدم</span>
+              <input type="text" autoComplete="username" minLength={3} maxLength={20} required value={username} onChange={e => setUsername(e.target.value.replace(/[^a-zA-Z0-9._]/g, '').toLowerCase())} placeholder="مثال: ahmad2026" />
+              <small>من 3 إلى 20 خانة، بالأحرف الإنجليزية والأرقام والنقطة أو الشرطة السفلية.</small>
+            </label>
+          )}
+          {mode === 'signup' && (
+            <label className="auth-label">
+              <span>اسم الطالب</span>
+              <input type="text" autoComplete="name" maxLength={80} required value={studentName} onChange={e => setStudentName(e.target.value)} placeholder="اكتب الاسم الكامل" />
+            </label>
+          )}
+
+          <label className="auth-label auth-field">
+            <span>البريد الإلكتروني</span>
+            <div className="auth-input-shell">
+              <svg className="auth-input-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.5-4 3.1-6 7.5-6s7 2 7.5 6Z"/></svg>
+              <input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" />
+            </div>
           </label>
-          <label className="auth-label">كلمة المرور
-            <input type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="6 أحرف على الأقل" />
+
+          <label className="auth-label auth-field">
+            <span>كلمة المرور</span>
+            <div className="auth-input-shell">
+              <svg className="auth-input-icon auth-lock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2.2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
+              <input type={showPassword ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" />
+              <button className="auth-password-toggle" type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} title={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>
+                {showPassword ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.7 2.7"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5.2 0 8.7 4.2 9.5 7-.3 1-1.1 2.2-2.3 3.3M6.2 6.3C3.9 7.8 2.8 10.1 2.5 12c.5 2.8 4 7 9.5 7 1.2 0 2.3-.2 3.3-.6"/></svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+                )}
+              </button>
+            </div>
+            {mode === 'signup' && <small>استخدم 6 أحرف على الأقل.</small>}
           </label>
+
+          {mode === 'login' && (
+            <div className="auth-form-meta">
+              <button className="auth-text-btn" type="button" onClick={resetPassword} disabled={busy}>نسيت كلمة المرور؟</button>
+            </div>
+          )}
+
           {notice && <p className="auth-notice" role="status">{notice}</p>}
-          <button className="primary-btn auth-submit" type="submit" disabled={busy}>{busy ? 'يرجى الانتظار…' : mode === 'login' ? 'تسجيل الدخول' : 'إنشاء الحساب'} <span>←</span></button>
+
+          <button className="primary-btn auth-submit" type="submit" disabled={busy}>
+            <span className="auth-submit-label">{busy ? 'يرجى الانتظار…' : mode === 'login' ? 'تسجيل الدخول' : 'إنشاء الحساب'}</span>
+            <span className="auth-submit-arrow" aria-hidden="true">←</span>
+          </button>
         </form>
-        {mode === 'login' && <button className="auth-text-btn" type="button" onClick={resetPassword} disabled={busy}>نسيت كلمة المرور؟</button>}
+
         {mode === 'login' && savedAccounts.length > 0 && (
-          <section className="saved-accounts" aria-label="الحسابات المحفوظة">
-            <div className="saved-accounts-heading"><b>حسابات محفوظة على هذا الجهاز</b><small>اختر حسابك للمتابعة دون إعادة إدخال كلمة المرور إذا كانت جلسته نشطة.</small></div>
+          <section className="saved-accounts auth-saved-accounts" aria-label="الحسابات المحفوظة">
+            <div className="saved-accounts-heading">
+              <b>حسابات محفوظة على هذا الجهاز</b>
+              <small>اختر حساباً للمتابعة إذا كانت جلسته ما تزال نشطة.</small>
+            </div>
             <div className="saved-accounts-list">
               {savedAccounts.map(account => (
                 <button className="saved-account-item" type="button" key={account.appName} onClick={() => void chooseSavedAccount(account)} disabled={busy}>
@@ -280,10 +357,15 @@ export default function AuthGate({ children }: Props) {
 
         <div className="auth-switch">
           {mode === 'login' ? 'ليس لديك حساب؟' : 'لديك حساب بالفعل؟'}
-          <button type="button" onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setNotice(''); }}> {mode === 'login' ? 'إنشاء حساب جديد' : 'تسجيل الدخول'}</button>
+          <button type="button" onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setShowPassword(false); setNotice(''); }}>
+            {mode === 'login' ? 'إنشاء حساب جديد' : 'تسجيل الدخول'}
+          </button>
         </div>
-        <p className="auth-privacy">بيانات كل حساب الدراسيّة منفصلة عن حسابات الطلاب الآخرين.</p>
+
+        <p className="auth-privacy"><span className="auth-privacy-mark">✓</span> بياناتك الدراسية محفوظة ضمن حسابك الخاص.</p>
+        <div className="auth-portal-footer">تعلّم <i>•</i> نظّم <i>•</i> تقدّم</div>
       </section>
     </main>
   );
+}
 }
