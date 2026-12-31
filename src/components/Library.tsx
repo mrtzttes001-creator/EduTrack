@@ -1142,7 +1142,11 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
               <div><span className="section-kicker">مكتبتك الخاصة</span><h2>ملفاتك وملخصاتك</h2></div>
               <small>{books.filter(book => book.subject === selectedSubject).length} ملف</small>
             </div>
-            <label className="primary-btn book-action private-upload-label">
+            <label
+              className={`primary-btn book-action private-upload-label et-progress-button${saving ? ' is-progress' : ''}`}
+              style={saving ? { '--et-progress': saveProgress + '%' } as CSSProperties : undefined}
+              aria-busy={saving}
+            >
               {saving ? 'جارٍ حفظ ملفاتك ' + saveProgress + '%' : '＋ إضافة كتاب أو ملخص PDF'}
               <input type="file" accept="application/pdf,.pdf" multiple disabled={saving}
                 onChange={event => {
