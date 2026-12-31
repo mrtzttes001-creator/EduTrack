@@ -1,6 +1,13 @@
 export type SchoolSubject = { id: string; name: string };
 export type SchoolTeacher = { id: string; name: string; subjectId: string };
-export type SchoolDirectory = { subjects: SchoolSubject[]; teachers: SchoolTeacher[] };
+export type SchoolRecord = { id: string; name: string; governorate: string; active: boolean };
+export type SchoolDirectory = {
+  subjects: SchoolSubject[];
+  teachers: SchoolTeacher[];
+  schools: SchoolRecord[];
+  specializations: string[];
+  sections: string[];
+};
 
 export const DEFAULT_SCHOOL_DIRECTORY: SchoolDirectory = {
   subjects: [
@@ -21,6 +28,9 @@ export const DEFAULT_SCHOOL_DIRECTORY: SchoolDirectory = {
     { id: 'teacher-mousa', name: 'الأستاذ موسى', subjectId: 'english' },
     { id: 'teacher-amer', name: 'الأستاذ عامر', subjectId: 'business-finance' },
   ],
+  schools: [],
+  specializations: ['الهندسة', 'تكنولوجيا المعلومات', 'الأعمال', 'الشعر والجمال'],
+  sections: ['أ', 'ب', 'ج', 'د', 'هـ', 'و'],
 };
 
 export function normalizeSchoolDirectory(value: unknown): SchoolDirectory {
@@ -34,7 +44,23 @@ export function normalizeSchoolDirectory(value: unknown): SchoolDirectory {
     ? data.teachers.filter(item => item && typeof item.id === 'string' && typeof item.name === 'string' && item.name.trim())
       .map(item => ({ ...item, subjectId: subjectIds.has(item.subjectId) ? item.subjectId : '' }))
     : DEFAULT_SCHOOL_DIRECTORY.teachers;
-  return { subjects, teachers };
+  const schools = Array.isArray(data.schools)
+    ? data.schools.filter(item => item && typeof item.id === 'string'
+      && typeof item.name === 'string' && item.name.trim())
+      .map(item => ({
+        id: item.id,
+        name: item.name.trim(),
+        governorate: typeof item.governorate === 'string' ? item.governorate.trim() : '',
+        active: item.active !== false,
+      }))
+    : DEFAULT_SCHOOL_DIRECTORY.schools;
+  const cleanOptions = (value: unknown, fallback: string[]) => Array.isArray(value)
+    ? [...new Set(value.filter((item): item is string => typeof item === 'string')
+      .map(item => item.trim()).filter(Boolean))]
+    : fallback;
+  const specializations = cleanOptions(data.specializations, DEFAULT_SCHOOL_DIRECTORY.specializations);
+  const sections = cleanOptions(data.sections, DEFAULT_SCHOOL_DIRECTORY.sections);
+  return { subjects, teachers, schools, specializations, sections };
 }
 
 const LEGACY_SUBJECT_IDS: Record<string, string> = {
