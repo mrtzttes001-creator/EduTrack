@@ -6,7 +6,7 @@ import { DEFAULT_SCHOOL_DIRECTORY, normalizeSchoolDirectory } from '../school-di
 import type { SchoolDirectory, SchoolRecord } from '../school-directory';
 import './admin-academic-structure.css';
 
-type Tab = 'schools' | 'specializations' | 'sections';
+type Tab = 'overview' | 'schools' | 'specializations' | 'sections';
 
 function makeId(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -33,7 +33,7 @@ export default function AdminAcademicStructure({ adminUid, emailVerified }: { ad
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [tab, setTab] = useState<Tab>('schools');
+  const [tab, setTab] = useState<Tab>('overview');
   const [schoolName, setSchoolName] = useState('');
   const [governorate, setGovernorate] = useState('');
   const [specializationName, setSpecializationName] = useState('');
@@ -228,21 +228,33 @@ export default function AdminAcademicStructure({ adminUid, emailVerified }: { ad
       <div className="page-intro">
         <span className="section-kicker">ACADEMIC DIRECTORY · EDUTRACK</span>
         <h1>إدارة المدارس والمسارات</h1>
-        <p>أنشئ المدارس، واضبط تخصصات المسار المهني والتقني، وحدد الشعب المتاحة في قوائم تسجيل الطلاب.</p>
+        <p>اختر القسم الذي تريد إدارته. تظهر أدوات كل قسم في صفحة مستقلة لتبقى الإدارة واضحة ومنظمة.</p>
       </div>
 
-      <div className="academic-directory-summary">
+      {tab === 'overview' && <div className="academic-directory-summary">
         <article><span>المدارس النشطة</span><strong>{activeSchools.length}</strong></article>
         <article><span>التخصصات</span><strong>{directory.specializations.length}</strong></article>
         <article><span>الشعب المتاحة</span><strong>{directory.sections.length}</strong></article>
-      </div>
+      </div>}
 
       <div className="academic-directory-card">
-        <div className="academic-directory-tabs" role="tablist" aria-label="أقسام إدارة الهيكل الأكاديمي">
-          <button type="button" role="tab" aria-selected={tab === 'schools'} className={tab === 'schools' ? 'is-active' : ''} onClick={() => setTab('schools')}>المدارس</button>
-          <button type="button" role="tab" aria-selected={tab === 'specializations'} className={tab === 'specializations' ? 'is-active' : ''} onClick={() => setTab('specializations')}>التخصصات</button>
-          <button type="button" role="tab" aria-selected={tab === 'sections'} className={tab === 'sections' ? 'is-active' : ''} onClick={() => setTab('sections')}>الشعب</button>
-        </div>
+        {loading ? null : tab === 'overview' ? <div className="academic-directory-hub" role="navigation" aria-label="أقسام إدارة المدارس">
+          <button type="button" className="academic-directory-hub-card" onClick={() => setTab('schools')}>
+            <span className="academic-directory-hub-icon">01</span>
+            <span className="academic-directory-hub-copy"><b>دليل المدارس</b><small>إضافة المدارس وتعديل أسمائها ومحافظاتها وحالة نشاطها.</small></span>
+            <strong>{directory.schools.length}</strong>
+          </button>
+          <button type="button" className="academic-directory-hub-card" onClick={() => setTab('specializations')}>
+            <span className="academic-directory-hub-icon">02</span>
+            <span className="academic-directory-hub-copy"><b>التخصصات المهنية والتقنية</b><small>تنظيم التخصصات التي تظهر لطلاب المسار المهني والتقني.</small></span>
+            <strong>{directory.specializations.length}</strong>
+          </button>
+          <button type="button" className="academic-directory-hub-card" onClick={() => setTab('sections')}>
+            <span className="academic-directory-hub-icon">03</span>
+            <span className="academic-directory-hub-copy"><b>الشعب الدراسية</b><small>إدارة تسميات الشعب المستخدمة في تسجيل الطلاب.</small></span>
+            <strong>{directory.sections.length}</strong>
+          </button>
+        </div> : <button type="button" className="academic-directory-back" onClick={() => setTab('overview')}>← العودة إلى أقسام الإدارة</button>}
 
         {loading ? <div className="academic-directory-empty">جارٍ تحميل الهيكل الأكاديمي…</div> : <>
           {tab === 'schools' && <div className="academic-directory-panel">

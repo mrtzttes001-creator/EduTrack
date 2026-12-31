@@ -932,3 +932,28 @@ body {
 }
 @media(max-width:760px) and (prefers-reduced-motion:reduce){.app-shell .sidebar{transition:none!important}.app-shell .mobile-bottom-nav button{transition:none!important}}
 @media(max-width:760px){.app-shell .mobile-scrim{position:fixed!important;inset:0!important;z-index:105!important;background:rgba(23,23,23,.36)!important;backdrop-filter:blur(2px)}}
+
+/* Mobile administration: keep the main strip to four high-priority destinations. */
+@media(max-width:760px){
+ .app-shell.admin-shell .mobile-bottom-nav{
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;background:#e8f6f8!important;
+  border-color:#bddfe4!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  box-shadow:0 8px 24px rgba(36,103,119,.13)!important;
+ }
+ .app-shell.admin-shell .mobile-bottom-nav button.active,
+ .app-shell.admin-shell .mobile-bottom-nav button[aria-current="page"]{
+  color:#087f91!important;background:#d2eef2!important;border-color:#9fd6de!important;box-shadow:none!important;
+ }
+ .app-shell.admin-shell .mobile-bottom-nav button.active .mobile-nav-icon,
+ .app-shell.admin-shell .mobile-bottom-nav button[aria-current="page"] .mobile-nav-icon{background:#c0e7ec!important}
+ .mobile-more-layer{position:fixed;inset:0;z-index:94;background:rgba(29,74,86,.22)}
+ .mobile-more-sheet{position:fixed;right:12px;left:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:95;display:grid;gap:8px;padding:15px;border:1px solid #b9dfe4;border-radius:20px;background:#f0fafb;box-shadow:0 16px 42px rgba(27,91,106,.2);direction:rtl}
+ .mobile-more-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:2px 2px 8px}
+ .mobile-more-heading>div{display:grid;gap:5px}
+ .mobile-more-heading b{color:#174b5a;font-size:14px}
+ .mobile-more-heading small{color:#64828a;font-size:10px;line-height:1.7}
+ .mobile-more-heading button{width:32px;height:32px;border:1px solid #c8e1e5;border-radius:10px;background:#e2f3f5;color:#286b78;font-size:20px}
+ .mobile-more-option{display:grid;gap:4px;padding:12px 13px;border:1px solid #d2e8eb;border-radius:13px;background:#f8fcfc;color:#174b5a;text-align:right}
+ .mobile-more-option span{font-size:12px;font-weight:800}
+ .mobile-more-option small{color:#6b8991;font-size:10px}
+}

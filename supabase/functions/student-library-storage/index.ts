@@ -164,15 +164,24 @@ const LIBRARY_SUBJECTS = new Set([
   "اللغة الإنجليزية",
 ]);
 
-function metadata(body: Record<string, unknown>) {
+function metadata(body: Record<string, unknown>, requireTeacher = false) {
   const id = validateBookId(body.bookId);
   const title = cleanText(body.title, 180);
   const subject = cleanText(body.subject, 80);
   if (!LIBRARY_SUBJECTS.has(subject)) throw new Error("INVALID_BOOK_SUBJECT");
+  const educationSystem = body.educationSystem === undefined ? "academic" : body.educationSystem;
+  if (educationSystem !== "academic" && educationSystem !== "vocational_technical") throw new Error("INVALID_BOOK_EDUCATION_SYSTEM");
   const grade = cleanText(body.grade, 40);
-  if (!["الحادي عشر", "جميع الصفوف"].includes(grade)) throw new Error("INVALID_BOOK_GRADE");
+  const academicGrades = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+  const vocationalGrades = ["10", "11", "12"];
+  const validGrades = educationSystem === "academic" ? academicGrades : vocationalGrades;
+  const legacyAcademicGrade = educationSystem === "academic" && grade === "الحادي عشر";
+  if (grade !== "جميع الصفوف" && !validGrades.includes(grade) && !legacyAcademicGrade) throw new Error("INVALID_BOOK_GRADE");
+  const teacherId = cleanText(body.teacherId ?? "", 128, false);
+  const teacherName = cleanText(body.teacherName ?? "", 100, false);
+  if ((requireTeacher && (!teacherId || !teacherName)) || Boolean(teacherId) !== Boolean(teacherName)) throw new Error("INVALID_BOOK_TEACHER");
   const description = cleanText(body.description ?? "", 500, false);
-  return { id, title, subject, grade, description, storage_path: "shared/" + id + ".pdf" };
+  return { id, title, subject, grade, description, education_system: educationSystem, teacher_id: teacherId, teacher_name: teacherName, storage_path: "shared/" + id + ".pdf" };
 }
 
 function isAdmin(user: VerifiedUser): boolean {
@@ -226,9 +235,19 @@ Deno.serve(async (request: Request) => {
     if (action === "student-list" || action === "admin-list") {
       if (action === "admin-list" && !isAdmin(user)) return respond(403, { error: "ADMIN_REQUIRED" }, origin);
       let query = supabase.from("shared_library_books").select(
-        "id,title,subject,grade,description,file_size,published,created_at,updated_at",
+        "id,title,subject,grade,description,education_system,teacher_id,teacher_name,file_size,published,created_at,updated_at",
       );
-      if (action === "student-list") query = query.eq("published", true).in("grade", ["الحادي عشر", "جميع الصفوف"]);
+      if (action === "student-list") {
+        // Keep older mobile clients working during OTA rollout: their previous filter was Grade 11 academic.
+        const educationSystem = body.educationSystem === undefined ? "academic" : body.educationSystem;
+        const grade = body.grade === undefined ? "11" : cleanText(body.grade, 2);
+        const validGrades = educationSystem === "academic" ? ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
+          : educationSystem === "vocational_technical" ? ["10", "11", "12"] : [];
+        if (!validGrades.includes(grade)) return respond(400, { error: "INVALID_STUDENT_ACADEMIC_FILTER" }, origin);
+        const matchingGrades = [grade, "جميع الصفوف"];
+        if (educationSystem === "academic" && grade === "11") matchingGrades.push("الحادي عشر");
+        query = query.eq("published", true).eq("education_system", educationSystem).in("grade", matchingGrades);
+      }
       const { data, error } = await query.order("subject", { ascending: true }).order("title", { ascending: true });
       if (error) {
         console.error("Shared-library listing failed.", error.message);
@@ -239,7 +258,7 @@ Deno.serve(async (request: Request) => {
 
     if (action === "create-shared-upload-url") {
       if (!isAdmin(user)) return respond(403, { error: "ADMIN_REQUIRED" }, origin);
-      const book = metadata(body);
+      const book = metadata(body, true);
       const fileSize = Number(body.fileSize);
       if (!Number.isInteger(fileSize) || fileSize < 8 || fileSize > MAX_PDF_BYTES) {
         return respond(400, { error: "BOOK_FILE_SIZE_INVALID" }, origin);
@@ -254,7 +273,7 @@ Deno.serve(async (request: Request) => {
 
     if (action === "publish-shared-book") {
       if (!isAdmin(user)) return respond(403, { error: "ADMIN_REQUIRED" }, origin);
-      const book = metadata(body);
+      const book = metadata(body, true);
       const fileSize = Number(body.fileSize);
       if (!Number.isInteger(fileSize) || fileSize < 8 || fileSize > MAX_PDF_BYTES) {
         return respond(400, { error: "BOOK_FILE_SIZE_INVALID" }, origin);
@@ -264,7 +283,7 @@ Deno.serve(async (request: Request) => {
       const { data, error } = await supabase.from("shared_library_books").insert({
         ...book, file_size: fileSize, content_type: "application/pdf",
         published: true, created_by: user.uid, updated_at: new Date().toISOString(),
-      }).select("id,title,subject,grade,description,file_size,published,created_at,updated_at").single();
+      }).select("id,title,subject,grade,description,education_system,teacher_id,teacher_name,file_size,published,created_at,updated_at").single();
       if (error) {
         console.error("Could not publish shared-library book.", error.message);
         return respond(409, { error: "BOOK_METADATA_SAVE_FAILED" }, origin);
@@ -274,12 +293,13 @@ Deno.serve(async (request: Request) => {
 
     if (action === "update-shared-book") {
       if (!isAdmin(user)) return respond(403, { error: "ADMIN_REQUIRED" }, origin);
-      const book = metadata(body);
+      const book = metadata(body, false);
       if (typeof body.published !== "boolean") return respond(400, { error: "INVALID_PUBLISH_STATE" }, origin);
       const { data, error } = await supabase.from("shared_library_books").update({
         title: book.title, subject: book.subject, grade: book.grade, description: book.description,
+        education_system: book.education_system, teacher_id: book.teacher_id, teacher_name: book.teacher_name,
         published: body.published, updated_at: new Date().toISOString(),
-      }).eq("id", book.id).select("id,title,subject,grade,description,file_size,published,created_at,updated_at").single();
+      }).eq("id", book.id).select("id,title,subject,grade,description,education_system,teacher_id,teacher_name,file_size,published,created_at,updated_at").single();
       if (error || !data) {
         console.error("Could not update shared-library book.", error?.message);
         return respond(404, { error: "BOOK_UPDATE_FAILED" }, origin);
@@ -353,7 +373,7 @@ Deno.serve(async (request: Request) => {
     const message = error instanceof Error ? error.message : "UNKNOWN_ERROR";
     const status = message === "AUTH_REQUIRED" ? 401
       : message === "VERIFIED_USER_REQUIRED" ? 403
-      : message === "INVALID_BOOK_ID" || message === "INVALID_BOOK_METADATA" ? 400
+      : message.startsWith("INVALID_BOOK_") ? 400
       : 401;
     return respond(status, { error: status === 401 ? "AUTHENTICATION_FAILED" : message }, origin);
   }

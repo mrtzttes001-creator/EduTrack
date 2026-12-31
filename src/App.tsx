@@ -117,6 +117,7 @@ function Icon({ name }: { name: string }) {
     refresh: 'M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3',
     alarm: 'M12 8v4l2.5 2.5M5.6 3.8 3 6.5M18.4 3.8 21 6.5M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0',
     focus: 'M12 3v3m0 12v3M3 12h3m12 0h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+    more: 'M5 12h.01M12 12h.01M19 12h.01',
     message: 'M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4zM8 9h8M8 13h5',
     settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.02a1.7 1.7 0 0 0-1.78.55l-.05.07h-3.4l-.04-.08a1.7 1.7 0 0 0-1.55-1.03h-.1l-2.95-1.7.02-.08a1.7 1.7 0 0 0-.55-1.78l-.07-.05v-3.4l.08-.04a1.7 1.7 0 0 0 1.03-1.55v-.1l1.7-2.95.08.02a1.7 1.7 0 0 0 1.78-.55l.05-.07h3.4l.04.08a1.7 1.7 0 0 0 1.55 1.03h.1l2.95 1.7-.02.08a1.7 1.7 0 0 0 .55 1.78l.07.05v3.4z',
   };
@@ -144,6 +145,7 @@ export default function App({ user }: { user: User }) {
   const [academicProfileUid, setAcademicProfileUid] = useState(isAdmin ? user.uid : '');
   const [syncStatus, setSyncStatus] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(() => {
     try { return Boolean(localStorage.getItem('edutrack:update-available')); } catch { return false; }
   });
@@ -430,6 +432,8 @@ export default function App({ user }: { user: User }) {
         setMobileMenu(false);
       } else if (accountMenuOpen) {
         setAccountMenuOpen(false);
+      } else if (mobileMoreOpen) {
+        setMobileMoreOpen(false);
       } else if (pageHistoryRef.current.length > 1) {
         goBack();
       } else {
@@ -440,7 +444,7 @@ export default function App({ user }: { user: User }) {
     return () => {
       void backButtonListener.then(listener => listener.remove());
     };
-  }, [mobileMenu, pageHistory.length, isAdmin, searchOpen, accountMenuOpen]);
+  }, [mobileMenu, mobileMoreOpen, pageHistory.length, isAdmin, searchOpen, accountMenuOpen]);
 
   useEffect(() => {
     if (searchOpen) searchInputRef.current?.focus();
@@ -722,13 +726,12 @@ export default function App({ user }: { user: User }) {
   const title = getPageTitle(page);
   const previousPage = pageHistory.length > 1 ? pageHistory[pageHistory.length - 2] : null;
   const previousPageTitle = previousPage ? getPageTitle(previousPage) : 'رجوع';
+  const moreAdminRoutes: Page[] = ['admin-units', 'admin-exams', 'admin-teachers'];
   const mobileNav = isAdmin ? [
     { id: 'admin' as Page, label: 'الطلاب', icon: 'users' },
     { id: 'admin-academic' as Page, label: 'المدارس', icon: 'school' },
-    { id: 'admin-units' as Page, label: 'الوحدات', icon: 'bookOpen' },
-    { id: 'admin-exams' as Page, label: 'الامتحانات', icon: 'calendar' },
-    { id: 'admin-teachers' as Page, label: 'المعلمون', icon: 'users' },
     { id: 'admin-library' as Page, label: 'المكتبة', icon: 'bookOpen' },
+    { id: 'more' as const, label: 'المزيد', icon: 'more' },
   ] : [
     { id: 'dashboard' as Page, label: 'الرئيسية', icon: 'home' },
     { id: 'library' as Page, label: 'المكتبة', icon: 'bookOpen' },
@@ -1095,18 +1098,32 @@ export default function App({ user }: { user: User }) {
 
         {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} requireAcademicProfile={requiresAcademicProfile} updateAvailable={updateAvailable} onOpenUpdates={() => go('updates')} onOpenAccountSwitcher={() => void openAccountMenu()} onAddAccount={() => void addAnotherAccount()} />}
 
-        {page === 'library' && <Library key={user.uid} userId={user.uid} initialSubject={librarySubject} onSearchIndexChange={setLibrarySearchEntries} />}
+        {page === 'library' && <Library key={user.uid} userId={user.uid} educationSystem={academicProfile?.educationSystem === 'vocational_technical' ? 'vocational_technical' : 'academic'} gradeLevel={academicProfile?.gradeLevel || '11'} initialSubject={librarySubject} onSearchIndexChange={setLibrarySearchEntries} />}
           </div>
         </Suspense>
       </main>
       <nav className={page === "settings" ? "mobile-bottom-nav settings-bottom-nav" : "mobile-bottom-nav"} aria-label="التنقل الرئيسي">
-        {mobileNav.map(item => (
-          <button key={item.id} type="button" className={page === item.id ? 'active' : ''} aria-current={page === item.id ? 'page' : undefined} onClick={() => go(item.id)}>
+        {mobileNav.map(item => {
+          const isMore = item.id === 'more';
+          const moreActive = isAdmin && moreAdminRoutes.includes(page);
+          const isActive = isMore ? moreActive || mobileMoreOpen : page === item.id;
+          return <button key={item.id} type="button" className={isActive ? 'active' : ''}
+            aria-current={isMore ? (moreActive ? 'page' : undefined) : page === item.id ? 'page' : undefined}
+            aria-expanded={isMore ? mobileMoreOpen : undefined}
+            onClick={() => isMore ? setMobileMoreOpen(value => !value) : go(item.id)}>
             <span className="mobile-nav-icon"><Icon name={item.icon} /></span>
             <small>{item.label}</small>
-          </button>
-        ))}
+          </button>;
+        })}
       </nav>
+      {isAdmin && mobileMoreOpen && <div className="mobile-more-layer" role="presentation" onClick={() => setMobileMoreOpen(false)}>
+        <section className="mobile-more-sheet" role="dialog" aria-modal="true" aria-label="المزيد من أدوات الإدارة" onClick={event => event.stopPropagation()}>
+          <div className="mobile-more-heading"><div><b>أدوات الإدارة</b><small>أقسام إضافية مرتبة هنا لتبقى القائمة الرئيسية بسيطة.</small></div><button type="button" aria-label="إغلاق" onClick={() => setMobileMoreOpen(false)}>×</button></div>
+          <button type="button" className="mobile-more-option" onClick={() => { setMobileMoreOpen(false); go('admin-units'); }}><span>إدارة وحدات الأعمال</span><small>المحتوى والوحدات التعليمية</small></button>
+          <button type="button" className="mobile-more-option" onClick={() => { setMobileMoreOpen(false); go('admin-exams'); }}><span>الامتحانات النهائية</span><small>الجداول ومحتوى الامتحانات</small></button>
+          <button type="button" className="mobile-more-option" onClick={() => { setMobileMoreOpen(false); go('admin-teachers'); }}><span>المعلمون والمواد</span><small>دليل المعلمين والمواد الدراسية</small></button>
+        </section>
+      </div>}
       {accountMenuOpen && createPortal(
         <div className="account-switcher-overlay" role="presentation" onMouseDown={event => {
           if (event.target === event.currentTarget) setAccountMenuOpen(false);
