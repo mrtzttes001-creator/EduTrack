@@ -68,7 +68,7 @@ test('publishing a shared book requires one exact supported grade and subject', 
 });
 
 test('student library listing derives its exact grade from the authenticated Firestore profile', () => {
-  assert.match(storage, /async function getStudentLibraryTarget\(user: VerifiedUser\)/);
+  assert.match(storage, /async function getStudentLibraryTarget\(\s*user: VerifiedUser\)/);
   assert.match(storage, /Authorization: "Bearer " \+ user\.idToken/);
   assert.match(storage, /documents\/studentProfiles\//);
   assert.match(storage, /const target = await getStudentLibraryTarget\(user\)/);
