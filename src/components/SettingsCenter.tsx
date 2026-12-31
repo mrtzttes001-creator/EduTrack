@@ -477,7 +477,6 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
         </>}
       </>}
       {section === 'profile' && !isAdmin && <>
-      {section === 'profile' && !isAdmin && <>
         <span className="section-kicker">PERSONAL PROFILE</span><h2>الملف الشخصي</h2>
         <p className="settings-lead">هذه البيانات اختيارية، ويمكنك تعديلها بنفسك. لا تؤثر في صلاحياتك أو سجلك الدراسي.</p>
         {loading ? <p>جارٍ تحميل بياناتك…</p> : <>
