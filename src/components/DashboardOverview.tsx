@@ -74,7 +74,7 @@ export default function DashboardOverview({ activeDays, subjectNames, gradeCount
           {categories.map((item, index) => (
             <button
               type="button"
-              className="dashboard-shortcut"
+              className={`dashboard-shortcut${item.id === "business" ? " dashboard-shortcut--wide" : ""}`}
               data-tone={item.tone}
               key={item.id}
               onClick={() => item.subject ? onOpenLibrarySubject(item.subject) : onNavigate(item.destination || 'library')}
