@@ -1,6 +1,11 @@
 import { useEffect, useState, type FormEvent, type CSSProperties } from 'react';
-import { auth } from '../firebase';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { auth, db } from '../firebase';
+import { ACADEMIC_GRADE_OPTIONS, BTEC_GRADE_OPTIONS, getGradeLabel } from '../academic-profile';
+import { DEFAULT_SCHOOL_DIRECTORY, normalizeSchoolDirectory } from '../school-directory';
+import type { SchoolDirectory } from '../school-directory';
 import './admin-content.css';
+import './admin-shared-library.css';
 import HoldToConfirmButton from './HoldToConfirmButton';
 
 type SharedBook = {
@@ -8,6 +13,9 @@ type SharedBook = {
   title: string;
   subject: string;
   grade: string;
+  education_system: 'academic' | 'vocational_technical';
+  teacher_id: string;
+  teacher_name: string;
   description: string;
   file_size: number;
   published: boolean;
@@ -15,9 +23,17 @@ type SharedBook = {
   updated_at: string;
 };
 
-type Draft = { title: string; subject: string; grade: string; description: string };
+type Draft = { title: string; subject: string; grade: string; educationSystem: 'academic' | 'vocational_technical'; teacherId: string; teacherName: string; description: string };
 const LIBRARY_SUBJECTS = ['اللغة العربية', 'التربية الإسلامية', 'تاريخ الأردن', 'اللغة الإنجليزية'];
-const EMPTY_DRAFT: Draft = { title: '', subject: 'اللغة العربية', grade: 'الحادي عشر', description: '' };
+const EMPTY_DRAFT: Draft = { title: '', subject: 'اللغة العربية', grade: '11', educationSystem: 'academic', teacherId: '', teacherName: '', description: '' };
+function gradeOptionsFor(system: Draft['educationSystem']) { return system === 'academic' ? ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS; }
+function displayBookGrade(grade: string) {
+  if (grade === 'جميع الصفوف') return grade;
+  if (grade === 'الحادي عشر') return getGradeLabel('11');
+  const label = getGradeLabel(grade);
+  return label === 'لم يحدد بعد' ? grade : label;
+}
+function educationSystemLabel(system: string) { return system === 'vocational_technical' ? 'المهني والتقني' : 'الأكاديمي'; }
 const MAX_PDF_BYTES = 50 * 1024 * 1024;
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
@@ -86,6 +102,7 @@ function explainError(error: unknown) {
     BOOK_FILE_SIZE_INVALID: 'حجم الملف غير صالح. الحد الأقصى 50 ميغابايت.',
     BOOK_FILE_REQUIRED: 'اختر ملف PDF قبل الرفع.',
     BOOK_FILE_NOT_PDF: 'الملف المحدد ليس ملف PDF صالحاً.',
+    INVALID_BOOK_TEACHER: 'اختر معلماً صالحاً من دليل المعلمين.',
     UPLOAD_URL_UNAVAILABLE: 'تعذّر تجهيز مساحة رفع الكتاب.',
     BOOK_UPLOAD_NOT_FOUND: 'لم يكتمل رفع ملف الكتاب إلى السحابة.',
     BOOK_UPLOAD_FAILED: 'فشل رفع ملف الكتاب إلى التخزين السحابي. أعد المحاولة.',
@@ -108,6 +125,23 @@ export default function AdminSharedLibrary() {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [directory, setDirectory] = useState<SchoolDirectory>(DEFAULT_SCHOOL_DIRECTORY);
+  const [directoryLoading, setDirectoryLoading] = useState(true);
+  const subjectId = directory.subjects.find(subject => subject.name === draft.subject)?.id || '';
+  const availableTeachers = subjectId ? directory.teachers.filter(teacher => teacher.subjectId === subjectId) : [];
+  const gradeOptions = gradeOptionsFor(draft.educationSystem);
+
+  useEffect(() => {
+    const directoryRef = doc(db, 'schoolDirectory', 'main');
+    return onSnapshot(directoryRef, snapshot => {
+      setDirectory(snapshot.exists() ? normalizeSchoolDirectory(snapshot.data()) : DEFAULT_SCHOOL_DIRECTORY);
+      setDirectoryLoading(false);
+    }, reason => {
+      console.error('EduTrack book teacher directory listener failed:', reason);
+      setDirectoryLoading(false);
+      setError('تعذّر تحميل قائمة المعلمين. تحقق من الاتصال ثم أعد تحميل الصفحة.');
+    });
+  }, []);
 
   async function loadBooks() {
     try {
@@ -135,7 +169,7 @@ export default function AdminSharedLibrary() {
     setUploadProgress(null);
     setUploadStatus('');
     setEditingId(book.id);
-    setDraft({ title: book.title, subject: book.subject, grade: book.grade, description: book.description || '' });
+    setDraft({ title: book.title, subject: book.subject, grade: book.grade === 'الحادي عشر' ? '11' : book.grade, educationSystem: book.education_system === 'vocational_technical' ? 'vocational_technical' : 'academic', teacherId: book.teacher_id || '', teacherName: book.teacher_name || '', description: book.description || '' });
     setFile(null);
     setNotice('عدّل البيانات ثم احفظ. لن تحتاج إلى رفع الملف مرة أخرى.');
     setError('');
@@ -145,6 +179,13 @@ export default function AdminSharedLibrary() {
     event.preventDefault();
     if (!draft.title.trim() || !draft.subject.trim() || !draft.grade.trim()) {
       setError('أدخل اسم الكتاب والمادة والصف.'); return;
+    }
+    if (!draft.teacherId || !draft.teacherName.trim()) {
+      setError('اختر معلماً مرتبطاً بالمادة قبل رفع الكتاب أو حفظ بياناته.'); return;
+    }
+    const allowedGrades = gradeOptions.map(option => option.value as string);
+    if (draft.grade !== 'جميع الصفوف' && !allowedGrades.includes(draft.grade)) {
+      setError('الصف المحدد لا يتبع النظام الدراسي المختار.'); return;
     }
     setSaving(true); setError(''); setNotice('');
     setUploadProgress(null); setUploadStatus('');
@@ -196,7 +237,8 @@ export default function AdminSharedLibrary() {
     setSaving(true); setError(''); setNotice('');
     try {
       await callSharedLibraryApi('update-shared-book', {
-        bookId: book.id, title: book.title, subject: book.subject, grade: book.grade,
+        bookId: book.id, title: book.title, subject: book.subject, grade: book.grade === 'الحادي عشر' ? '11' : book.grade,
+        educationSystem: book.education_system || 'academic', teacherId: book.teacher_id || '', teacherName: book.teacher_name || '',
         description: book.description || '', published,
       });
       setNotice(published ? 'تم نشر الكتاب لجميع الطلاب.' : 'تم إخفاء الكتاب عن الطلاب.');
@@ -218,7 +260,7 @@ export default function AdminSharedLibrary() {
   }
 
   return (
-    <section className="page-content admin-content-page">
+    <section className="page-content admin-content-page admin-shared-library">
       <div className="page-intro">
         <span className="section-kicker">EDUTRACK · SHARED DIGITAL LIBRARY</span>
         <h1>إدارة المكتبة المدرسية</h1>
@@ -236,8 +278,10 @@ export default function AdminSharedLibrary() {
         <form onSubmit={saveBook}>
           <div className="ac-form-grid">
             <label>اسم الكتاب<input required maxLength={180} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="مثال: كتاب اللغة العربية" /></label>
-            <label>المادة<select required value={draft.subject} onChange={e => setDraft({ ...draft, subject: e.target.value })}>{LIBRARY_SUBJECTS.map(subject => <option key={subject} value={subject}>{subject}</option>)}</select></label>
-            <label>الصف<select required value={draft.grade} onChange={e => setDraft({ ...draft, grade: e.target.value })}><option value="الحادي عشر">الحادي عشر</option><option value="جميع الصفوف">جميع الصفوف</option></select></label>
+            <label>المادة<select required value={draft.subject} onChange={e => setDraft({ ...draft, subject: e.target.value, teacherId: '', teacherName: '' })}>{LIBRARY_SUBJECTS.map(subject => <option key={subject} value={subject}>{subject}</option>)}</select></label>
+            <label>النظام الدراسي<select required value={draft.educationSystem} onChange={e => setDraft({ ...draft, educationSystem: e.target.value as Draft['educationSystem'], grade: e.target.value === 'academic' ? '11' : '10' })}><option value="academic">المسار الأكاديمي</option><option value="vocational_technical">المسار المهني والتقني (BTEC)</option></select></label>
+            <label>الصف الدراسي<select required value={draft.grade} onChange={e => setDraft({ ...draft, grade: e.target.value })}>{gradeOptions.map(option => <option key={option.value} value={option.value}>{getGradeLabel(option.value)}</option>)}<option value="جميع الصفوف">جميع الصفوف ضمن هذا النظام</option></select></label>
+            <label>المعلم<select required disabled={directoryLoading || !availableTeachers.length} value={draft.teacherId} onChange={e => { const teacher = availableTeachers.find(item => item.id === e.target.value); setDraft({ ...draft, teacherId: teacher?.id || '', teacherName: teacher?.name || '' }); }}><option value="">{directoryLoading ? 'جارٍ تحميل المعلمين...' : availableTeachers.length ? 'اختر المعلم' : 'لا يوجد معلم مرتبط بهذه المادة'}</option>{draft.teacherId && !availableTeachers.some(item => item.id === draft.teacherId) && <option value={draft.teacherId}>{draft.teacherName || 'معلم محفوظ سابقاً'}</option>}{availableTeachers.map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}</select>{!directoryLoading && !availableTeachers.length && <small>أضف معلماً لهذه المادة من قسم «إدارة المعلمين والمواد» أولاً.</small>}</label>
             <label className="ac-wide">وصف مختصر (اختياري)<textarea rows={3} maxLength={500} value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} placeholder="معلومات إضافية تظهر للطلاب..." /></label>
             {!editingId && <label className="ac-wide">ملف الكتاب PDF<input id="shared-library-pdf" required type="file" accept="application/pdf,.pdf" onChange={e => setFile(e.target.files?.[0] || null)} /></label>}
           </div>
@@ -285,7 +329,8 @@ export default function AdminSharedLibrary() {
           : <div className="ac-saved-list">{books.map(book => (
             <article className="ac-saved-item" key={book.id}>
               <div className="ac-saved-copy">
-                <span>{book.subject} · {book.grade}</span><b>{book.title}</b>
+                <span>{book.subject} · {displayBookGrade(book.grade)} · {educationSystemLabel(book.education_system || 'academic')}</span><b>{book.title}</b>
+                <small>المعلم: {book.teacher_name || 'غير محدد'}</small>
                 {book.description && <small>{book.description}</small>}
                 <small>{book.published ? 'منشور لجميع الطلاب' : 'مخفي عن الطلاب'} · {(Number(book.file_size) / (1024 * 1024)).toFixed(1)} MB</small>
               </div>
