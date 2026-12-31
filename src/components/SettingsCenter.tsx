@@ -155,7 +155,6 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
       ) ? normalizedSpecialization : '');
       setSectionDraft(schoolDirectory.sections.includes(storedSection) ? storedSection : storedSection ? 'other' : '');
       setCustomSectionDraft(schoolDirectory.sections.includes(storedSection) ? '' : storedSection);
-      setSchoolIdDraft(typeof data.schoolId === 'string' ? data.schoolId : '');
 
       if (isAcademicProfileComplete(nextProfile)) {
         setAcademicEditing(false);
