@@ -22,7 +22,7 @@ import {
   getGradeLabel,
   normalizeBtecSpecialization,
 } from '../academic-profile';
-import { DEFAULT_SCHOOL_DIRECTORY, normalizeSchoolDirectory } from '../school-directory';
+import { DEFAULT_SCHOOL_DIRECTORY, isSharedCoreSubject, normalizeSchoolDirectory } from '../school-directory';
 import type { SchoolDirectory } from '../school-directory';
 import './admin-grades.css';
 
@@ -281,11 +281,12 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
     ...students.map(student => student.section || '').filter(Boolean),
   ])].sort((a, b) => a.localeCompare(b, 'ar')), [students, schoolDirectory.sections]);
 
-  const subjectOptions = useMemo(() => schoolDirectory.subjects.filter(subject =>
-    subject.educationSystem === systemFilter
-    && (systemFilter !== 'vocational_technical'
-      || normalizeBtecSpecialization(subject.specialization) === specializationFilter),
-  ), [schoolDirectory.subjects, systemFilter, specializationFilter]);
+  // Grade entry is limited to the shared core curriculum for both academic and BTEC students.
+  // Specialization subjects remain in the directory but are never offered in this grade-entry flow.
+  const subjectOptions = useMemo(
+    () => schoolDirectory.subjects.filter(isSharedCoreSubject),
+    [schoolDirectory.subjects],
+  );
 
   const selectedSubject = useMemo(
     () => subjectOptions.find(subject => subject.name === subjectFilter) || null,
@@ -307,9 +308,7 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
       if (systemFilter === 'academic' && student.section !== sectionFilter) return false;
       if (systemFilter === 'vocational_technical'
         && normalizeBtecSpecialization(student.specialization) !== specializationFilter) return false;
-      if (selectedSubject.educationSystem !== student.educationSystem) return false;
-      if (systemFilter === 'vocational_technical'
-        && normalizeBtecSpecialization(selectedSubject.specialization) !== specializationFilter) return false;
+      if (!isSharedCoreSubject(selectedSubject)) return false;
       if (!needle) return true;
       return (student.name || '').toLocaleLowerCase().includes(needle)
         || (student.email || '').toLocaleLowerCase().includes(needle)
@@ -580,13 +579,13 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
       <div className="page-intro">
         <span className="section-kicker">ACCOUNT MANAGEMENT · EDUTRACK</span>
         <h1>إدارة الطلاب والعلامات</h1>
-        <p>اختر النظام والصف والتصنيف والمادة أولاً؛ ستظهر بعدها قائمة الطلاب المطابقين فقط. تُحفظ العلامات في سجل كل طالب الحالي.</p>
+        <p>اختر النظام والصف والشعبة أو تخصص BTEC، ثم إحدى المواد المشتركة الرئيسية لعرض الطلاب المطابقين. تُحفظ العلامات في سجل كل طالب الحالي.</p>
       </div>
 
       <div className="admin-overview">
         <div><span>حسابات الطلاب المسجلة</span><strong>{students.length}</strong></div>
         <div><span>الطالب المحدد</span><strong>{selectedStudent ? (selectedStudent.name || 'اسم غير محدد') : '—'}</strong></div>
-        <div><span>تقييمات المادة المحددة</span><strong>{selectedStudent ? visibleGrades.length : '—'}</strong></div>
+        <div><span>تقييمات المادة المشتركة المحددة</span><strong>{selectedStudent ? visibleGrades.length : '—'}</strong></div>
       </div>
 
       <div className="admin-grades-layout">
@@ -663,7 +662,7 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
               setSearch('');
             }}>إعادة الاختيار</button>}
           </div>
-          {!selectionReady && <div className="admin-empty">ابدأ باختيار النظام الدراسي، ثم الصف والتصنيف والمادة لعرض الطلاب المطابقين.</div>}
+          {!selectionReady && <div className="admin-empty">ابدأ باختيار النظام والصف والشعبة أو تخصص BTEC، ثم اختر مادة مشتركة رئيسية.</div>}
           {studentsLoading ? <div className="admin-empty">جارٍ تحميل قائمة الطلاب...</div>
             : studentsError ? <div className="admin-error">{studentsError}</div>
             : selectionReady && filteredStudents.length === 0 ? <div className="admin-empty">{students.length ? 'لا يوجد طلاب مطابقون لهذه الاختيارات.' : 'لا توجد حسابات طلاب ظاهرة بعد. ستظهر الحسابات بعد دخول الطلاب إلى النسخة المحدّثة مرة واحدة.'}</div>
