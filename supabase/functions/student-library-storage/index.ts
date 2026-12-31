@@ -20,7 +20,7 @@ const FIREBASE_JWKS = createRemoteJWKSet(
   new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"),
 );
 
-type VerifiedUser = { uid: string; email: string };
+type VerifiedUser = { uid: string; email: string; idToken: string };
 
 function corsHeaders(origin: string | null): Headers {
   const headers = new Headers({
@@ -112,7 +112,44 @@ async function verifyFirebaseUser(request: Request): Promise<VerifiedUser> {
   ) {
     throw new Error("VERIFIED_USER_REQUIRED");
   }
-  return { uid: claims.sub, email: claims.email.trim().toLowerCase() };
+  return { uid: claims.sub, email: claims.email.trim().toLowerCase(), idToken: token };
+}
+
+async function getStudentLibraryTarget(
+  user: VerifiedUser,
+): Promise<{ educationSystem: "academic" | "vocational_technical"; grade: string }> {
+  const profileUrl = "https://firestore.googleapis.com/v1/projects/"
+    + FIREBASE_PROJECT_ID
+    + "/databases/(default)/documents/studentProfiles/"
+    + encodeURIComponent(user.uid);
+  const response = await fetch(profileUrl, {
+    headers: { Authorization: "Bearer " + user.idToken },
+    cache: "no-store",
+  });
+  if (response.status === 404) throw new Error("STUDENT_PROFILE_REQUIRED");
+  if (!response.ok) {
+    console.error("Could not read the authenticated student's own academic profile.", response.status);
+    throw new Error("STUDENT_PROFILE_LOOKUP_FAILED");
+  }
+
+  const profile = await response.json() as {
+    fields?: {
+      educationSystem?: { stringValue?: unknown };
+      gradeLevel?: { stringValue?: unknown };
+    };
+  };
+  const educationSystem = profile.fields?.educationSystem?.stringValue;
+  const grade = profile.fields?.gradeLevel?.stringValue;
+  const academicGrades = ["7", "8", "9", "10", "11", "12"];
+  const vocationalGrades = ["10", "11", "12"];
+
+  if (educationSystem === "academic" && typeof grade === "string" && academicGrades.includes(grade)) {
+    return { educationSystem, grade };
+  }
+  if (educationSystem === "vocational_technical" && typeof grade === "string" && vocationalGrades.includes(grade)) {
+    return { educationSystem, grade };
+  }
+  throw new Error("STUDENT_PROFILE_INCOMPLETE");
 }
 
 async function readBoundedJson(request: Request, maxBytes = 4096): Promise<Record<string, unknown> | null> {
@@ -259,21 +296,16 @@ Deno.serve(async (request: Request) => {
       let studentEducationSystem: string | null = null;
       let studentGrade: string | null = null;
       if (action === "student-list") {
-        // Older clients default to Grade 11 academic; current clients must send
-        // the student's profile target. Never include the all-grades wildcard.
-        const educationSystem = body.educationSystem === undefined ? "academic" : body.educationSystem;
-        const grade = body.grade === undefined ? "11" : cleanText(body.grade, 2);
-        if (educationSystem !== "academic" && educationSystem !== "vocational_technical") {
-          return respond(400, { error: "INVALID_STUDENT_ACADEMIC_FILTER" }, origin);
-        }
-        const validGrades = educationSystem === "academic" ? ["7", "8", "9", "10", "11", "12"]
-          : educationSystem === "vocational_technical" ? ["10", "11", "12"] : [];
-        if (!validGrades.includes(grade)) return respond(400, { error: "INVALID_STUDENT_ACADEMIC_FILTER" }, origin);
-        studentEducationSystem = educationSystem;
-        studentGrade = grade;
-        const matchingGrades = [grade];
-        if (educationSystem === "academic" && grade === "11") matchingGrades.push("الحادي عشر");
-        query = query.eq("published", true).eq("education_system", educationSystem).in("grade", matchingGrades);
+        // The server derives the target from this authenticated user's Firestore
+        // profile. Client-supplied filters are never trusted for book visibility.
+        const target = await getStudentLibraryTarget(user);
+        studentEducationSystem = target.educationSystem;
+        studentGrade = target.grade;
+        const matchingGrades = [target.grade];
+        if (target.educationSystem === "academic" && target.grade === "11") matchingGrades.push("الحادي عشر");
+        query = query.eq("published", true)
+          .eq("education_system", target.educationSystem)
+          .in("grade", matchingGrades);
       }
       const { data, error } = await query.order("subject", { ascending: true }).order("title", { ascending: true });
       if (error) {
@@ -405,6 +437,8 @@ Deno.serve(async (request: Request) => {
     const message = error instanceof Error ? error.message : "UNKNOWN_ERROR";
     const status = message === "AUTH_REQUIRED" ? 401
       : message === "VERIFIED_USER_REQUIRED" ? 403
+      : message === "STUDENT_PROFILE_REQUIRED" || message === "STUDENT_PROFILE_INCOMPLETE" ? 409
+      : message === "STUDENT_PROFILE_LOOKUP_FAILED" ? 503
       : message.startsWith("INVALID_BOOK_") ? 400
       : 401;
     return respond(status, { error: status === 401 ? "AUTHENTICATION_FAILED" : message }, origin);
