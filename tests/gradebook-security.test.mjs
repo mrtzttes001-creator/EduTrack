@@ -73,3 +73,14 @@ test('the teacher directory remains descriptive and does not grant login or grad
   assert.doesNotMatch(adminTeachers, /createUserWithEmailAndPassword|setCustomUserClaims|role\s*:\s*['"]teacher/);
   assert.doesNotMatch(rules, /function isTeacher|teacherAssignments/);
 });
+
+
+test('grade entry offers only the six shared core subjects for academic and BTEC students', () => {
+  assert.match(schoolDirectory, /functional-english/);
+  assert.match(schoolDirectory, /SHARED_CORE_SUBJECT_IDS/);
+  assert.match(schoolDirectory, /export function isSharedCoreSubject/);
+  assert.match(adminGrades, /schoolDirectory\.subjects\.filter\(isSharedCoreSubject\)/);
+  assert.match(adminGrades, /if \(!isSharedCoreSubject\(selectedSubject\)\) return false/);
+  assert.doesNotMatch(adminGrades, /selectedSubject\.educationSystem !== student\.educationSystem/);
+  assert.doesNotMatch(adminGrades, /normalizeBtecSpecialization\(selectedSubject\.specialization\)/);
+});
