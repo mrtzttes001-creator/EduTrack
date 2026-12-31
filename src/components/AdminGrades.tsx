@@ -14,7 +14,6 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import {
-  ACADEMIC_GRADE_OPTIONS,
   BTEC_GRADE_OPTIONS,
   BTEC_SPECIALIZATION_OPTIONS,
   EDUCATION_SYSTEM_OPTIONS,
