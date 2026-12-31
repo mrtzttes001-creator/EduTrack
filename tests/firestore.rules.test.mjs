@@ -640,3 +640,93 @@ test('unpublished final exams and unknown collections remain private', async () 
     secret: 'must-never-be-writable',
   }));
 });
+
+
+test('students can save only their own valid academic pathway profile', async () => {
+  const student = studentDb();
+  const ownProfile = doc(student, 'studentProfiles/student-a');
+
+  await assertSucceeds(setDoc(ownProfile, {
+    educationSystem: 'academic',
+    gradeLevel: '8',
+    specialization: '',
+    section: 'أ',
+    academicProfileUpdatedAt: serverTimestamp(),
+  }, { merge: true }));
+
+  await assertFails(setDoc(ownProfile, {
+    educationSystem: 'vocational_technical',
+    gradeLevel: '9',
+    specialization: 'الهندسة',
+    section: 'أ',
+    academicProfileUpdatedAt: serverTimestamp(),
+  }, { merge: true }));
+
+  await assertFails(setDoc(ownProfile, {
+    educationSystem: 'vocational_technical',
+    gradeLevel: '11',
+    specialization: '',
+    section: 'أ',
+    academicProfileUpdatedAt: serverTimestamp(),
+  }, { merge: true }));
+
+  await assertFails(setDoc(ownProfile, {
+    educationSystem: 'academic',
+    gradeLevel: '13',
+    specialization: '',
+    section: 'أ',
+    academicProfileUpdatedAt: serverTimestamp(),
+  }, { merge: true }));
+
+  await assertFails(setDoc(ownProfile, {
+    educationSystem: 'academic',
+    gradeLevel: '8',
+    specialization: '',
+    section: 'أ',
+    academicProfileUpdatedAt: serverTimestamp(),
+    academicProfileUpdatedBy: 'forged-manager',
+  }, { merge: true }));
+
+  await assertFails(setDoc(doc(student, 'studentProfiles/student-b'), {
+    educationSystem: 'academic',
+    gradeLevel: '8',
+    specialization: '',
+    section: 'أ',
+    academicProfileUpdatedAt: serverTimestamp(),
+  }, { merge: true }));
+});
+
+test('BTEC students can select only grades ten through twelve and need a specialization', async () => {
+  const student = studentDb();
+  const profile = doc(student, 'studentProfiles/student-a');
+
+  await assertSucceeds(setDoc(profile, {
+    educationSystem: 'vocational_technical',
+    gradeLevel: '11',
+    specialization: 'تكنولوجيا المعلومات',
+    section: 'ب',
+    academicProfileUpdatedAt: serverTimestamp(),
+  }, { merge: true }));
+});
+
+test('only the verified account manager can assign academic profiles to any student', async () => {
+  const manager = managerDb();
+  await assertSucceeds(setDoc(doc(manager, 'studentProfiles/student-b'), {
+    educationSystem: 'vocational_technical',
+    gradeLevel: '12',
+    specialization: 'الهندسة',
+    section: 'أ',
+    academicProfileUpdatedAt: serverTimestamp(),
+    academicProfileUpdatedBy: 'manager-uid',
+    updatedAt: serverTimestamp(),
+    updatedBy: 'manager-uid',
+  }, { merge: true }));
+
+  await assertFails(setDoc(doc(studentDb(), 'studentProfiles/student-b'), {
+    educationSystem: 'academic',
+    gradeLevel: '6',
+    specialization: '',
+    section: 'ج',
+    academicProfileUpdatedAt: serverTimestamp(),
+  }, { merge: true }));
+});
