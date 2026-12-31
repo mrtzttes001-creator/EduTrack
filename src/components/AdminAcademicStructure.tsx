@@ -16,6 +16,16 @@ function sameStrings(left: string[], right: string[]) {
   return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
+function withFirestoreTimeout<T>(promise: Promise<T>, timeoutMs: number, code: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(code)), timeoutMs);
+    promise.then(value => { window.clearTimeout(timer); resolve(value); }, reason => {
+      window.clearTimeout(timer);
+      reject(reason);
+    });
+  });
+}
+
 export default function AdminAcademicStructure({ adminUid, emailVerified }: { adminUid: string; emailVerified: boolean }) {
   const directoryRef = doc(db, 'schoolDirectory', 'main');
   const [directory, setDirectory] = useState<SchoolDirectory>(DEFAULT_SCHOOL_DIRECTORY);
@@ -140,6 +150,11 @@ export default function AdminAcademicStructure({ adminUid, emailVerified }: { ad
       setError('يوجد تخصص أو شعبة يتجاوز الحد المسموح لطول الاسم.');
       return;
     }
+    if (new Set(cleanSpecializations.map(value => value.toLocaleLowerCase())).size !== cleanSpecializations.length
+      || new Set(cleanSections.map(value => value.toLocaleLowerCase())).size !== cleanSections.length) {
+      setError('توجد أسماء تخصصات أو شعب مكررة. اجعل كل خيار فريداً.');
+      return;
+    }
     if (cleanSchools.length > 200 || cleanSpecializations.length > 60 || cleanSections.length > 60) {
       setError('تجاوزت إحدى القوائم الحد الأعلى المسموح به.');
       return;
@@ -168,15 +183,15 @@ export default function AdminAcademicStructure({ adminUid, emailVerified }: { ad
       if (!refreshed.emailVerified) throw new Error('MANAGER_EMAIL_NOT_VERIFIED');
       await refreshed.getIdToken(true);
 
-      await setDoc(directoryRef, {
+      await withFirestoreTimeout(setDoc(directoryRef, {
         schools: cleanSchools,
         specializations: cleanSpecializations,
         sections: cleanSections,
         updatedAt: serverTimestamp(),
         updatedBy: adminUid,
-      }, { merge: true });
+      }, { merge: true }), 15000, 'DIRECTORY_SYNC_TIMEOUT');
 
-      const snapshot = await getDocFromServer(directoryRef);
+      const snapshot = await withFirestoreTimeout(getDocFromServer(directoryRef), 12000, 'DIRECTORY_VERIFY_TIMEOUT');
       if (!snapshot.exists()) throw new Error('DIRECTORY_VERIFY_FAILED');
       const published = normalizeSchoolDirectory(snapshot.data());
       const schoolsMatch = JSON.stringify(published.schools) === JSON.stringify(cleanSchools);
