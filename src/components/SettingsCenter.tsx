@@ -396,7 +396,9 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
         setAcademicEditing(!isAcademicProfileComplete(academicProfile));
         setAcademicStep(1);
         setNotice('');
-      }}><span className="settings-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v18H6.5A2.5 2.5 0 0 0 4 23V5.5ZM20 5.5A2.5 2.5 0 0 0 17.5 3H12v18h5.5A2.5 2.5 0 0 1 20 23V5.5Z"/></svg></span><b>النظام والملف الأكاديمي</b><small>{isAcademicProfileComplete(academicProfile) ? `${getEducationSystemLabel(academicProfile?.educationSystem)} · ${getGradeLabel(academicProfile?.gradeLevel)} · الشعبة ${academicProfile?.section}` : 'حدد النظام الدراسي والصف والتخصص والشعبة'}</small><i>←</i></button>}
+      }}><span className="settings-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v18H6.5A2.5 2.5 0 0 0 4 23V5.5ZM20 5.5A2.5 2.5 0 0 0 17.5 3H12v18h5.5A2.5 2.5 0 0 1 20 23V5.5Z"/></svg></span><b>النظام والملف الأكاديمي</b><small>{isAcademicProfileComplete(academicProfile)
+         ? getEducationSystemLabel(academicProfile?.educationSystem) + ' · ' + getGradeLabel(academicProfile?.gradeLevel) + ' · ' + (academicProfile?.educationSystem === 'academic' ? 'الشعبة ' + academicProfile.section : normalizeBtecSpecialization(academicProfile?.specialization))
+         : 'حدد النظام والصف، ثم الشعبة الأكاديمية أو تخصص BTEC'}</small><i>←</i></button>}
       {!isAdmin && <button className="settings-tile" onClick={() => setSection('profile')}><span className="settings-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-1.5a7 7 0 0 1 14 0V21"/></svg></span><b>الملف الشخصي</b><small>الاسم وتاريخ الميلاد والعمر الحالي</small><i>←</i></button>}
       {!isAdmin && <button className="settings-tile settings-tile-feedback" type="button" onClick={() => setSection('feedback')}><span className="settings-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-6.5z"/></svg></span><b>تقديم الملاحظات</b><small>إرسال اقتراح أو تقييم التجربة أو الإبلاغ عن مشكلة</small><i>←</i></button>}
       <button className="settings-tile" onClick={() => setSection('about')}><span className="settings-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span><b>لمحة عن التطبيق</b><small>تعرف على EduTrack وأقسامه</small><i>←</i></button>
@@ -438,7 +440,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
           }}>تعديل البيانات الأكاديمية</button>
         </> : <>
           <p className="settings-lead">اختر النظام والصف. يحتاج المسار الأكاديمي إلى شعبة، أما BTEC فيعتمد على التخصص ولا يستخدم الشعب.</p>
-          <div className="academic-step-indicator"><span>الخطوة {academicStep} من {educationSystemDraft === 'academic' ? 3 : 4}</span><b>{academicStep === 1 ? 'اختيار النظام' : academicStep === 2 ? 'اختيار الصف' : academicStep === 3 ? (educationSystemDraft === 'academic' ? 'اختيار الشعبة' : 'اختيار التخصص') : 'اختيار الشعبة'}</b></div>
+          <div className="academic-step-indicator"><span>الخطوة {academicStep} من {educationSystemDraft === 'academic' ? 3 : 4}</span><b>{academicStep === 1 ? 'اختيار النظام' : academicStep === 2 ? 'اختيار الصف' : academicStep === 3 ? (educationSystemDraft === 'academic' ? 'اختيار الشعبة' : 'اختيار التخصص') : 'المدرسة (اختياري)'}</b></div>
           {academicStep === 1 && <div className="academic-system-options">
             {EDUCATION_SYSTEM_OPTIONS.map(option => <button type="button" key={option.value} className={educationSystemDraft === option.value ? 'academic-system-option is-selected' : 'academic-system-option'} onClick={() => {
               setEducationSystemDraft(option.value);
