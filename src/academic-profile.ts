@@ -36,6 +36,10 @@ export const ACADEMIC_GRADE_OPTIONS = [
   { value: '12', label: 'الثاني عشر' },
 ] as const;
 
+export const SCHOOL_ACADEMIC_GRADE_OPTIONS = ACADEMIC_GRADE_OPTIONS.filter(
+  option => ['7', '8', '9', '10', '11', '12'].includes(option.value),
+);
+
 export const BTEC_GRADE_OPTIONS = ACADEMIC_GRADE_OPTIONS.filter(
   option => ['10', '11', '12'].includes(option.value),
 );
@@ -77,7 +81,7 @@ export function isAcademicProfileComplete(profile: AcademicProfile | null | unde
   if (!profile?.educationSystem || !profile.gradeLevel) return false;
 
   if (profile.educationSystem === 'academic') {
-    return ACADEMIC_GRADE_OPTIONS.some(option => option.value === profile.gradeLevel)
+    return SCHOOL_ACADEMIC_GRADE_OPTIONS.some(option => option.value === profile.gradeLevel)
       && Boolean(profile.section?.trim());
   }
 
