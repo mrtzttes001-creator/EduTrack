@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { auth } from '../firebase';
 import './admin-content.css';
+import HoldToConfirmButton from './HoldToConfirmButton';
 
 type SharedBook = {
   id: string;
@@ -205,7 +206,6 @@ export default function AdminSharedLibrary() {
   }
 
   async function removeBook(book: SharedBook) {
-    if (!window.confirm('سيُحذف ملف الكتاب من السحابة ويختفي من مكتبة جميع الطلاب. هل تريد المتابعة؟')) return;
     setUploadProgress(null); setUploadStatus('');
     setSaving(true); setError(''); setNotice('');
     try {
@@ -284,7 +284,7 @@ export default function AdminSharedLibrary() {
               <div className="ac-row-actions">
                 <button type="button" className="outline-btn" disabled={saving} onClick={() => editBook(book)}>تعديل</button>
                 <button type="button" className="outline-btn" disabled={saving} onClick={() => void setPublished(book, !book.published)}>{book.published ? 'إخفاء' : 'نشر'}</button>
-                <button type="button" className="delete-btn" disabled={saving} onClick={() => void removeBook(book)}>حذف</button>
+                <HoldToConfirmButton className="delete-btn hold-to-confirm" disabled={saving} label="اضغط مطولاً للحذف" onConfirm={() => void removeBook(book)} />
               </div>
             </article>
           ))}</div>}
