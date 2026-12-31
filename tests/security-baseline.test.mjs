@@ -75,6 +75,10 @@ const firebaseConfig = JSON.parse(readFileSync("firebase.json", "utf8"));
 const pagesWorkflow = readFileSync(".github/workflows/deploy-pages.yml", "utf8");
 const androidBuildWorkflow = readFileSync(".github/workflows/android-apk.yml", "utf8");
 const androidReleaseWorkflow = readFileSync(".github/workflows/android-release.yml", "utf8");
+const appSource = readFileSync("src/App.tsx", "utf8");
+const settingsSource = readFileSync("src/components/SettingsCenter.tsx", "utf8");
+const firestoreRules = readFileSync("firestore.rules", "utf8");
+
 
 test("feedback uses Supabase only and has no Firebase callable fallback", () => {
   assert.ok(feedbackClient.includes("/functions/v1/feedback"));
@@ -453,4 +457,16 @@ test("admin student identity metadata is displayed in separate responsive rows",
   assert.ok(adminGradesSource.includes('اسم المستخدم'));
   assert.ok(adminGradesSource.includes('المعرّف الفريد'));
   assert.ok(adminGradesSource.includes('admin-student-meta-value is-ltr'));
+});
+
+
+test("topbar avatar opens the editable student profile", () => {
+  assert.ok(appSource.includes("avatar-profile-trigger"));
+  assert.ok(appSource.includes("onClick={openProfile}"));
+  assert.ok(appSource.includes("profileOpenRequest={profileOpenRequest}"));
+  assert.ok(settingsSource.includes("profileOpenRequest > 0"));
+  assert.ok(settingsSource.includes("phoneNumber: cleanPhone"));
+  assert.ok(settingsSource.includes("verifyBeforeUpdateEmail(user, nextEmail)"));
+  assert.ok(settingsSource.includes("getGradeLabel(academicProfile.gradeLevel)"));
+  assert.ok(firestoreRules.includes("'phoneNumber'"));
 });
