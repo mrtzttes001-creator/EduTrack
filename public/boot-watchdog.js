@@ -34,15 +34,15 @@
       'justify-items:center',
       'gap:14px',
       'padding:28px',
-      'background:#09151d',
-      'color:#f4f7f8',
+      'background:#E8F8FA',
+      'color:#174B66',
       'font-family:sans-serif',
       'text-align:center'
     ].join(';');
 
     const brand = document.createElement('strong');
     brand.textContent = 'EduTrack';
-    brand.style.cssText = 'color:#e8ca88;letter-spacing:.12em';
+    brand.style.cssText = 'color:#087F9F;letter-spacing:.12em';
 
     const heading = document.createElement('h1');
     heading.textContent = 'تعذّر بدء تشغيل المنصة';
@@ -50,17 +50,17 @@
 
     const message = document.createElement('p');
     message.textContent = 'لم يبدأ ملف تشغيل الواجهة. تحقق من اتصال الإنترنت ثم أعد المحاولة.';
-    message.style.cssText = 'max-width:520px;color:#b7c4c9;line-height:1.8';
+    message.style.cssText = 'max-width:520px;color:#567F94;line-height:1.8';
 
     const details = document.createElement('pre');
     details.textContent = startupError || 'لم يستجب ملف التشغيل خلال 25 ثانية.';
     details.dir = 'ltr';
-    details.style.cssText = 'max-width:min(84vw,560px);overflow-wrap:anywhere;white-space:pre-wrap;color:#f0b8ae;background:#142630;border-radius:12px;padding:12px;font-size:12px;text-align:left';
+    details.style.cssText = 'max-width:min(84vw,560px);overflow-wrap:anywhere;white-space:pre-wrap;color:#315F76;background:#DDF4F7;border-radius:12px;padding:12px;font-size:12px;text-align:left';
 
     const retry = document.createElement('button');
     retry.type = 'button';
     retry.textContent = 'إعادة تشغيل EduTrack';
-    retry.style.cssText = 'border:0;border-radius:12px;padding:13px 22px;background:#e8ca88;color:#10232b;font:inherit;font-weight:700';
+    retry.style.cssText = 'border:0;border-radius:12px;padding:13px 22px;background:#18B8C8;color:#FFFFFF;font:inherit;font-weight:700';
     retry.addEventListener('click', () => window.location.reload());
 
     screen.append(brand, heading, message, details, retry);
