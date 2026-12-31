@@ -139,6 +139,7 @@ export default function App({ user }: { user: User }) {
   const [studentName, setStudentName] = useState(user.displayName || '');
   const [academicProfile, setAcademicProfile] = useState<AcademicProfile | null>(null);
   const [academicProfileLoaded, setAcademicProfileLoaded] = useState(isAdmin);
+  const [academicProfileUid, setAcademicProfileUid] = useState(isAdmin ? user.uid : '');
   const [syncStatus, setSyncStatus] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(() => {
@@ -157,7 +158,8 @@ export default function App({ user }: { user: User }) {
     academicProfile?.educationSystem === 'vocational_technical'
     && academicProfile.specialization === 'الأعمال'
   );
-  const requiresAcademicProfile = !isAdmin && academicProfileLoaded && !isAcademicProfileComplete(academicProfile);
+  const hasLoadedAcademicProfile = isAdmin || (academicProfileLoaded && academicProfileUid === user.uid);
+  const requiresAcademicProfile = !isAdmin && hasLoadedAcademicProfile && !isAcademicProfileComplete(academicProfile);
   const timetableForDisplay = useMemo(() => timetable.map(day => ({
     ...day,
     lessons: day.lessons
@@ -485,6 +487,7 @@ export default function App({ user }: { user: User }) {
 
       if (snapshot.exists()) {
         const profile = snapshot.data();
+        setAcademicProfileUid(user.uid);
         setAcademicProfile({
           educationSystem: profile.educationSystem === 'academic' || profile.educationSystem === 'vocational_technical'
             ? profile.educationSystem
@@ -554,6 +557,7 @@ export default function App({ user }: { user: User }) {
       // Wait for the server-confirmed snapshot before creating one.
       if (!serverConfirmed) return;
       setAcademicProfile(null);
+      setAcademicProfileUid(user.uid);
       setAcademicProfileLoaded(true);
 
       const username = pendingUsername || legacyUsername;
@@ -580,6 +584,7 @@ export default function App({ user }: { user: User }) {
     }, error => {
       console.error('EduTrack student profile listener failed:', error);
       setSyncStatus('تعذّر تحميل اسم الطالب · تحقق من قواعد Firestore');
+      setAcademicProfileUid(user.uid);
       setAcademicProfileLoaded(true);
     });
     return () => unsubscribe();
@@ -725,7 +730,7 @@ export default function App({ user }: { user: User }) {
     { id: 'focus' as Page, label: 'التركيز', icon: 'focus' },
     { id: 'performance' as Page, label: 'التقرير', icon: 'chart' },
   ];
-  if (!isAdmin && !academicProfileLoaded) {
+  if (!isAdmin && !hasLoadedAcademicProfile) {
     return <main className="auth-loading-screen" dir="rtl" role="status" aria-live="polite">
       <section className="auth-loading-card"><b>EduTrack</b><h1>جارٍ تحميل ملفك الأكاديمي</h1><p>نجهّز النظام والصف المناسبين لحسابك…</p></section>
     </main>;
