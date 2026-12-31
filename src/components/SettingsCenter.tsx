@@ -5,7 +5,6 @@ import type { User } from 'firebase/auth';
 import { StudentFeedbackPanel } from './FeedbackCenter';
 import { db } from '../firebase';
 import {
-  ACADEMIC_GRADE_OPTIONS,
   BTEC_GRADE_OPTIONS,
   BTEC_SPECIALIZATION_OPTIONS,
   SCHOOL_ACADEMIC_GRADE_OPTIONS,
