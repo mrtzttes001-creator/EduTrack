@@ -41,6 +41,7 @@ import './ux-system.css';
 import './login-inspired-theme.css';
 import './dashboard-aqua-theme.css';
 import './universal-aqua-accent-theme.css';
+import './micro-interactions.css';
 
 const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;

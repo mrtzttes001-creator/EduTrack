@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type CSSProperties } from 'react';
 import { auth } from '../firebase';
 import './admin-content.css';
+import HoldToConfirmButton from './HoldToConfirmButton';
 
 type SharedBook = {
   id: string;
@@ -205,7 +206,6 @@ export default function AdminSharedLibrary() {
   }
 
   async function removeBook(book: SharedBook) {
-    if (!window.confirm('سيُحذف ملف الكتاب من السحابة ويختفي من مكتبة جميع الطلاب. هل تريد المتابعة؟')) return;
     setUploadProgress(null); setUploadStatus('');
     setSaving(true); setError(''); setNotice('');
     try {
@@ -266,7 +266,15 @@ export default function AdminSharedLibrary() {
             </div>
           )}
           <div className="ac-form-actions">
-            <button type="submit" className="primary-btn" disabled={saving}>{saving ? 'جارٍ تنفيذ العملية...' : editingId ? 'حفظ التعديلات' : 'رفع ونشر لجميع الطلاب'}</button>
+            <button
+              type="submit"
+              className={`primary-btn et-progress-button${saving ? ' is-progress' : ''}`}
+              disabled={saving}
+              aria-busy={saving}
+              style={saving && uploadProgress !== null ? { '--et-progress': uploadProgress + '%' } as CSSProperties : undefined}
+            >
+              {saving ? 'جارٍ التنفيذ · ' + (uploadProgress ?? 0) + '%' : editingId ? 'حفظ التعديلات' : 'رفع ونشر لجميع الطلاب'}
+            </button>
           </div>
         </form>
       </div>
@@ -284,7 +292,7 @@ export default function AdminSharedLibrary() {
               <div className="ac-row-actions">
                 <button type="button" className="outline-btn" disabled={saving} onClick={() => editBook(book)}>تعديل</button>
                 <button type="button" className="outline-btn" disabled={saving} onClick={() => void setPublished(book, !book.published)}>{book.published ? 'إخفاء' : 'نشر'}</button>
-                <button type="button" className="delete-btn" disabled={saving} onClick={() => void removeBook(book)}>حذف</button>
+                <HoldToConfirmButton className="delete-btn hold-to-confirm" disabled={saving} label="اضغط مطولاً للحذف" onConfirm={() => void removeBook(book)} />
               </div>
             </article>
           ))}</div>}

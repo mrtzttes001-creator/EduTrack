@@ -5,6 +5,7 @@ import { auth, db } from '../firebase';
 import * as pdfjsLib from 'pdfjs-dist';
 import './library-redesign.css';
 import type { SmartSearchEntry } from '../smart-search';
+import HoldToConfirmButton from './HoldToConfirmButton';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
@@ -870,7 +871,6 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
   }
 
   async function removeBook(book: LocalBook) {
-    if (!window.confirm('حذف "' + book.title + '" من جميع أجهزتك؟')) return;
     try {
       if (book.ownerUid && book.ownerUid !== userId) throw new Error('BOOK_OWNER_MISMATCH');
       if (book.storagePath) {
@@ -1142,7 +1142,11 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
               <div><span className="section-kicker">مكتبتك الخاصة</span><h2>ملفاتك وملخصاتك</h2></div>
               <small>{books.filter(book => book.subject === selectedSubject).length} ملف</small>
             </div>
-            <label className="primary-btn book-action private-upload-label">
+            <label
+              className={`primary-btn book-action private-upload-label et-progress-button${saving ? ' is-progress' : ''}`}
+              style={saving ? { '--et-progress': saveProgress + '%' } as CSSProperties : undefined}
+              aria-busy={saving}
+            >
               {saving ? 'جارٍ حفظ ملفاتك ' + saveProgress + '%' : '＋ إضافة كتاب أو ملخص PDF'}
               <input type="file" accept="application/pdf,.pdf" multiple disabled={saving}
                 onChange={event => {
@@ -1173,7 +1177,7 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
                     <div className="book-actions">
                       <button type="button" className="primary-btn book-action" onClick={() => openBook(book)}>فتح وقراءة</button>
                       <button type="button" className="outline-btn book-action" onClick={() => setEditingBook({ id: book.id, title: book.title, subject: book.subject })}>تعديل</button>
-                      <button type="button" className="outline-btn book-action" onClick={() => void removeBook(book)}>حذف</button>
+                      <HoldToConfirmButton className="outline-btn book-action hold-to-confirm" label="اضغط مطولاً للحذف" onConfirm={() => void removeBook(book)} />
                     </div>
                   </div>
                 </article>
