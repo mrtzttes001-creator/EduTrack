@@ -362,15 +362,15 @@ export default function App({ user }: { user: User }) {
       if (snapshot.exists()) setSchoolDirectory(normalizeSchoolDirectory(snapshot.data()));
       else {
         setSchoolDirectory(DEFAULT_SCHOOL_DIRECTORY);
-        setSchoolDirectoryError('لم يتم نشر دليل المعلمين بعد. اطلب من المدير حفظ التغييرات ونشر قواعد Firestore.');
+        setSchoolDirectoryError('لم يتم نشر دليل المدارس والمواد والخيارات الأكاديمية بعد. اطلب من المدير حفظ الدليل من لوحة الإدارة.');
       }
     }, error => {
       console.warn('EduTrack school directory listener failed:', error);
       setSchoolDirectory(DEFAULT_SCHOOL_DIRECTORY);
       const code = (error as { code?: string }).code || '';
       setSchoolDirectoryError(code === 'permission-denied'
-        ? 'تعذّر تحميل قائمة المعلمين بسبب صلاحيات قاعدة البيانات. يجب نشر قواعد Firestore المحدّثة على مشروع edutrack-13bae.'
-        : 'تعذّر تحديث قائمة المعلمين. تحقق من الاتصال بالإنترنت ثم أعد فتح الصفحة.');
+        ? 'تعذّر تحميل الدليل الأكاديمي بسبب صلاحيات قاعدة البيانات. تحقق من قواعد Firestore في مشروع edutrack-13bae.'
+        : 'تعذّر تحديث الدليل الأكاديمي. تحقق من الاتصال بالإنترنت ثم أعد فتح الصفحة.');
     });
   }, [user.uid]);
 
