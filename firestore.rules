@@ -62,9 +62,8 @@ service cloud.firestore {
             && 'specialization' in data
             && data.specialization is string
             && data.specialization.size() > 0
-            && 'section' in data
-            && data.section is string
-            && data.section.size() > 0
+            && (!('section' in data)
+              || (data.section is string && data.section == ''))
           ));
     }
 
