@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type CSSProperties } from 'react';
 import { auth } from '../firebase';
 import './admin-content.css';
 import HoldToConfirmButton from './HoldToConfirmButton';
@@ -266,7 +266,15 @@ export default function AdminSharedLibrary() {
             </div>
           )}
           <div className="ac-form-actions">
-            <button type="submit" className="primary-btn" disabled={saving}>{saving ? 'جارٍ تنفيذ العملية...' : editingId ? 'حفظ التعديلات' : 'رفع ونشر لجميع الطلاب'}</button>
+            <button
+              type="submit"
+              className={`primary-btn et-progress-button${saving ? ' is-progress' : ''}`}
+              disabled={saving}
+              aria-busy={saving}
+              style={saving && uploadProgress !== null ? { '--et-progress': uploadProgress + '%' } as CSSProperties : undefined}
+            >
+              {saving ? 'جارٍ التنفيذ · ' + (uploadProgress ?? 0) + '%' : editingId ? 'حفظ التعديلات' : 'رفع ونشر لجميع الطلاب'}
+            </button>
           </div>
         </form>
       </div>
