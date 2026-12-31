@@ -105,6 +105,7 @@ service cloud.firestore {
           && validAcademicProfile(request.resource.data)
           && request.resource.data.updatedAt is timestamp
           && request.resource.data.updatedBy == request.auth.uid
+          && (!('academicProfileUpdatedBy' in request.resource.data) || request.resource.data.academicProfileUpdatedBy == request.auth.uid)
           && request.resource.data.name is string
           && request.resource.data.name.size() >= 2
           && request.resource.data.name.size() <= 80
@@ -157,8 +158,8 @@ service cloud.firestore {
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.email == resource.data.email
           && request.resource.data.role == resource.data.role
-          && request.resource.data.username == resource.data.username
-          && request.resource.data.publicId == resource.data.publicId
+          && (!('username' in resource.data) || request.resource.data.username == resource.data.username)
+          && (!('publicId' in resource.data) || request.resource.data.publicId == resource.data.publicId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'educationSystem', 'gradeLevel', 'specialization', 'section',
             'academicProfileUpdatedAt', 'schoolId'
