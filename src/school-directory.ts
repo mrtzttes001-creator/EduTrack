@@ -18,6 +18,7 @@ export const DEFAULT_SCHOOL_DIRECTORY: SchoolDirectory = {
   subjects: [
     { id: 'arabic', name: 'اللغة العربية', educationSystem: 'academic' },
     { id: 'english', name: 'اللغة الإنجليزية', educationSystem: 'academic' },
+    { id: 'functional-english', name: 'اللغة الإنجليزية الوظيفية', educationSystem: 'academic' },
     { id: 'business-exploration', name: 'استكشاف الأعمال', educationSystem: 'vocational_technical', specialization: 'إدارة الأعمال' },
     { id: 'jordan-history', name: 'تاريخ الأردن', educationSystem: 'academic' },
     { id: 'islamic-education', name: 'التربية الإسلامية', educationSystem: 'academic' },
@@ -37,6 +38,37 @@ export const DEFAULT_SCHOOL_DIRECTORY: SchoolDirectory = {
   specializations: ['إدارة الأعمال', 'تكنولوجيا المعلومات'],
   sections: ['أ', 'ب', 'ج', 'د', 'هـ', 'و'],
 };
+
+const SHARED_CORE_SUBJECT_NAMES = new Set([
+  'التربية الإسلامية',
+  'اللغة العربية',
+  'اللغة الإنجليزية',
+  'اللغة الإنجليزية الوظيفية',
+  'الحاسوب',
+  'تاريخ الأردن',
+]);
+
+const SHARED_CORE_SUBJECT_IDS = new Set([
+  'islamic-education',
+  'arabic',
+  'english',
+  'functional-english',
+  'computer',
+  'jordan-history',
+]);
+
+function normalizeSubjectLabel(value: string): string {
+  return value.trim().replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ');
+}
+
+export function isSharedCoreSubject(subject: Pick<SchoolSubject, 'id' | 'name'>): boolean {
+  if (SHARED_CORE_SUBJECT_IDS.has(subject.id)) return true;
+  const label = normalizeSubjectLabel(subject.name);
+  return [...SHARED_CORE_SUBJECT_NAMES].some(name => normalizeSubjectLabel(name) === label)
+    || ['عربي', 'انجليزي', 'إنجليزي', 'انجليزي وظيفي', 'إنجليزي وظيفي', 'حاسوب'].some(
+      alias => normalizeSubjectLabel(alias) === label,
+    );
+}
 
 export function normalizeSchoolDirectory(value: unknown): SchoolDirectory {
   if (!value || typeof value !== 'object') return DEFAULT_SCHOOL_DIRECTORY;
@@ -58,6 +90,13 @@ export function normalizeSchoolDirectory(value: unknown): SchoolDirectory {
         return { id: item.id, name: item.name.trim(), educationSystem, specialization };
       })
     : DEFAULT_SCHOOL_DIRECTORY.subjects;
+  const sharedSubjects = DEFAULT_SCHOOL_DIRECTORY.subjects.filter(isSharedCoreSubject);
+  for (const sharedSubject of sharedSubjects) {
+    if (!subjects.some(subject => isSharedCoreSubject(subject)
+      && normalizeSubjectLabel(subject.name) === normalizeSubjectLabel(sharedSubject.name))) {
+      subjects.push(sharedSubject);
+    }
+  }
   const subjectIds = new Set(subjects.map(item => item.id));
   const teachers = Array.isArray(data.teachers)
     ? data.teachers.filter(item => item && typeof item.id === 'string' && typeof item.name === 'string' && item.name.trim())
@@ -86,6 +125,9 @@ export function normalizeSchoolDirectory(value: unknown): SchoolDirectory {
 const LEGACY_SUBJECT_IDS: Record<string, string> = {
   'اللغة العربية': 'arabic',
   'اللغة الإنجليزية': 'english',
+  'اللغة الإنجليزية الوظيفية': 'functional-english',
+  'إنجليزي وظيفي': 'functional-english',
+  'انجليزي وظيفي': 'functional-english',
   'استكشاف الأعمال': 'business-exploration',
   'تاريخ الأردن': 'jordan-history',
   'التربية الإسلامية': 'islamic-education',

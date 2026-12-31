@@ -25,7 +25,7 @@ test('BTEC does not require or expose a section while the academic system still 
   assert.match(academicProfile, /profile\.educationSystem === 'academic'[\s\S]*?Boolean\(profile\.section\?\.trim\(\)\)/);
   assert.match(academicProfile, /profile\.educationSystem === 'vocational_technical'[\s\S]*?BTEC_SPECIALIZATION_OPTIONS\.includes/);
   assert.match(settingsCenter, /const section = educationSystemDraft === 'academic'[\s\S]*?: '';/);
-  assert.match(settingsCenter, /educationSystemDraft === 'academic' \? <>[\s\S]*?الشعبة الأكاديمية/);
+  assert.match(settingsCenter, /academicStep === 3 && <div className="academic-specialization-fields">[\s\S]*?الشعبة الأكاديمية/);
   assert.match(adminGrades, /educationSystemDraft === 'academic' \? cleanSection : ''/);
   assert.match(adminGrades, /educationSystemDraft === 'academic' && <label>الشعبة الأكاديمية/);
 });
@@ -39,7 +39,7 @@ test('legacy BTEC business labels normalize without replacing student records', 
 });
 
 test('grade subjects are read from the live school directory, not a static subject list', () => {
-  assert.match(adminGrades, /schoolDirectory\.subjects\.filter\(subject =>/);
+  assert.match(adminGrades, /schoolDirectory\.subjects\.filter\(isSharedCoreSubject\)/);
   assert.match(adminGrades, /subject: selectedSubject\.name/);
   assert.doesNotMatch(adminGrades, /const subjects = \[/);
   assert.match(adminTeachers, /educationSystem: subjectSystem/);
@@ -72,4 +72,27 @@ test('the teacher directory remains descriptive and does not grant login or grad
   assert.match(adminTeachers, /لا ينشئ حسابات للمعلمين ولا يمنح صلاحيات إدخال العلامات/);
   assert.doesNotMatch(adminTeachers, /createUserWithEmailAndPassword|setCustomUserClaims|role\s*:\s*['"]teacher/);
   assert.doesNotMatch(rules, /function isTeacher|teacherAssignments/);
+});
+
+
+test('grade entry offers only the six shared core subjects for academic and BTEC students', () => {
+  assert.match(schoolDirectory, /functional-english/);
+  assert.match(schoolDirectory, /SHARED_CORE_SUBJECT_IDS/);
+  assert.match(schoolDirectory, /export function isSharedCoreSubject/);
+  assert.match(adminGrades, /schoolDirectory\.subjects\.filter\(isSharedCoreSubject\)/);
+  assert.match(adminGrades, /if \(!isSharedCoreSubject\(selectedSubject\)\) return false/);
+  assert.doesNotMatch(adminGrades, /selectedSubject\.educationSystem !== student\.educationSystem/);
+  assert.doesNotMatch(adminGrades, /normalizeBtecSpecialization\(selectedSubject\.specialization\)/);
+});
+
+
+test('EduTrack academic structure is single-school and does not expose school creation or editing', () => {
+  const structure = read('src/components/AdminAcademicStructure.tsx');
+  const settings = read('src/components/SettingsCenter.tsx');
+  const app = read('src/App.tsx');
+  assert.doesNotMatch(structure, /function addSchool|function updateSchool|إضافة مدرسة|دليل المدارس|tab === 'schools'/);
+  assert.match(structure, /إدارة الهيكل الأكاديمي/);
+  assert.match(structure, /مدرسة معدي الثانوية الشاملة للبنين/);
+  assert.doesNotMatch(settings, /المدرسة \(اختياري\)|schoolIdDraft|schoolDirectory\.schools/);
+  assert.match(app, /title: 'الهيكل الأكاديمي'/);
 });

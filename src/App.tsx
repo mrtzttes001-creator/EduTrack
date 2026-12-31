@@ -186,7 +186,7 @@ export default function App({ user }: { user: User }) {
     if (isAdmin) {
       entries.push(
         { id: 'admin-students', page: 'admin', title: 'إدارة الطلاب والعلامات', description: 'إدارة حسابات الطلاب وسجلات العلامات والتقييمات.', keywords: ['الطلاب', 'الطالب', 'علامات', 'درجات', 'نتائج', 'إدارة الحسابات'] },
-        { id: 'admin-academic', page: 'admin-academic', title: 'إدارة المدارس والمسارات', description: 'إضافة المدارس وتحديث تخصصات BTEC والشعب المتاحة للطلاب.', keywords: ['المدارس', 'مدرسة', 'المحافظات', 'التخصصات', 'الشعب', 'الهيكل الأكاديمي', 'المسارات'] },
+        { id: 'admin-academic', page: 'admin-academic', title: 'الهيكل الأكاديمي', description: 'إدارة تخصصات BTEC والشعب الدراسية في مدرسة معدي.', keywords: ['التخصصات', 'الشعب', 'الهيكل الأكاديمي', 'المسارات'] },
         { id: 'admin-units', page: 'admin-units', title: 'إدارة وحدات الأعمال', description: 'إضافة وحدات وتمارين ومسارات الأعمال ونشرها للطلاب.', keywords: ['BTEC', 'وحدات', 'استكشاف الأعمال', 'تمويل الأعمال', 'تمارين', 'واجبات', 'مهام'] },
         { id: 'admin-exams', page: 'admin-exams', title: 'إدارة الامتحانات النهائية', description: 'إدارة محتوى الامتحانات النهائية ونشره.', keywords: ['امتحانات', 'امتحان', 'اختبارات', 'نهائي', 'اختبار'] },
         { id: 'admin-teachers', page: 'admin-teachers', title: 'إدارة المعلمين والمواد', description: 'تحديث أسماء المعلمين والمواد الدراسية.', keywords: ['معلمون', 'معلمين', 'مدرسون', 'مواد', 'دليل المعلمين'] },
@@ -364,7 +364,7 @@ export default function App({ user }: { user: User }) {
       if (snapshot.exists()) setSchoolDirectory(normalizeSchoolDirectory(snapshot.data()));
       else {
         setSchoolDirectory(DEFAULT_SCHOOL_DIRECTORY);
-        setSchoolDirectoryError('لم يتم نشر دليل المدارس والمواد والخيارات الأكاديمية بعد. اطلب من المدير حفظ الدليل من لوحة الإدارة.');
+        setSchoolDirectoryError('لم يتم نشر دليل المواد والخيارات الأكاديمية بعد. اطلب من المدير حفظ الدليل من لوحة الإدارة.');
       }
     }, error => {
       console.warn('EduTrack school directory listener failed:', error);
@@ -716,7 +716,7 @@ export default function App({ user }: { user: User }) {
       : item);
   const visibleNav = isAdmin ? [
     { id: 'admin' as Page, label: 'الطلاب والعلامات', short: '01' },
-    { id: 'admin-academic' as Page, label: 'المدارس والمسارات', short: '02' },
+    { id: 'admin-academic' as Page, label: 'الهيكل الأكاديمي', short: '02' },
     { id: 'admin-units' as Page, label: 'إدارة وحدات الأعمال', short: '03' },
     { id: 'admin-exams' as Page, label: 'الامتحانات النهائية', short: '04' },
     { id: 'admin-teachers' as Page, label: 'المعلمون والمواد', short: '05' },
@@ -731,7 +731,7 @@ export default function App({ user }: { user: User }) {
   const moreAdminRoutes: Page[] = ['admin-units', 'admin-exams', 'admin-teachers'];
   const mobileNav = isAdmin ? [
     { id: 'admin' as Page, label: 'الطلاب', icon: 'users' },
-    { id: 'admin-academic' as Page, label: 'المدارس', icon: 'school' },
+    { id: 'admin-academic' as Page, label: 'الهيكل', icon: 'school' },
     { id: 'admin-library' as Page, label: 'المكتبة', icon: 'bookOpen' },
     { id: 'more' as const, label: 'المزيد', icon: 'more' },
   ] : [
