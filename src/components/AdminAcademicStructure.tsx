@@ -183,10 +183,10 @@ export default function AdminAcademicStructure({ adminUid, emailVerified }: { ad
 
       <div className="academic-directory-card">
         {loading ? null : tab === 'overview' ? <div className="academic-directory-hub" role="navigation" aria-label="أقسام الهيكل الأكاديمي">
-          <button type="button" className="academic-directory-hub-card" onClick={() => setTab('schools')}>
+          <button type="button" className="academic-directory-hub-card" onClick={() => setTab('specializations')}>
             <span className="academic-directory-hub-icon">01</span>
-            <span className="academic-directory-hub-copy"><b>دليل المدارس</b><small>إضافة المدارس وتعديل أسمائها ومحافظاتها وحالة نشاطها.</small></span>
-            <strong>{directory.schools.length}</strong>
+            <span className="academic-directory-hub-copy"><b>التخصصات المهنية والتقنية</b><small>تنظيم التخصصات التي تظهر لطلاب المسار المهني والتقني.</small></span>
+            <strong>{directory.specializations.length}</strong>
           </button>
           <button type="button" className="academic-directory-hub-card" onClick={() => setTab('sections')}>
             <span className="academic-directory-hub-icon">02</span>
