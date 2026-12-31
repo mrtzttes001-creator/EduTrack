@@ -18,6 +18,7 @@ import {
   BTEC_GRADE_OPTIONS,
   BTEC_SPECIALIZATION_OPTIONS,
   EDUCATION_SYSTEM_OPTIONS,
+  SCHOOL_ACADEMIC_GRADE_OPTIONS,
   getEducationSystemLabel,
   getGradeLabel,
   normalizeBtecSpecialization,
@@ -273,7 +274,7 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
   }, []);
 
   const gradeOptions = systemFilter === 'academic'
-    ? ACADEMIC_GRADE_OPTIONS.filter(option => Number(option.value) >= 7)
+    ? SCHOOL_ACADEMIC_GRADE_OPTIONS
     : systemFilter === 'vocational_technical' ? BTEC_GRADE_OPTIONS : [];
   const specializationOptions = BTEC_SPECIALIZATION_OPTIONS;
   const sectionOptions = useMemo(() => [...new Set([
@@ -422,7 +423,7 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
 
   async function saveAcademicProfile() {
     if (!selectedStudent) return;
-    const gradeOptions = educationSystemDraft === 'academic' ? ACADEMIC_GRADE_OPTIONS
+    const gradeOptions = educationSystemDraft === 'academic' ? SCHOOL_ACADEMIC_GRADE_OPTIONS
       : educationSystemDraft === 'vocational_technical' ? BTEC_GRADE_OPTIONS : [];
     const cleanSpecialization = specializationAdminDraft.trim();
     const cleanSection = sectionAdminDraft.trim();
@@ -752,7 +753,7 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
                     <label>الصف الدراسي
                       <select value={gradeLevelDraft} onChange={event => setGradeLevelDraft(event.target.value)} disabled={!educationSystemDraft}>
                         <option value="">اختر الصف</option>
-                        {(educationSystemDraft === 'academic' ? ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS).map(option => <option key={option.value} value={option.value}>{getGradeLabel(option.value)}</option>)}
+                        {(educationSystemDraft === 'academic' ? SCHOOL_ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS).map(option => <option key={option.value} value={option.value}>{getGradeLabel(option.value)}</option>)}
                       </select>
                     </label>
                     {educationSystemDraft === 'vocational_technical' && <label>التخصص
