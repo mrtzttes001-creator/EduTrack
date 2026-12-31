@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent, type CSSProperties } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '../firebase';
-import { ACADEMIC_GRADE_OPTIONS, BTEC_GRADE_OPTIONS, getGradeLabel } from '../academic-profile';
+import { SCHOOL_ACADEMIC_GRADE_OPTIONS, BTEC_GRADE_OPTIONS, getGradeLabel } from '../academic-profile';
+import { getLibrarySubjectNames, isLibrarySubjectAllowed, isValidLibraryTarget } from '../library-catalog';
 import { DEFAULT_SCHOOL_DIRECTORY, normalizeSchoolDirectory } from '../school-directory';
 import type { SchoolDirectory } from '../school-directory';
 import './admin-content.css';
@@ -24,9 +25,8 @@ type SharedBook = {
 };
 
 type Draft = { title: string; subject: string; grade: string; educationSystem: 'academic' | 'vocational_technical'; teacherId: string; teacherName: string; description: string };
-const LIBRARY_SUBJECTS = ['اللغة العربية', 'التربية الإسلامية', 'تاريخ الأردن', 'اللغة الإنجليزية'];
 const EMPTY_DRAFT: Draft = { title: '', subject: 'اللغة العربية', grade: '11', educationSystem: 'academic', teacherId: '', teacherName: '', description: '' };
-function gradeOptionsFor(system: Draft['educationSystem']) { return system === 'academic' ? ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS; }
+function gradeOptionsFor(system: Draft['educationSystem']) { return system === 'academic' ? SCHOOL_ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS; }
 function displayBookGrade(grade: string) {
   if (grade === 'جميع الصفوف') return grade;
   if (grade === 'الحادي عشر') return getGradeLabel('11');
@@ -130,6 +130,7 @@ export default function AdminSharedLibrary() {
   const subjectId = directory.subjects.find(subject => subject.name === draft.subject)?.id || '';
   const availableTeachers = subjectId ? directory.teachers.filter(teacher => teacher.subjectId === subjectId) : [];
   const gradeOptions = gradeOptionsFor(draft.educationSystem);
+  const librarySubjects = getLibrarySubjectNames(draft.educationSystem, draft.grade);
 
   useEffect(() => {
     const directoryRef = doc(db, 'schoolDirectory', 'main');
@@ -180,12 +181,14 @@ export default function AdminSharedLibrary() {
     if (!draft.title.trim() || !draft.subject.trim() || !draft.grade.trim()) {
       setError('أدخل اسم الكتاب والمادة والصف.'); return;
     }
-    if (!draft.teacherId || !draft.teacherName.trim()) {
-      setError('اختر معلماً مرتبطاً بالمادة قبل رفع الكتاب أو حفظ بياناته.'); return;
+    if (!isValidLibraryTarget(draft.educationSystem, draft.grade)) {
+      setError('اختر صفاً صالحاً ضمن النظام الدراسي المحدد.'); return;
     }
-    const allowedGrades = gradeOptions.map(option => option.value as string);
-    if (draft.grade !== 'جميع الصفوف' && !allowedGrades.includes(draft.grade)) {
-      setError('الصف المحدد لا يتبع النظام الدراسي المختار.'); return;
+    if (!isLibrarySubjectAllowed(draft.educationSystem, draft.grade, draft.subject)) {
+      setError('المادة المختارة لا تتبع هذا الصف أو النظام الدراسي.'); return;
+    }
+    if (Boolean(draft.teacherId.trim()) !== Boolean(draft.teacherName.trim())) {
+      setError('بيانات المعلم غير مكتملة. امسح اختيار المعلم أو اختره من القائمة.'); return;
     }
     setSaving(true); setError(''); setNotice('');
     setUploadProgress(null); setUploadStatus('');
@@ -278,10 +281,10 @@ export default function AdminSharedLibrary() {
         <form onSubmit={saveBook}>
           <div className="ac-form-grid">
             <label>اسم الكتاب<input required maxLength={180} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="مثال: كتاب اللغة العربية" /></label>
-            <label>المادة<select required value={draft.subject} onChange={e => setDraft({ ...draft, subject: e.target.value, teacherId: '', teacherName: '' })}>{LIBRARY_SUBJECTS.map(subject => <option key={subject} value={subject}>{subject}</option>)}</select></label>
-            <label>النظام الدراسي<select required value={draft.educationSystem} onChange={e => setDraft({ ...draft, educationSystem: e.target.value as Draft['educationSystem'], grade: e.target.value === 'academic' ? '11' : '10' })}><option value="academic">المسار الأكاديمي</option><option value="vocational_technical">المسار المهني والتقني (BTEC)</option></select></label>
-            <label>الصف الدراسي<select required value={draft.grade} onChange={e => setDraft({ ...draft, grade: e.target.value })}>{gradeOptions.map(option => <option key={option.value} value={option.value}>{getGradeLabel(option.value)}</option>)}<option value="جميع الصفوف">جميع الصفوف ضمن هذا النظام</option></select></label>
-            <label>المعلم<select required disabled={directoryLoading || !availableTeachers.length} value={draft.teacherId} onChange={e => { const teacher = availableTeachers.find(item => item.id === e.target.value); setDraft({ ...draft, teacherId: teacher?.id || '', teacherName: teacher?.name || '' }); }}><option value="">{directoryLoading ? 'جارٍ تحميل المعلمين...' : availableTeachers.length ? 'اختر المعلم' : 'لا يوجد معلم مرتبط بهذه المادة'}</option>{draft.teacherId && !availableTeachers.some(item => item.id === draft.teacherId) && <option value={draft.teacherId}>{draft.teacherName || 'معلم محفوظ سابقاً'}</option>}{availableTeachers.map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}</select>{!directoryLoading && !availableTeachers.length && <small>أضف معلماً لهذه المادة من قسم «إدارة المعلمين والمواد» أولاً.</small>}</label>
+            <label>المادة<select required value={draft.subject} onChange={e => setDraft({ ...draft, subject: e.target.value, teacherId: '', teacherName: '' })}>{librarySubjects.map(subject => <option key={subject} value={subject}>{subject}</option>)}</select></label>
+            <label>النظام الدراسي<select required value={draft.educationSystem} onChange={e => { const system = e.target.value as Draft['educationSystem']; const grade = system === 'academic' ? '11' : '10'; const subject = getLibrarySubjectNames(system, grade)[0] || ''; setDraft({ ...draft, educationSystem: system, grade, subject, teacherId: '', teacherName: '' }); }}><option value="academic">المسار الأكاديمي</option><option value="vocational_technical">المسار المهني والتقني (BTEC)</option></select></label>
+            <label>الصف الدراسي<select required value={draft.grade} onChange={e => { const grade = e.target.value; const subjects = getLibrarySubjectNames(draft.educationSystem, grade); const subject = subjects.includes(draft.subject) ? draft.subject : subjects[0] || ''; setDraft({ ...draft, grade, subject, teacherId: '', teacherName: '' }); }}>{gradeOptions.map(option => <option key={option.value} value={option.value}>{getGradeLabel(option.value)}</option>)}</select></label>
+            <label>المعلم (اختياري)<select disabled={directoryLoading} value={draft.teacherId} onChange={e => { const teacher = availableTeachers.find(item => item.id === e.target.value); setDraft({ ...draft, teacherId: teacher?.id || '', teacherName: teacher?.name || '' }); }}><option value="">بدون ربط بمعلم</option>{draft.teacherId && !availableTeachers.some(item => item.id === draft.teacherId) && <option value={draft.teacherId}>{draft.teacherName || 'معلم محفوظ سابقاً'}</option>}{availableTeachers.map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}</select>{!directoryLoading && !availableTeachers.length && <small>يمكن نشر الكتاب دون ربطه بمعلم.</small>}</label>
             <label className="ac-wide">وصف مختصر (اختياري)<textarea rows={3} maxLength={500} value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} placeholder="معلومات إضافية تظهر للطلاب..." /></label>
             {!editingId && <label className="ac-wide">ملف الكتاب PDF<input id="shared-library-pdf" required type="file" accept="application/pdf,.pdf" onChange={e => setFile(e.target.files?.[0] || null)} /></label>}
           </div>
