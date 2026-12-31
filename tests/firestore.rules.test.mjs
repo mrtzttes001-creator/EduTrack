@@ -730,3 +730,33 @@ test('only the verified account manager can assign academic profiles to any stud
     academicProfileUpdatedAt: serverTimestamp(),
   }, { merge: true }));
 });
+
+
+test('only the verified account manager can publish the shared school and academic directory', async () => {
+  const manager = managerDb();
+  const directory = doc(manager, 'schoolDirectory/main');
+
+  await assertSucceeds(setDoc(directory, {
+    schools: [{ id: 'school-1', name: 'مدرسة الاختبار', governorate: 'البلقاء', active: true }],
+    specializations: ['الهندسة', 'تكنولوجيا المعلومات'],
+    sections: ['أ', 'ب'],
+    updatedBy: 'manager-uid',
+    updatedAt: serverTimestamp(),
+  }, { merge: true }));
+
+  const student = studentDb();
+  const studentRead = await assertSucceeds(getDoc(doc(student, 'schoolDirectory/main')));
+  assert.equal(studentRead.exists(), true);
+
+  await assertFails(setDoc(doc(student, 'schoolDirectory/main'), {
+    schools: [{ id: 'school-2', name: 'مدرسة غير مصرح بها', governorate: '', active: true }],
+  }, { merge: true }));
+
+  const unverifiedManager = testEnv.authenticatedContext('unverified-manager', {
+    email: 'hsamalsmwr0@gmail.com',
+    email_verified: false,
+  }).firestore();
+  await assertFails(setDoc(doc(unverifiedManager, 'schoolDirectory/main'), {
+    specializations: ['تخصص غير مصرح به'],
+  }, { merge: true }));
+});
