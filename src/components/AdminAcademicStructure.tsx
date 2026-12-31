@@ -265,7 +265,7 @@ export default function AdminAcademicStructure({ adminUid, emailVerified }: { ad
           </div>}
 
           {tab === 'specializations' && <div className="academic-directory-panel">
-            <div className="academic-directory-panel-heading"><div><h2>التخصصات المهنية والتقنية</h2><p>تظهر هذه الخيارات لطلاب المسار المهني والتقني عند اختيار التخصص.</p></div><span>{directory.specializations.length} تخصص</span></div>
+            <div className="academic-directory-panel-heading"><div><h2>التخصصات المهنية والتقنية</h2><p>هذه قائمة عامة حالياً، وتظهر لطلاب المسار المهني والتقني في جميع المدارس.</p></div><span>{directory.specializations.length} تخصص</span></div>
             <form className="academic-directory-add-form academic-directory-single-add" onSubmit={event => addOption('specializations', event)}>
               <label>اسم التخصص<input value={specializationName} onChange={event => setSpecializationName(event.target.value)} maxLength={80} placeholder="مثال: الهندسة" required /></label>
               <button className="primary-btn" type="submit">إضافة تخصص</button>
@@ -279,7 +279,7 @@ export default function AdminAcademicStructure({ adminUid, emailVerified }: { ad
           </div>}
 
           {tab === 'sections' && <div className="academic-directory-panel">
-            <div className="academic-directory-panel-heading"><div><h2>الشعب الدراسية</h2><p>تظهر هذه الخيارات للطلاب في خطوة تحديد الشعبة، ويمكنك إضافة تسميات مخصصة.</p></div><span>{directory.sections.length} شعبة</span></div>
+            <div className="academic-directory-panel-heading"><div><h2>الشعب الدراسية</h2><p>هذه قائمة عامة حالياً لكل المدارس والصفوف. يمكنك إضافة تسميات الشعب المستخدمة في مدرستك.</p></div><span>{directory.sections.length} شعبة</span></div>
             <form className="academic-directory-add-form academic-directory-single-add" onSubmit={event => addOption('sections', event)}>
               <label>اسم الشعبة<input value={sectionName} onChange={event => setSectionName(event.target.value)} maxLength={30} placeholder="مثال: أ" required /></label>
               <button className="primary-btn" type="submit">إضافة شعبة</button>
