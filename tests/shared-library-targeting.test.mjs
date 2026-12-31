@@ -59,13 +59,19 @@ test('publishing a shared book requires one exact supported grade and subject', 
   assert.match(storage, /if \(!validGrades\.includes\(normalizedGrade\)\)/);
 });
 
-test('student library listing filters by exact system and grade without an all-grades wildcard', () => {
-  assert.match(storage, /const matchingGrades = \[grade\]/);
+test('student library listing derives its exact grade from the authenticated Firestore profile', () => {
+  assert.match(storage, /async function getStudentLibraryTarget\(user: VerifiedUser\)/);
+  assert.match(storage, /Authorization: "Bearer " \+ user\.idToken/);
+  assert.match(storage, /documents\/studentProfiles\//);
+  assert.match(storage, /const target = await getStudentLibraryTarget\(user\)/);
+  assert.doesNotMatch(storage, /const educationSystem = body\.educationSystem/);
+  assert.doesNotMatch(storage, /const grade = body\.grade/);
+  assert.match(storage, /const matchingGrades = \[target\.grade\]/);
   assert.doesNotMatch(storage, /const matchingGrades = \[grade, "جميع الصفوف"\]/);
-  assert.match(storage, /\.eq\("education_system", educationSystem\)\.in\("grade", matchingGrades\)/);
+  assert.match(storage, /\.eq\("education_system", target\.educationSystem\)\s*\.in\("grade", matchingGrades\)/);
   assert.match(storage, /book\.education_system === studentEducationSystem/);
   assert.match(storage, /isLibrarySubjectAllowed\(studentEducationSystem, studentGrade, book\.subject\)/);
-  assert.match(storage, /const validGrades = educationSystem === "academic" \? \["7", "8", "9", "10", "11", "12"\]/);
+  assert.match(storage, /STUDENT_PROFILE_INCOMPLETE/);
 });
 
 test('the client independently filters shared books and hides stale offline copies after profile changes', () => {
