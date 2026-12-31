@@ -61,6 +61,7 @@ test('BTEC profile rules preserve an unchanged legacy section but reject new sec
   assert.match(rules, /data\.educationSystem == 'academic'[\s\S]*?data\.section\.size\(\) > 0/);
   assert.match(rules, /data\.educationSystem == 'vocational_technical'[\s\S]*?data\.specialization\.size\(\) > 0/);
   assert.match(rules, /request\.resource\.data\.educationSystem != 'vocational_technical'[\s\S]*?request\.resource\.data\.section == ''[\s\S]*?request\.resource\.data\.section == resource\.data\.section/);
+  assert.match(rules, /request\.resource\.data\.specialization in \[[\s\S]*?'إدارة الأعمال', 'تكنولوجيا المعلومات'/);
 });
 
 test('the teacher directory remains descriptive and does not grant login or grade-writing privileges', () => {
