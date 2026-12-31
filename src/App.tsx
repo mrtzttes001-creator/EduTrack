@@ -684,6 +684,12 @@ export default function App({ user }: { user: User }) {
     }
   }
 
+  useEffect(() => {
+    if (!isAdmin && academicProfile?.educationSystem !== 'vocational_technical' && page === 'btec') {
+      navigateTo('dashboard');
+    }
+  }, [isAdmin, academicProfile?.educationSystem, page]);
+
   // Reset the page scroll after the new route has replaced the previous view.
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
@@ -738,10 +744,6 @@ export default function App({ user }: { user: User }) {
         onAddAccount={() => {}}
       />
     </Suspense>;
-  }
-
-  if (!isAdmin && academicProfile?.educationSystem !== 'vocational_technical' && page === 'btec') {
-    setPage('dashboard');
   }
 
   return (
