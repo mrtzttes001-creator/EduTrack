@@ -391,9 +391,22 @@ Deno.serve(async (request: Request) => {
     if (action === "download-shared-book" || action === "create-shared-download-url") {
       const bookId = validateBookId(body.bookId);
       const { data: book, error: lookupError } = await supabase
-        .from("shared_library_books").select("id,title,published,storage_path").eq("id", bookId).maybeSingle();
+        .from("shared_library_books")
+        .select("id,title,published,storage_path,education_system,grade,subject")
+        .eq("id", bookId)
+        .maybeSingle();
       if (lookupError || !book || (!book.published && !isAdmin(user))) {
         return respond(404, { error: "BOOK_NOT_AVAILABLE" }, origin);
+      }
+      if (!isAdmin(user)) {
+        const target = await getStudentLibraryTarget(user);
+        const gradeMatches = book.grade === target.grade
+          || (target.educationSystem === "academic" && target.grade === "11" && book.grade === "الحادي عشر");
+        if (book.education_system !== target.educationSystem
+          || !gradeMatches
+          || !isLibrarySubjectAllowed(target.educationSystem, target.grade, book.subject)) {
+          return respond(404, { error: "BOOK_NOT_AVAILABLE" }, origin);
+        }
       }
       const filename = book.title.toLowerCase().endsWith(".pdf") ? book.title : book.title + ".pdf";
       const { data, error } = await storage.createSignedUrl(book.storage_path, 1800);
