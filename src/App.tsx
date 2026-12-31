@@ -584,6 +584,7 @@ export default function App({ user }: { user: User }) {
     }, error => {
       console.error('EduTrack student profile listener failed:', error);
       setSyncStatus('تعذّر تحميل اسم الطالب · تحقق من قواعد Firestore');
+      setAcademicProfile(null);
       setAcademicProfileUid(user.uid);
       setAcademicProfileLoaded(true);
     });
