@@ -35,3 +35,16 @@
  .admin-shared-library .ac-form-grid{grid-template-columns:1fr!important}
  .admin-shared-library .ac-saved-item{padding:13px!important}
 }
+
+.admin-shared-library .page-intro{
+  padding:18px 20px;border:1px solid #cae5e9;border-radius:17px;
+  background:#eaf7f8;color:#245e69;
+}
+.admin-shared-library .page-intro :is(h1,h2,h3){color:#174b5a!important}
+.admin-shared-library .page-intro p{color:#63838b!important;line-height:1.8}
+.admin-shared-library .page-intro .section-kicker{color:#16879a!important}
+.admin-shared-library .content-card{background:#eff9fa!important;border:1px solid #c9e5e9!important;border-radius:18px!important}
+.admin-shared-library .card-heading :is(h1,h2,h3,b){color:#174b5a!important}
+.admin-shared-library .card-heading .section-kicker{color:#218697!important}
+.admin-shared-library .record-count{background:#dff2f4!important;color:#087f91!important;border-color:#c3e3e8!important}
+.admin-shared-library .admin-empty{color:#63838b!important}
