@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const read = path => readFileSync(path, 'utf8');
+const adminGrades = read('src/components/AdminGrades.tsx');
+const adminTeachers = read('src/components/AdminTeachers.tsx');
+const academicProfile = read('src/academic-profile.ts');
+const schoolDirectory = read('src/school-directory.ts');
+const settingsCenter = read('src/components/SettingsCenter.tsx');
+const app = read('src/App.tsx');
+const rules = read('firestore.rules');
+
+test('grade entry constrains the academic and BTEC grade ranges separately', () => {
+  assert.match(adminGrades, /ACADEMIC_GRADE_OPTIONS\.filter\(option => Number\(option\.value\) >= 7\)/);
+  assert.match(adminGrades, /systemFilter === 'vocational_technical' \? BTEC_GRADE_OPTIONS/);
+  assert.match(adminGrades, /systemFilter === 'academic' && student\.section !== sectionFilter/);
+  assert.match(adminGrades, /normalizeBtecSpecialization\(student\.specialization\) !== specializationFilter/);
+  assert.doesNotMatch(adminGrades, /schoolFilter/);
+});
+
+test('BTEC does not require or expose a section while the academic system still does', () => {
+  assert.match(academicProfile, /profile\.educationSystem === 'academic'[\s\S]*?Boolean\(profile\.section\?\.trim\(\)\)/);
+  assert.match(academicProfile, /profile\.educationSystem === 'vocational_technical'[\s\S]*?BTEC_SPECIALIZATION_OPTIONS\.includes/);
+  assert.match(settingsCenter, /const section = educationSystemDraft === 'academic'[\s\S]*?: '';/);
+  assert.match(settingsCenter, /educationSystemDraft === 'academic' \? <>[\s\S]*?الشعبة الأكاديمية/);
+  assert.match(adminGrades, /educationSystemDraft === 'academic' \? cleanSection : ''/);
+  assert.match(adminGrades, /educationSystemDraft === 'academic' && <label>الشعبة الأكاديمية/);
+});
+
+test('legacy BTEC business labels normalize without replacing student records', () => {
+  assert.match(academicProfile, /'الأعمال', 'إدارة الأعمال'/);
+  assert.match(app, /normalizeBtecSpecialization\(profile\.specialization\)/);
+  assert.match(app, /isBusinessBtecSpecialization\(academicProfile\.specialization\)/);
+  assert.match(schoolDirectory, /business-exploration[\s\S]*?educationSystem: 'vocational_technical'/);
+  assert.match(schoolDirectory, /business-finance[\s\S]*?educationSystem: 'vocational_technical'/);
+});
+
+test('grade subjects are read from the live school directory, not a static subject list', () => {
+  assert.match(adminGrades, /schoolDirectory\.subjects\.filter\(subject =>/);
+  assert.match(adminGrades, /subject: selectedSubject\.name/);
+  assert.doesNotMatch(adminGrades, /const subjects = \[/);
+  assert.match(adminTeachers, /educationSystem: subjectSystem/);
+  assert.match(adminTeachers, /specialization: subjectSystem === 'vocational_technical'/);
+});
+
+test('grade records keep the existing per-student path and audit identity fields', () => {
+  assert.match(adminGrades, /collection\(db, 'studentRecords', selectedStudent\.uid, 'grades'\)/);
+  assert.match(adminGrades, /createdBy: adminUid/);
+  assert.match(adminGrades, /updatedBy: adminUid/);
+  assert.match(adminGrades, /subject: selectedSubject\.name/);
+});
+
+test('students cannot self-promote, and only the account manager can write grades', () => {
+  assert.match(rules, /request\.resource\.data\.role == 'student'/);
+  assert.match(rules, /request\.resource\.data\.role == resource\.data\.role/);
+  assert.match(rules, /match \/studentRecords\/\{studentId\}\/grades\/\{gradeId\}[\s\S]*?allow create, update, delete: if isAccountManager\(\);/);
+});
+
+test('BTEC profile rules preserve an unchanged legacy section but reject new section assignments', () => {
+  assert.match(rules, /data\.educationSystem == 'academic'[\s\S]*?data\.section\.size\(\) > 0/);
+  assert.match(rules, /data\.educationSystem == 'vocational_technical'[\s\S]*?data\.specialization\.size\(\) > 0/);
+  assert.match(rules, /request\.resource\.data\.educationSystem != 'vocational_technical'[\s\S]*?request\.resource\.data\.section == ''[\s\S]*?request\.resource\.data\.section == resource\.data\.section/);
+});
+
+test('the teacher directory remains descriptive and does not grant login or grade-writing privileges', () => {
+  assert.match(adminTeachers, /لا ينشئ حسابات للمعلمين ولا يمنح صلاحيات إدخال العلامات/);
+  assert.doesNotMatch(adminTeachers, /createUserWithEmailAndPassword|setCustomUserClaims|role\s*:\s*['"]teacher/);
+  assert.doesNotMatch(rules, /function isTeacher|teacherAssignments/);
+});
