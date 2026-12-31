@@ -144,7 +144,10 @@ test("shared school library is manager-controlled and private by default", () =>
   assert.ok(sharedLibraryFunction.includes('const ADMIN_EMAIL = "hsamalsmwr0@gmail.com"'));
   assert.ok(sharedLibraryFunction.includes("function isAdmin(user: VerifiedUser)"));
   assert.ok(sharedLibraryFunction.includes('action === "student-list" || action === "admin-list"'));
-  assert.ok(sharedLibraryFunction.includes('.in("grade", ["الحادي عشر", "جميع الصفوف"])'));
+  assert.ok(sharedLibraryFunction.includes('.eq("education_system", educationSystem).in("grade", matchingGrades)'));
+  assert.ok(sharedLibraryFunction.includes('const educationSystem = body.educationSystem === undefined ? "academic" : body.educationSystem'));
+  assert.ok(sharedLibraryFunction.includes('const grade = body.grade === undefined ? "11" : cleanText(body.grade, 2)'));
+  assert.ok(sharedLibraryFunction.includes('matchingGrades.push("الحادي عشر")'));
   assert.ok(sharedLibraryFunction.includes('action === "create-shared-upload-url"'));
   assert.ok(sharedLibraryFunction.includes('action === "publish-shared-book"'));
   assert.ok(sharedLibraryFunction.includes('action === "update-shared-book"'));
@@ -182,6 +185,7 @@ test("private Supabase PDF bucket has strict upload and request limits", () => {
 const subjectLibrary = readFileSync("src/components/Library.tsx", "utf8");
 const adminSharedLibrary = readFileSync("src/components/AdminSharedLibrary.tsx", "utf8");
 const sharedLibraryApi = readFileSync("supabase/functions/student-library-storage/index.ts", "utf8");
+const sharedLibraryTargetingMigration = readFileSync("supabase/migrations/20261231081726_shared_library_academic_targeting.sql", "utf8");
 
 test("admin-published books are rendered only inside their matching subject shelf", () => {
   assert.equal(subjectLibrary.includes('className="library-shared-section"'), false,
@@ -212,7 +216,16 @@ test("official book subjects and grades are selected from a fixed allowlist", ()
   assert.ok(adminSharedLibrary.includes("const LIBRARY_SUBJECTS = ['اللغة العربية', 'التربية الإسلامية', 'تاريخ الأردن', 'اللغة الإنجليزية']"));
   assert.ok(adminSharedLibrary.includes("LIBRARY_SUBJECTS.map(subject => <option"));
   assert.ok(sharedLibraryApi.includes("if (!LIBRARY_SUBJECTS.has(subject)) throw new Error(\"INVALID_BOOK_SUBJECT\")"));
-  assert.ok(sharedLibraryApi.includes('if (!["الحادي عشر", "جميع الصفوف"].includes(grade)) throw new Error("INVALID_BOOK_GRADE")'));
+  assert.ok(sharedLibraryApi.includes('const academicGrades = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]'));
+  assert.ok(sharedLibraryApi.includes('const vocationalGrades = ["10", "11", "12"]'));
+  assert.ok(sharedLibraryApi.includes('if (grade !== "جميع الصفوف" && !validGrades.includes(grade) && !legacyAcademicGrade) throw new Error("INVALID_BOOK_GRADE")'));
+  assert.ok(adminSharedLibrary.includes("teacherId: book.teacher_id ||"));
+  assert.ok(adminSharedLibrary.includes("availableTeachers.map(teacher => <option"));
+  assert.ok(sharedLibraryApi.includes("if ((requireTeacher && (!teacherId || !teacherName))"));
+  assert.ok(sharedLibraryApi.includes("teacher_id: teacherId"));
+  assert.ok(sharedLibraryTargetingMigration.includes("add column if not exists education_system"));
+  assert.ok(sharedLibraryTargetingMigration.includes("add column if not exists teacher_id"));
+  assert.ok(sharedLibraryTargetingMigration.includes("add column if not exists teacher_name"));
 });
 
 test("official shared-book modification and deletion remain administrator-only", () => {
