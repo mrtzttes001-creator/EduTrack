@@ -112,15 +112,15 @@ function AppBootstrap() {
           justifyItems: 'center',
           gap: '14px',
           padding: '28px',
-          background: '#E3E0D5',
-          color: '#30453D',
+          background: '#E5F7FA',
+          color: '#174B66',
           fontFamily: '"IBM Plex Sans Arabic", sans-serif',
           textAlign: 'center',
         }}
       >
-        <strong style={{ color: '#A65F4B', letterSpacing: '.12em' }}>EduTrack</strong>
+        <strong style={{ color: '#087E9D', letterSpacing: '.12em' }}>EduTrack</strong>
         <h1 style={{ margin: 0, fontSize: '23px' }}>تعذّر تحميل المنصة</h1>
-        <p style={{ maxWidth: '520px', margin: 0, color: '#64766B', lineHeight: 1.8 }}>
+        <p style={{ maxWidth: '520px', margin: 0, color: '#5B8297', lineHeight: 1.8 }}>
           لم نتمكن من تحميل أحد ملفات التشغيل. تحقق من اتصال الإنترنت ثم أعد المحاولة.
         </p>
         <pre
@@ -130,8 +130,8 @@ function AppBootstrap() {
             overflowWrap: 'anywhere',
             whiteSpace: 'pre-wrap',
             direction: 'ltr',
-            color: '#844B3D',
-            background: '#D8DED3',
+            color: '#315F76',
+            background: '#D7F0F4',
             borderRadius: '12px',
             padding: '12px',
             fontSize: '12px',
@@ -147,8 +147,8 @@ function AppBootstrap() {
             border: 0,
             borderRadius: '12px',
             padding: '13px 22px',
-            background: '#B66E87',
-            color: '#21180e',
+            background: '#18B8C8',
+            color: '#FFFFFF',
             font: 'inherit',
             fontWeight: 700,
           }}
@@ -170,21 +170,21 @@ function AppBootstrap() {
         alignContent: 'center',
         justifyItems: 'center',
         gap: '12px',
-        background: '#E3E0D5',
-        color: '#30453D',
+        background: '#E5F7FA',
+        color: '#174B66',
         fontFamily: '"IBM Plex Sans Arabic", sans-serif',
       }}
     >
-      <strong style={{ color: '#A65F4B', letterSpacing: '.12em' }}>EduTrack</strong>
+      <strong style={{ color: '#087E9D', letterSpacing: '.12em' }}>EduTrack</strong>
       <h1 style={{ margin: 0, fontSize: '23px', textAlign: 'center' }}>المنصة التعليمية الرقمية الأردنية</h1>
-      <p style={{ maxWidth: '560px', margin: 0, color: '#30453D', lineHeight: 1.9, textAlign: 'center' }}>
+      <p style={{ maxWidth: '560px', margin: 0, color: '#174B66', lineHeight: 1.9, textAlign: 'center' }}>
         EduTrack منصة تعليمية رقمية أردنية مستقلة تساعد الطلاب على تنظيم تجربتهم الدراسية ومتابعة تقدمهم الأكاديمي من خلال الجدول الدراسي، ومسار الأعمال، وسجل العلامات، والتقرير الدراسي، والمكتبة المدرسية، ووضع التركيز، والمنبّه الدراسي، والامتحانات النهائية، ودليل المعلمين.
       </p>
-      <p style={{ maxWidth: '560px', margin: 0, color: '#64766B', lineHeight: 1.8, textAlign: 'center' }}>
+      <p style={{ maxWidth: '560px', margin: 0, color: '#5B8297', lineHeight: 1.8, textAlign: 'center' }}>
         المؤسس: محمد عزيز حساني إبراهيم المشاهرة. المنصة مشروع مستقل وليست خدمة حكومية أو تابعة لوزارة التربية والتعليم.
       </p>
-      <a href="/about/" style={{ color: '#8C523F', fontWeight: 700, textDecoration: 'underline' }}>اقرأ التعريف الرسمي وخدمات EduTrack</a>
-      <p style={{ color: '#537083', margin: 0 }}>يتم تحميل واجهة الاستخدام التفاعلية...</p>
+      <a href="/about/" style={{ color: '#087E9D', fontWeight: 700, textDecoration: 'underline' }}>اقرأ التعريف الرسمي وخدمات EduTrack</a>
+      <p style={{ color: '#527A91', margin: 0 }}>يتم تحميل واجهة الاستخدام التفاعلية...</p>
     </main>
   );
 }
