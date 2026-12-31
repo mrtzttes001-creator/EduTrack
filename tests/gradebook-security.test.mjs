@@ -84,3 +84,15 @@ test('grade entry offers only the six shared core subjects for academic and BTEC
   assert.doesNotMatch(adminGrades, /selectedSubject\.educationSystem !== student\.educationSystem/);
   assert.doesNotMatch(adminGrades, /normalizeBtecSpecialization\(selectedSubject\.specialization\)/);
 });
+
+
+test('EduTrack academic structure is single-school and does not expose school creation or editing', () => {
+  const structure = read('src/components/AdminAcademicStructure.tsx');
+  const settings = read('src/components/SettingsCenter.tsx');
+  const app = read('src/App.tsx');
+  assert.doesNotMatch(structure, /function addSchool|function updateSchool|إضافة مدرسة|دليل المدارس|tab === 'schools'/);
+  assert.match(structure, /إدارة الهيكل الأكاديمي/);
+  assert.match(structure, /مدرسة معدي الثانوية الشاملة للبنين/);
+  assert.doesNotMatch(settings, /المدرسة \(اختياري\)|schoolIdDraft|schoolDirectory\.schools/);
+  assert.match(app, /title: 'الهيكل الأكاديمي'/);
+});
