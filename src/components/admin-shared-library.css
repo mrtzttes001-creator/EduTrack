@@ -1,0 +1,37 @@
+/* Focused light-aqua theme for the shared school library manager. */
+.admin-shared-library .ac-overview>div{
+  background:#eaf7f8!important;border:1px solid #c8e5e9!important;color:#527b84!important;
+}
+.admin-shared-library .ac-overview b{color:#087f91!important}
+.admin-shared-library .ac-editor,.admin-shared-library .ac-list-card{
+  background:#f0fafb!important;border:1px solid #c9e5e9!important;border-radius:18px!important;
+}
+.admin-shared-library .ac-form-grid label{color:#315f68!important;font-size:11px!important;font-weight:700}
+.admin-shared-library .ac-form-grid input,
+.admin-shared-library .ac-form-grid select,
+.admin-shared-library .ac-form-grid textarea{
+  background:#eaf6f8!important;border:1px solid #c6e2e7!important;color:#174b5a!important;
+  border-radius:11px!important;min-height:42px;
+}
+.admin-shared-library .ac-form-grid input::placeholder,
+.admin-shared-library .ac-form-grid textarea::placeholder{color:#78979f!important}
+.admin-shared-library .ac-form-grid :is(input,select,textarea):focus{
+  border-color:#36aebe!important;box-shadow:0 0 0 3px rgba(54,174,190,.13)!important;
+}
+.admin-shared-library .ac-form-grid label small,
+.admin-shared-library .muted-date{color:#66858d!important}
+.admin-shared-library .ac-saved-item{
+  background:#eff9fa!important;border:1px solid #cce5e9!important;border-radius:15px!important;
+}
+.admin-shared-library .ac-saved-copy>span{color:#347d89!important}
+.admin-shared-library .ac-saved-copy>b{color:#174b5a!important}
+.admin-shared-library .ac-saved-copy small{color:#66858d!important}
+.admin-shared-library .ac-upload-progress{
+  background:#e7f6f8!important;border:1px solid #bcdfe5!important;color:#245c68!important;
+}
+.admin-shared-library .ac-upload-progress :is(b,strong,span){color:#245c68!important}
+.admin-shared-library .ac-upload-progress-track{background:#c8e7eb!important}
+@media(max-width:760px){
+ .admin-shared-library .ac-form-grid{grid-template-columns:1fr!important}
+ .admin-shared-library .ac-saved-item{padding:13px!important}
+}
