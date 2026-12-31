@@ -254,7 +254,7 @@ export default function AdminAcademicStructure({ adminUid, emailVerified }: { ad
             <span className="academic-directory-hub-copy"><b>الشعب الدراسية</b><small>إدارة تسميات الشعب المستخدمة في تسجيل الطلاب.</small></span>
             <strong>{directory.sections.length}</strong>
           </button>
-        </div> : <button type="button" className="academic-directory-back" onClick={() => setTab('overview')}>← العودة إلى أقسام الإدارة</button>
+        </div> : <button type="button" className="academic-directory-back" onClick={() => setTab('overview')}>← العودة إلى أقسام الإدارة</button>}
 
         {loading ? <div className="academic-directory-empty">جارٍ تحميل الهيكل الأكاديمي…</div> : <>
           {tab === 'schools' && <div className="academic-directory-panel">
