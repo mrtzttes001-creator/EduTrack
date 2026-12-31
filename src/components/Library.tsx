@@ -609,6 +609,8 @@ export default function Library({ userId, educationSystem, gradeLevel, initialSu
 
   useEffect(() => {
     let active = true;
+    setSharedBooksLoading(true);
+    setSharedBooksError('');
     void callSharedLibraryApi('student-list', undefined, false, { educationSystem, grade: gradeLevel }).then(result => {
       if (!active) return;
       const rows = Array.isArray(result.books) ? result.books as SharedBook[] : [];
@@ -619,7 +621,7 @@ export default function Library({ userId, educationSystem, gradeLevel, initialSu
       if (active) setSharedBooksError('تعذّر تحميل الكتب المنشورة. تحقق من الاتصال ثم أعد المحاولة.');
     }).finally(() => { if (active) setSharedBooksLoading(false); });
     return () => { active = false; };
-  }, [userId]);
+  }, [userId, educationSystem, gradeLevel]);
 
   useEffect(() => {
     requestPersistentLocalStorage();
