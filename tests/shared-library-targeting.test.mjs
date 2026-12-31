@@ -108,3 +108,13 @@ test('server and client academic subject catalogs stay identical for every acade
   }
 });
 
+
+test('shared PDF downloads are re-authorized for the exact student target', () => {
+  assert.match(storage, /select\("id,title,published,storage_path,education_system,grade,subject"\)/);
+  assert.match(storage, /if \(!isAdmin\(user\)\) \{\s*const target = await getStudentLibraryTarget\(user\)/);
+  assert.match(storage, /book\.education_system !== target\.educationSystem/);
+  assert.match(storage, /!gradeMatches/);
+  assert.match(storage, /isLibrarySubjectAllowed\(target\.educationSystem, target\.grade, book\.subject\)/);
+  assert.match(storage, /return respond\(404, \{ error: "BOOK_NOT_AVAILABLE" \}, origin\)/);
+});
+
