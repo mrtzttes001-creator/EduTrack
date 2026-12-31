@@ -18,6 +18,7 @@ import type { SavedAccount } from './firebase';
 import { DEFAULT_SCHOOL_DIRECTORY, resolveSubjectName, normalizeSchoolDirectory } from './school-directory';
 import type { SchoolDirectory } from './school-directory';
 import { isAcademicProfileComplete, isBusinessBtecSpecialization, normalizeBtecSpecialization } from './academic-profile';
+import { getLibrarySubjectNames } from './library-catalog';
 import type { AcademicProfile } from './academic-profile';
 const DayInfoPanel = lazy(() => import('./components/DayInfoPanel'));
 import DashboardOverview from './components/DashboardOverview';
@@ -216,12 +217,10 @@ export default function App({ user }: { user: User }) {
         });
       }
 
-      const librarySubjects = [
-        { name: 'اللغة العربية', aliases: ['عربي', 'العربي', 'كتاب العربي', 'اللغة العربية'] },
-        { name: 'التربية الإسلامية', aliases: ['اسلامية', 'اسلامي', 'التربية الاسلامية', 'الدين'] },
-        { name: 'تاريخ الأردن', aliases: ['تاريخ الاردن', 'تاريخ', 'الاردن'] },
-        { name: 'اللغة الإنجليزية', aliases: ['انجليزي', 'الانجليزية', 'english', 'technology', 'technology unit', 'كتاب الطالب'] },
-      ];
+      const librarySubjects = getLibrarySubjectNames(
+        academicProfile?.educationSystem === 'vocational_technical' ? 'vocational_technical' : 'academic',
+        academicProfile?.gradeLevel || '',
+      ).map(name => ({ name, aliases: [name, name.replace(/^ال/, ''), name.replace(/ة/g, 'ه')] }));
       librarySubjects.forEach(subject => entries.push({
         id: 'library-' + subject.name,
         page: 'library',
@@ -273,7 +272,7 @@ export default function App({ user }: { user: User }) {
     });
 
     return entries;
-  }, [isAdmin, academicProfile?.educationSystem, academicProfile?.specialization, schoolDirectory, timetableForDisplay, grades, librarySearchEntries]);
+  }, [isAdmin, academicProfile?.educationSystem, academicProfile?.gradeLevel, academicProfile?.specialization, schoolDirectory, timetableForDisplay, grades, librarySearchEntries]);
 
   const smartSearchResults = useMemo(
     () => searchEduTrack(searchQuery, smartSearchEntries, 7),
