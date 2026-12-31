@@ -16,7 +16,6 @@ import { db } from '../firebase';
 import {
   ACADEMIC_GRADE_OPTIONS,
   BTEC_GRADE_OPTIONS,
-  BTEC_SPECIALIZATION_OPTIONS,
   EDUCATION_SYSTEM_OPTIONS,
   getEducationSystemLabel,
   getGradeLabel,
@@ -304,7 +303,6 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
 
   const specializationOptions = useMemo(() => [...new Set([
     ...schoolDirectory.specializations,
-    ...BTEC_SPECIALIZATION_OPTIONS,
     ...students.map(student => student.specialization || ''),
   ].filter(Boolean))], [students, schoolDirectory.specializations]);
 
