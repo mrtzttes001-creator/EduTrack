@@ -267,7 +267,7 @@ service cloud.firestore {
     // Do not grant blanket access to arbitrary documents or subcollections below /users.
     function validStudentPrivateData(data) {
       return data.keys().hasOnly([
-          'taskState', 'updatedAt', 'profileName', 'birthDate', 'profileUpdatedAt'
+          'taskState', 'updatedAt', 'profileName', 'birthDate', 'phoneNumber', 'profileUpdatedAt'
         ])
         && (!('taskState' in data)
           || (data.taskState is map && data.taskState.size() <= 50))
@@ -277,6 +277,8 @@ service cloud.firestore {
         && (!('birthDate' in data)
           || (data.birthDate is string
             && (data.birthDate == '' || data.birthDate.size() == 10)))
+        && (!('phoneNumber' in data)
+          || (data.phoneNumber is string && data.phoneNumber.size() <= 25))
         && (!('profileUpdatedAt' in data) || data.profileUpdatedAt is timestamp);
     }
 
