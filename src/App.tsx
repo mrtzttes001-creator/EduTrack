@@ -210,7 +210,7 @@ export default function App({ user }: { user: User }) {
         entries.push({
           id: 'btec',
           page: 'btec',
-          title: academicProfile.specialization === 'الأعمال' ? 'مسار الأعمال BTEC' : 'المواد المهنية والتقنية',
+          title: isBusinessBtecSpecialization(academicProfile.specialization) ? 'مسار الأعمال BTEC' : 'المواد المهنية والتقنية',
           description: academicProfile.specialization ? `المحتوى المرتبط بتخصص ${academicProfile.specialization}.` : 'المواد والوحدات المهنية والتقنية.',
           keywords: ['BTEC', 'المهني', 'التقني', 'تخصص', academicProfile.specialization || ''],
         });
