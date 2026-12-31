@@ -15,6 +15,10 @@
 @keyframes et-tab-arrive { from { translate: 0 2px; } to { translate: 0 0; } }
 
 /* Expand the existing smart search without changing its existing keyboard behaviour. */
+@media (max-width: 680px) {
+  .smart-search-input-wrap { display: block !important; opacity: 0; visibility: hidden; transform: translateY(-5px) scale(.985); transition: opacity 180ms ease, transform 220ms cubic-bezier(.2,.8,.2,1), visibility 180ms ease; }
+  .smart-search.is-open .smart-search-input-wrap { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+}
 .smart-search { transition: width 220ms cubic-bezier(.2,.8,.2,1), flex-basis 220ms ease; }
 .smart-search-field { transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-radius 220ms ease; }
 .smart-search-results { transform-origin: top right; animation: et-menu-in 170ms cubic-bezier(.16,1,.3,1) both; }
@@ -36,7 +40,7 @@
   overflow: hidden;
   border-radius: 20px;
   color: transparent !important;
-  background: linear-gradient(90deg, #e8eef1 0%, #f5f8f9 42%, #e8eef1 84%);
+  background: linear-gradient(90deg, #d9ebef 0%, #e9f4f5 42%, #d9ebef 84%);
   background-size: 220% 100%;
   animation: et-skeleton-shimmer 1.25s linear infinite;
 }
@@ -46,7 +50,7 @@
   right: 22px;
   height: 13px;
   border-radius: 999px;
-  background: #d5e0e5;
+  background: #c7dfe4;
 }
 .page-loading::before { top: 25px; width: 34%; }
 .page-loading::after { top: 52px; width: 58%; }
