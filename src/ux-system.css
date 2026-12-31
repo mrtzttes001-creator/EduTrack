@@ -957,3 +957,22 @@ body {
  .mobile-more-option span{font-size:12px;font-weight:800}
  .mobile-more-option small{color:#6b8991;font-size:10px}
 }
+
+/* The topbar avatar is an accessible profile-navigation control. */
+.app-shell .avatar-profile-trigger {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.app-shell .avatar-profile-trigger:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 3px rgba(36, 71, 178, .14) !important;
+}
+.app-shell .avatar-profile-trigger:focus-visible {
+  outline: 3px solid #2447B2;
+  outline-offset: 3px;
+}
