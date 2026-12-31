@@ -1100,7 +1100,7 @@ export default function App({ user }: { user: User }) {
 
         {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} requireAcademicProfile={requiresAcademicProfile} updateAvailable={updateAvailable} onOpenUpdates={() => go('updates')} onOpenAccountSwitcher={() => void openAccountMenu()} onAddAccount={() => void addAnotherAccount()} />}
 
-        {page === 'library' && <Library key={user.uid} userId={user.uid} educationSystem={academicProfile?.educationSystem === 'vocational_technical' ? 'vocational_technical' : 'academic'} gradeLevel={academicProfile?.gradeLevel || '11'} initialSubject={librarySubject} onSearchIndexChange={setLibrarySearchEntries} />}
+        {page === 'library' && <Library key={user.uid} userId={user.uid} educationSystem={academicProfile?.educationSystem === 'vocational_technical' ? 'vocational_technical' : 'academic'} gradeLevel={academicProfile?.gradeLevel || ''} initialSubject={librarySubject} onSearchIndexChange={setLibrarySearchEntries} />}
           </div>
         </Suspense>
       </main>
