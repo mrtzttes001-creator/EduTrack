@@ -112,6 +112,7 @@ export function getLibrarySubjectNames(
   educationSystem: LibraryEducationSystem,
   gradeLevel: string,
 ): string[] {
+  if (educationSystem !== 'academic' && educationSystem !== 'vocational_technical') return [];
   if (educationSystem === 'vocational_technical') {
     return ['10', '11', '12'].includes(gradeLevel) ? [...BTEC_LIBRARY_SUBJECTS] : [];
   }
