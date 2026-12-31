@@ -364,7 +364,7 @@ export default function App({ user }: { user: User }) {
       if (snapshot.exists()) setSchoolDirectory(normalizeSchoolDirectory(snapshot.data()));
       else {
         setSchoolDirectory(DEFAULT_SCHOOL_DIRECTORY);
-        setSchoolDirectoryError('لم يتم نشر دليل المدارس والمواد والخيارات الأكاديمية بعد. اطلب من المدير حفظ الدليل من لوحة الإدارة.');
+        setSchoolDirectoryError('لم يتم نشر دليل المواد والخيارات الأكاديمية بعد. اطلب من المدير حفظ الدليل من لوحة الإدارة.');
       }
     }, error => {
       console.warn('EduTrack school directory listener failed:', error);
@@ -716,7 +716,7 @@ export default function App({ user }: { user: User }) {
       : item);
   const visibleNav = isAdmin ? [
     { id: 'admin' as Page, label: 'الطلاب والعلامات', short: '01' },
-    { id: 'admin-academic' as Page, label: 'المدارس والمسارات', short: '02' },
+    { id: 'admin-academic' as Page, label: 'الهيكل الأكاديمي', short: '02' },
     { id: 'admin-units' as Page, label: 'إدارة وحدات الأعمال', short: '03' },
     { id: 'admin-exams' as Page, label: 'الامتحانات النهائية', short: '04' },
     { id: 'admin-teachers' as Page, label: 'المعلمون والمواد', short: '05' },
