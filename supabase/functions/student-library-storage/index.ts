@@ -372,7 +372,7 @@ Deno.serve(async (request: Request) => {
     const message = error instanceof Error ? error.message : "UNKNOWN_ERROR";
     const status = message === "AUTH_REQUIRED" ? 401
       : message === "VERIFIED_USER_REQUIRED" ? 403
-      : message === "INVALID_BOOK_ID" || message === "INVALID_BOOK_METADATA" ? 400
+      : message.startsWith("INVALID_BOOK_") ? 400
       : 401;
     return respond(status, { error: status === 401 ? "AUTHENTICATION_FAILED" : message }, origin);
   }
