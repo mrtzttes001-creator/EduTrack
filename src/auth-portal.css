@@ -406,3 +406,31 @@
 @media (prefers-reduced-motion: reduce) {
   .auth-screen.auth-portal *, .auth-screen.auth-portal *::before, .auth-screen.auth-portal *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }
+
+/* Startup/auth loading screen — aligned with the current aqua platform palette. */
+.auth-loading-screen{
+  background:
+    radial-gradient(ellipse at 50% 18%,rgba(79,210,222,.18),transparent 48%),
+    radial-gradient(circle at 88% 84%,rgba(45,124,223,.10),transparent 30%),
+    #E7F7FA !important;
+  color:#174B66 !important;
+}
+.auth-loading-card{
+  background:linear-gradient(155deg,#F0FBFC 0%,#E0F5F8 100%) !important;
+  border:1px solid #B8E5ED !important;
+  box-shadow:0 18px 44px rgba(26,113,150,.12),inset 0 1px rgba(255,255,255,.72) !important;
+}
+.auth-loading-brand .auth-brand-mark{
+  color:#087F9F !important;
+  background:linear-gradient(145deg,#D8F6F8,#BFEAF1) !important;
+  border:1px solid #A9DFE9 !important;
+  box-shadow:0 8px 20px rgba(24,157,180,.14),inset 0 1px rgba(255,255,255,.75) !important;
+}
+.auth-loading-brand small{color:#64869A !important}
+.auth-loading-orbit{border-color:#C5EAF0 !important;border-top-color:#19B9C9 !important;border-left-color:#287FDF !important}
+.auth-loading-orbit span{background:linear-gradient(145deg,#21C5CF,#247BDD) !important;box-shadow:0 5px 18px rgba(24,157,202,.2) !important}
+.auth-loading-orbit i{background:#35C6CF !important;box-shadow:0 0 12px rgba(53,198,207,.48) !important}
+.auth-loading-card h1{color:#174B66 !important}
+.auth-loading-card p{color:#66889A !important}
+.auth-loading-track{background:#CFEAF0 !important}
+.auth-loading-track span{background:linear-gradient(90deg,#19B9C9,#2678DE) !important}
