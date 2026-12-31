@@ -306,10 +306,10 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
     ...students.map(student => student.specialization || ''),
   ].filter(Boolean))], [students, schoolDirectory.specializations]);
 
-  const sectionOptions = useMemo(() => [...new Set(
+  const sectionOptions = useMemo(() => [...new Set([
     ...schoolDirectory.sections,
     ...students.map(student => student.section || '').filter(Boolean),
-  )].sort((a, b) => a.localeCompare(b, 'ar')), [students, schoolDirectory.sections]);
+  ])].sort((a, b) => a.localeCompare(b, 'ar')), [students, schoolDirectory.sections]);
 
   useEffect(() => {
     return onSnapshot(doc(db, 'schoolDirectory', 'main'), snapshot => {
