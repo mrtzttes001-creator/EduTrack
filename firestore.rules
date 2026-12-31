@@ -101,6 +101,15 @@ service cloud.firestore {
             ])
           && validAcademicProfile(request.resource.data)
           && (
+            request.resource.data.educationSystem != 'vocational_technical'
+            || request.resource.data.specialization in [
+              'إدارة الأعمال', 'تكنولوجيا المعلومات', 'الأعمال',
+              'إدارة الاعمال', 'ادارة الأعمال', 'ادارة الاعمال'
+            ]
+            || ('specialization' in resource.data
+              && request.resource.data.specialization == resource.data.specialization)
+          )
+          && (
             !('educationSystem' in request.resource.data)
             || request.resource.data.educationSystem != 'vocational_technical'
             || !('section' in request.resource.data)
