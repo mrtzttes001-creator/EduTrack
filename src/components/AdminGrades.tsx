@@ -359,7 +359,7 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
     });
 
     return () => unsubscribe();
-  }, [selectedStudent?.uid]);
+  }, [selectedStudent?.uid, selectedStudent?.name, selectedStudent?.educationSystem, selectedStudent?.gradeLevel, selectedStudent?.specialization, selectedStudent?.section]);
 
   async function saveStudentName() {
     if (!selectedStudent) return;
@@ -415,6 +415,8 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
         section: cleanSection,
         academicProfileUpdatedAt: serverTimestamp(),
         academicProfileUpdatedBy: adminUid,
+        updatedAt: serverTimestamp(),
+        updatedBy: adminUid,
       });
       setNotice('تم حفظ النظام والصف والتخصص والشعبة لهذا الطالب.');
     } catch (error) {
