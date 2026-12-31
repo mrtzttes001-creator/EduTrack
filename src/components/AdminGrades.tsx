@@ -13,6 +13,14 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import {
+  ACADEMIC_GRADE_OPTIONS,
+  BTEC_GRADE_OPTIONS,
+  BTEC_SPECIALIZATION_OPTIONS,
+  EDUCATION_SYSTEM_OPTIONS,
+  getEducationSystemLabel,
+  getGradeLabel,
+} from '../academic-profile';
 import './admin-grades.css';
 
 type StudentProfile = {
@@ -24,6 +32,11 @@ type StudentProfile = {
   publicId?: string;
   legacyUid?: string;
   archived?: boolean;
+  educationSystem?: string;
+  gradeLevel?: string;
+  specialization?: string;
+  section?: string;
+  schoolId?: string;
 };
 
 type Grade = {
@@ -152,6 +165,14 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
   const [students, setStudents] = useState<StudentProfile[]>([]);
   const [selectedUid, setSelectedUid] = useState('');
   const [search, setSearch] = useState('');
+  const [systemFilter, setSystemFilter] = useState('');
+  const [gradeFilter, setGradeFilter] = useState('');
+  const [specializationFilter, setSpecializationFilter] = useState('');
+  const [sectionFilter, setSectionFilter] = useState('');
+  const [educationSystemDraft, setEducationSystemDraft] = useState('');
+  const [gradeLevelDraft, setGradeLevelDraft] = useState('');
+  const [specializationAdminDraft, setSpecializationAdminDraft] = useState('');
+  const [sectionAdminDraft, setSectionAdminDraft] = useState('');
   const [studentsLoading, setStudentsLoading] = useState(true);
   const [studentsError, setStudentsError] = useState('');
   const [grades, setGrades] = useState<Grade[]>([]);
@@ -254,16 +275,6 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
     return () => { active = false; unsubscribe(); };
   }, []);
 
-  useEffect(() => {
-    if (!students.length) {
-      setSelectedUid('');
-      return;
-    }
-    if (!selectedUid || !students.some(student => student.uid === selectedUid)) {
-      setSelectedUid(students[0].uid);
-    }
-  }, [students, selectedUid]);
-
   const selectedStudent = useMemo(
     () => students.find(student => student.uid === selectedUid) || null,
     [students, selectedUid],
@@ -271,14 +282,37 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
 
   const filteredStudents = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase();
-    if (!needle) return students;
-    return students.filter(student =>
-      (student.name || '').toLocaleLowerCase().includes(needle)
-      || (student.email || '').toLocaleLowerCase().includes(needle)
-      || (student.username || '').toLocaleLowerCase().includes(needle)
-      || (student.publicId || '').toLocaleLowerCase().includes(needle),
-    );
-  }, [students, search]);
+    return students.filter(student => {
+      if (systemFilter && student.educationSystem !== systemFilter) return false;
+      if (gradeFilter && student.gradeLevel !== gradeFilter) return false;
+      if (specializationFilter && student.specialization !== specializationFilter) return false;
+      if (sectionFilter && student.section !== sectionFilter) return false;
+      if (!needle) return true;
+      return (student.name || '').toLocaleLowerCase().includes(needle)
+        || (student.email || '').toLocaleLowerCase().includes(needle)
+        || (student.username || '').toLocaleLowerCase().includes(needle)
+        || (student.publicId || '').toLocaleLowerCase().includes(needle);
+    });
+  }, [students, search, systemFilter, gradeFilter, specializationFilter, sectionFilter]);
+
+  const specializationOptions = useMemo(() => [...new Set([
+    ...BTEC_SPECIALIZATION_OPTIONS,
+    ...students.map(student => student.specialization || ''),
+  ].filter(Boolean))], [students]);
+
+  const sectionOptions = useMemo(() => [...new Set(
+    students.map(student => student.section || '').filter(Boolean),
+  )].sort((a, b) => a.localeCompare(b, 'ar')), [students]);
+
+  useEffect(() => {
+    if (!filteredStudents.length) {
+      if (selectedUid) setSelectedUid('');
+      return;
+    }
+    if (!filteredStudents.some(student => student.uid === selectedUid)) {
+      setSelectedUid(filteredStudents[0].uid);
+    }
+  }, [filteredStudents, selectedUid]);
 
   useEffect(() => {
     if (!selectedStudent) {
@@ -290,6 +324,10 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
     }
 
     setNameDraft(selectedStudent.name || '');
+    setEducationSystemDraft(selectedStudent.educationSystem || '');
+    setGradeLevelDraft(selectedStudent.gradeLevel || '');
+    setSpecializationAdminDraft(selectedStudent.specialization || '');
+    setSectionAdminDraft(selectedStudent.section || '');
     setGrades([]);
     setGradesLoading(true);
     setSelectedError('');
@@ -342,6 +380,46 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
     } catch (error) {
       console.error('EduTrack student name update failed:', error);
       setNotice('تعذّر حفظ الاسم. تأكد من تسجيل الدخول بحساب مدير الحسابات ونشر القواعد الجديدة.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveAcademicProfile() {
+    if (!selectedStudent) return;
+    const gradeOptions = educationSystemDraft === 'academic' ? ACADEMIC_GRADE_OPTIONS
+      : educationSystemDraft === 'vocational_technical' ? BTEC_GRADE_OPTIONS : [];
+    const cleanSpecialization = specializationAdminDraft.trim();
+    const cleanSection = sectionAdminDraft.trim();
+
+    if (!gradeOptions.some(option => option.value === gradeLevelDraft)) {
+      setNotice('حدد النظام والصف الصحيحين لهذا الطالب.');
+      return;
+    }
+    if (educationSystemDraft === 'vocational_technical' && !cleanSpecialization) {
+      setNotice('أدخل تخصص الطالب في المسار المهني والتقني.');
+      return;
+    }
+    if (!cleanSection || cleanSection.length > 30) {
+      setNotice('أدخل الشعبة بشكل صحيح، وبحد أقصى 30 حرفاً.');
+      return;
+    }
+
+    setSaving(true);
+    setNotice('');
+    try {
+      await updateDoc(doc(db, 'studentProfiles', selectedStudent.uid), {
+        educationSystem: educationSystemDraft,
+        gradeLevel: gradeLevelDraft,
+        specialization: educationSystemDraft === 'vocational_technical' ? cleanSpecialization : '',
+        section: cleanSection,
+        academicProfileUpdatedAt: serverTimestamp(),
+        academicProfileUpdatedBy: adminUid,
+      });
+      setNotice('تم حفظ النظام والصف والتخصص والشعبة لهذا الطالب.');
+    } catch (error) {
+      console.error('EduTrack student academic profile update failed:', error);
+      setNotice('تعذّر حفظ البيانات الأكاديمية. تحقق من قواعد Firestore وصلاحية مدير الحسابات.');
     } finally {
       setSaving(false);
     }
@@ -464,6 +542,35 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
           <label className="admin-search-label">ابحث باسم الطالب أو البريد الإلكتروني
             <input value={search} onChange={event => setSearch(event.target.value)} placeholder="اكتب اسم الطالب..." />
           </label>
+          <div className="admin-academic-filters">
+            <label>النظام الدراسي
+              <select value={systemFilter} onChange={event => setSystemFilter(event.target.value)}>
+                <option value="">كل الأنظمة</option>
+                {EDUCATION_SYSTEM_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+            </label>
+            <label>الصف
+              <select value={gradeFilter} onChange={event => setGradeFilter(event.target.value)}>
+                <option value="">كل الصفوف</option>
+                {ACADEMIC_GRADE_OPTIONS.map(option => <option key={option.value} value={option.value}>{getGradeLabel(option.value)}</option>)}
+              </select>
+            </label>
+            <label>التخصص
+              <select value={specializationFilter} onChange={event => setSpecializationFilter(event.target.value)}>
+                <option value="">كل التخصصات</option>
+                {specializationOptions.map(option => <option key={option} value={option}>{option}</option>)}
+              </select>
+            </label>
+            <label>الشعبة
+              <select value={sectionFilter} onChange={event => setSectionFilter(event.target.value)}>
+                <option value="">كل الشعب</option>
+                {sectionOptions.map(option => <option key={option} value={option}>الشعبة {option}</option>)}
+              </select>
+            </label>
+            {(systemFilter || gradeFilter || specializationFilter || sectionFilter) && <button type="button" className="admin-filter-reset" onClick={() => {
+              setSystemFilter(''); setGradeFilter(''); setSpecializationFilter(''); setSectionFilter('');
+            }}>مسح التصفية</button>}
+          </div>
           {studentsLoading ? <div className="admin-empty">جارٍ تحميل قائمة الطلاب...</div>
             : studentsError ? <div className="admin-error">{studentsError}</div>
             : filteredStudents.length === 0 ? <div className="admin-empty">{students.length ? 'لا توجد نتائج مطابقة.' : 'لا توجد حسابات طلاب ظاهرة بعد. ستظهر الحسابات بعد دخول الطلاب إلى النسخة المحدّثة مرة واحدة.'}</div>
@@ -476,6 +583,7 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
                   <span className="admin-student-copy">
                     <strong>{student.name || 'اسم غير محدد'}</strong>
                     <small>{student.username ? `@${student.username}` : 'اسم مستخدم غير مضاف'} · {student.email || 'بريد غير متاح'}</small>
+                    <small>{getEducationSystemLabel(student.educationSystem)} · {getGradeLabel(student.gradeLevel)} · {student.specialization || 'دون تخصص'} · {student.section ? `شعبة ${student.section}` : 'دون شعبة'}</small>
                   </span>
                   <span className="admin-student-chevron">‹</span>
                 </button>
@@ -504,6 +612,18 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
                         <span>المعرّف الفريد</span>
                         <b className="admin-student-meta-value is-ltr">{selectedStudent.publicId || `ET-${selectedStudent.uid}`}</b>
                       </div>
+                      <div className="admin-student-meta-row">
+                        <span>النظام الدراسي</span>
+                        <b className="admin-student-meta-value">{getEducationSystemLabel(selectedStudent.educationSystem)}</b>
+                      </div>
+                      <div className="admin-student-meta-row">
+                        <span>الصف والشعبة</span>
+                        <b className="admin-student-meta-value">{getGradeLabel(selectedStudent.gradeLevel)} · {selectedStudent.section ? `الشعبة ${selectedStudent.section}` : 'لم تحدد'}</b>
+                      </div>
+                      {selectedStudent.educationSystem === 'vocational_technical' && <div className="admin-student-meta-row">
+                        <span>التخصص المهني</span>
+                        <b className="admin-student-meta-value">{selectedStudent.specialization || 'لم يحدد'}</b>
+                      </div>}
                     </div>
                   </div>
                   <span className="admin-student-tag">طالب مسجل</span>
@@ -513,6 +633,36 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
                     <input value={nameDraft} onChange={event => setNameDraft(event.target.value)} maxLength={80} placeholder="أدخل الاسم الكامل للطالب" />
                   </label>
                   <button type="button" className="primary-btn" onClick={saveStudentName} disabled={saving}>حفظ الاسم <span>←</span></button>
+                </div>
+                <div className="admin-academic-editor">
+                  <div><span className="section-kicker">ACADEMIC PLACEMENT</span><h3>تعديل النظام والبيانات الأكاديمية</h3></div>
+                  <div className="admin-academic-editor-grid">
+                    <label>النظام الدراسي
+                      <select value={educationSystemDraft} onChange={event => {
+                        const next = event.target.value;
+                        setEducationSystemDraft(next);
+                        setGradeLevelDraft('');
+                        setSpecializationAdminDraft('');
+                      }}>
+                        <option value="">اختر النظام</option>
+                        {EDUCATION_SYSTEM_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                      </select>
+                    </label>
+                    <label>الصف الدراسي
+                      <select value={gradeLevelDraft} onChange={event => setGradeLevelDraft(event.target.value)} disabled={!educationSystemDraft}>
+                        <option value="">اختر الصف</option>
+                        {(educationSystemDraft === 'academic' ? ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS).map(option => <option key={option.value} value={option.value}>{getGradeLabel(option.value)}</option>)}
+                      </select>
+                    </label>
+                    {educationSystemDraft === 'vocational_technical' && <label>التخصص
+                      <input value={specializationAdminDraft} maxLength={80} onChange={event => setSpecializationAdminDraft(event.target.value)} placeholder="مثال: الهندسة أو تكنولوجيا المعلومات" list="admin-btec-specializations" />
+                      <datalist id="admin-btec-specializations">{BTEC_SPECIALIZATION_OPTIONS.map(option => <option key={option} value={option} />)}</datalist>
+                    </label>}
+                    <label>الشعبة
+                      <input value={sectionAdminDraft} maxLength={30} onChange={event => setSectionAdminDraft(event.target.value)} placeholder="مثال: أ أو ب" />
+                    </label>
+                  </div>
+                  <button type="button" className="primary-btn admin-academic-save" onClick={() => void saveAcademicProfile()} disabled={saving}>{saving ? 'جارٍ الحفظ…' : 'حفظ البيانات الأكاديمية'}</button>
                 </div>
               </div>
 
