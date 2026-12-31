@@ -1,4 +1,9 @@
-export type SchoolSubject = { id: string; name: string };
+export type SchoolSubject = {
+  id: string;
+  name: string;
+  educationSystem?: 'academic' | 'vocational_technical';
+  specialization?: string;
+};
 export type SchoolTeacher = { id: string; name: string; subjectId: string };
 export type SchoolRecord = { id: string; name: string; governorate: string; active: boolean };
 export type SchoolDirectory = {
@@ -11,14 +16,14 @@ export type SchoolDirectory = {
 
 export const DEFAULT_SCHOOL_DIRECTORY: SchoolDirectory = {
   subjects: [
-    { id: 'arabic', name: 'اللغة العربية' },
-    { id: 'english', name: 'اللغة الإنجليزية' },
-    { id: 'business-exploration', name: 'استكشاف الأعمال' },
-    { id: 'jordan-history', name: 'تاريخ الأردن' },
-    { id: 'islamic-education', name: 'التربية الإسلامية' },
-    { id: 'business-finance', name: 'تمويل الأعمال' },
-    { id: 'computer', name: 'الحاسوب' },
-    { id: 'general-study', name: 'مذاكرة عامة' },
+    { id: 'arabic', name: 'اللغة العربية', educationSystem: 'academic' },
+    { id: 'english', name: 'اللغة الإنجليزية', educationSystem: 'academic' },
+    { id: 'business-exploration', name: 'استكشاف الأعمال', educationSystem: 'vocational_technical', specialization: 'إدارة الأعمال' },
+    { id: 'jordan-history', name: 'تاريخ الأردن', educationSystem: 'academic' },
+    { id: 'islamic-education', name: 'التربية الإسلامية', educationSystem: 'academic' },
+    { id: 'business-finance', name: 'تمويل الأعمال', educationSystem: 'vocational_technical', specialization: 'إدارة الأعمال' },
+    { id: 'computer', name: 'الحاسوب', educationSystem: 'academic' },
+    { id: 'general-study', name: 'مذاكرة عامة', educationSystem: 'academic' },
   ],
   teachers: [
     { id: 'teacher-yazid', name: 'الأستاذ يزيد البلاونة', subjectId: 'business-exploration' },
@@ -29,7 +34,7 @@ export const DEFAULT_SCHOOL_DIRECTORY: SchoolDirectory = {
     { id: 'teacher-amer', name: 'الأستاذ عامر', subjectId: 'business-finance' },
   ],
   schools: [],
-  specializations: ['الهندسة', 'تكنولوجيا المعلومات', 'الأعمال', 'الشعر والجمال'],
+  specializations: ['إدارة الأعمال', 'تكنولوجيا المعلومات'],
   sections: ['أ', 'ب', 'ج', 'د', 'هـ', 'و'],
 };
 
@@ -37,7 +42,21 @@ export function normalizeSchoolDirectory(value: unknown): SchoolDirectory {
   if (!value || typeof value !== 'object') return DEFAULT_SCHOOL_DIRECTORY;
   const data = value as Partial<SchoolDirectory>;
   const subjects = Array.isArray(data.subjects)
-    ? data.subjects.filter(item => item && typeof item.id === 'string' && typeof item.name === 'string' && item.name.trim())
+    ? data.subjects
+      .filter(item => item && typeof item.id === 'string' && typeof item.name === 'string' && item.name.trim())
+      .map(item => {
+        const inferredBtec = ['business-exploration', 'business-finance'].includes(item.id);
+        const educationSystem = item.educationSystem === 'academic' || item.educationSystem === 'vocational_technical'
+          ? item.educationSystem
+          : inferredBtec ? 'vocational_technical' as const : 'academic' as const;
+        const legacySpecialization = typeof item.specialization === 'string' ? item.specialization.trim() : '';
+        const specialization = educationSystem === 'vocational_technical'
+          ? (['الأعمال', 'إدارة الاعمال', 'ادارة الأعمال', 'ادارة الاعمال'].includes(legacySpecialization)
+            ? 'إدارة الأعمال'
+            : legacySpecialization || (inferredBtec ? 'إدارة الأعمال' : ''))
+          : '';
+        return { id: item.id, name: item.name.trim(), educationSystem, specialization };
+      })
     : DEFAULT_SCHOOL_DIRECTORY.subjects;
   const subjectIds = new Set(subjects.map(item => item.id));
   const teachers = Array.isArray(data.teachers)
@@ -58,7 +77,8 @@ export function normalizeSchoolDirectory(value: unknown): SchoolDirectory {
     ? [...new Set(value.filter((item): item is string => typeof item === 'string')
       .map(item => item.trim()).filter(Boolean))]
     : fallback;
-  const specializations = cleanOptions(data.specializations, DEFAULT_SCHOOL_DIRECTORY.specializations);
+  const specializations = cleanOptions(data.specializations, DEFAULT_SCHOOL_DIRECTORY.specializations)
+    .map(value => ['الأعمال', 'إدارة الاعمال', 'ادارة الأعمال', 'ادارة الاعمال'].includes(value) ? 'إدارة الأعمال' : value);
   const sections = cleanOptions(data.sections, DEFAULT_SCHOOL_DIRECTORY.sections);
   return { subjects, teachers, schools, specializations, sections };
 }
