@@ -11,6 +11,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.mi
 
 type SharedBook = {
   id: string; title: string; subject: string; grade: string; description: string;
+  education_system: 'academic' | 'vocational_technical'; teacher_id: string; teacher_name: string;
   file_size: number; published: boolean; created_at: string;
 };
 
@@ -100,7 +101,7 @@ async function callLibraryStorage(
   return result;
 }
 
-async function callSharedLibraryApi(action: 'student-list' | 'create-shared-download-url', bookId?: string, download = false): Promise<Record<string, unknown>> {
+async function callSharedLibraryApi(action: 'student-list' | 'create-shared-download-url', bookId?: string, download = false, filters: Record<string, string> = {}): Promise<Record<string, unknown>> {
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) throw new Error('SUPABASE_STORAGE_NOT_CONFIGURED');
   const user = auth.currentUser;
   if (!user) throw new Error('AUTH_REQUIRED');
@@ -108,7 +109,7 @@ async function callSharedLibraryApi(action: 'student-list' | 'create-shared-down
   const response = await fetch(SUPABASE_URL + '/functions/v1/student-library-storage', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + token },
-    body: JSON.stringify({ action, ...(bookId ? { bookId } : {}), ...(download ? { download: true } : {}) }),
+    body: JSON.stringify({ action, ...(bookId ? { bookId } : {}), ...(download ? { download: true } : {}), ...filters }),
     cache: 'no-store',
   });
   const result = await response.json().catch(() => ({})) as Record<string, unknown>;
@@ -581,7 +582,7 @@ function PdfReader({
   );
 }
 
-export default function Library({ userId, initialSubject = null, onSearchIndexChange }: { userId: string; initialSubject?: string | null; onSearchIndexChange?: (entries: SmartSearchEntry[]) => void }) {
+export default function Library({ userId, educationSystem, gradeLevel, initialSubject = null, onSearchIndexChange }: { userId: string; educationSystem: 'academic' | 'vocational_technical'; gradeLevel: string; initialSubject?: string | null; onSearchIndexChange?: (entries: SmartSearchEntry[]) => void }) {
   const [books, setBooks] = useState<LocalBook[]>([]);
   const [sharedBooks, setSharedBooks] = useState<SharedBook[]>([]);
   const [sharedBooksLoading, setSharedBooksLoading] = useState(true);
@@ -608,7 +609,7 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
 
   useEffect(() => {
     let active = true;
-    void callSharedLibraryApi('student-list').then(result => {
+    void callSharedLibraryApi('student-list', undefined, false, { educationSystem, grade: gradeLevel }).then(result => {
       if (!active) return;
       const rows = Array.isArray(result.books) ? result.books as SharedBook[] : [];
       setSharedBooks(rows.filter(book => book && book.published === true));
@@ -770,7 +771,7 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
     }).finally(() => { if (active) setLoading(false); });
 
     return () => { active = false; unsubscribe(); };
-  }, [userId]);
+  }, [userId, educationSystem, gradeLevel]);
 
   async function refreshBooks() {
     setBooks(await getLocalBooks(userId));
@@ -1016,7 +1017,7 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
       subject: book.subject,
       title: book.title.replace(/\.pdf$/i, ''),
       description: book.description || 'كتاب مدرسي منشور للصف ' + book.grade + ' في مادة ' + book.subject + '.',
-      keywords: ['كتاب', 'كتاب مدرسي', 'منهج', 'مقرر', 'PDF', book.title, book.subject, book.grade, book.description],
+      keywords: ['كتاب', 'كتاب مدرسي', 'منهج', 'مقرر', 'PDF', book.title, book.subject, book.grade, book.teacher_name, book.description],
     }));
     const personalBookEntries: SmartSearchEntry[] = books
       .filter(book => book.source !== 'shared')
@@ -1122,6 +1123,7 @@ export default function Library({ userId, initialSubject = null, onSearchIndexCh
                       </div>
                       <div className="library-book-details">
                         {book.description && <p>{book.description}</p>}
+                        <small>المعلم: {book.teacher_name || 'غير محدد'}</small>
                         <small>PDF · {formatSize(Number(book.file_size) || 0)}{books.some(item => item.id === 'shared-' + book.id) ? ' · محفوظ على الجهاز' : ''}</small>
                         <div className="book-actions">
                           <button type="button" className="primary-btn book-action" onClick={() => void openSharedBook(book)}>فتح وقراءة</button>
