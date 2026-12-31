@@ -12,7 +12,9 @@ const app = read('src/App.tsx');
 const rules = read('firestore.rules');
 
 test('grade entry constrains the academic and BTEC grade ranges separately', () => {
-  assert.match(adminGrades, /ACADEMIC_GRADE_OPTIONS\.filter\(option => Number\(option\.value\) >= 7\)/);
+  assert.match(academicProfile, /SCHOOL_ACADEMIC_GRADE_OPTIONS = ACADEMIC_GRADE_OPTIONS\.filter\([\s\S]*?'7', '8', '9', '10', '11', '12'/);
+  assert.match(adminGrades, /SCHOOL_ACADEMIC_GRADE_OPTIONS/);
+  assert.match(settingsCenter, /SCHOOL_ACADEMIC_GRADE_OPTIONS/);
   assert.match(adminGrades, /systemFilter === 'vocational_technical' \? BTEC_GRADE_OPTIONS/);
   assert.match(adminGrades, /systemFilter === 'academic' && student\.section !== sectionFilter/);
   assert.match(adminGrades, /normalizeBtecSpecialization\(student\.specialization\) !== specializationFilter/);
@@ -62,6 +64,8 @@ test('BTEC profile rules preserve an unchanged legacy section but reject new sec
   assert.match(rules, /data\.educationSystem == 'vocational_technical'[\s\S]*?data\.specialization\.size\(\) > 0/);
   assert.match(rules, /request\.resource\.data\.educationSystem != 'vocational_technical'[\s\S]*?request\.resource\.data\.section == ''[\s\S]*?request\.resource\.data\.section == resource\.data\.section/);
   assert.match(rules, /request\.resource\.data\.specialization in \[[\s\S]*?'إدارة الأعمال', 'تكنولوجيا المعلومات'/);
+  assert.equal((rules.match(/request\.resource\.data\.specialization in \[/g) || []).length, 2);
+  assert.equal((rules.match(/request\.resource\.data\.gradeLevel in \['7', '8', '9', '10', '11', '12'\]/g) || []).length, 2);
 });
 
 test('the teacher directory remains descriptive and does not grant login or grade-writing privileges', () => {
