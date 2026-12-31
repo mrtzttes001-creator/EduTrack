@@ -8,6 +8,7 @@ import {
   ACADEMIC_GRADE_OPTIONS,
   BTEC_GRADE_OPTIONS,
   BTEC_SPECIALIZATION_OPTIONS,
+  SCHOOL_ACADEMIC_GRADE_OPTIONS,
   EDUCATION_SYSTEM_OPTIONS,
   getEducationSystemLabel,
   getGradeLabel,
@@ -203,7 +204,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
       return;
     }
     if (academicStep === 2) {
-      const options = educationSystemDraft === 'academic' ? ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS;
+      const options = educationSystemDraft === 'academic' ? SCHOOL_ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS;
       if (!options.some(option => option.value === gradeLevelDraft)) {
         setNotice('اختر الصف الدراسي المتاح في النظام المحدد.');
         return;
@@ -238,7 +239,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
       ? (sectionDraft === 'other' ? customSectionDraft.trim() : sectionDraft)
       : '';
     const specialization = normalizeBtecSpecialization(specializationDraft);
-    const gradeOptions = educationSystemDraft === 'academic' ? ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS;
+    const gradeOptions = educationSystemDraft === 'academic' ? SCHOOL_ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS;
 
     if (!educationSystemDraft || !gradeOptions.some(option => option.value === gradeLevelDraft)) {
       setNotice('النظام أو الصف الدراسي غير صالح.');
@@ -458,7 +459,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
           {academicStep === 2 && <label className="settings-field">الصف الدراسي
             <select value={gradeLevelDraft} onChange={event => setGradeLevelDraft(event.target.value)}>
               <option value="">اختر الصف</option>
-              {(educationSystemDraft === 'academic' ? ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS).map(option => <option key={option.value} value={option.value}>{getGradeLabel(option.value)}</option>)}
+              {(educationSystemDraft === 'academic' ? SCHOOL_ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS).map(option => <option key={option.value} value={option.value}>{getGradeLabel(option.value)}</option>)}
             </select>
           </label>}
           {academicStep === 3 && educationSystemDraft === 'vocational_technical' && <div className="academic-specialization-fields">
