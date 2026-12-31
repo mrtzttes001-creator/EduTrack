@@ -199,7 +199,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
         setNotice('اختر الصف الدراسي المتاح في النظام المحدد.');
         return;
       }
-      setAcademicStep(educationSystemDraft === 'academic' ? 4 : 3);
+      setAcademicStep(3);
       return;
     }
     if (academicStep === 3) {
@@ -216,8 +216,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
 
   function previousAcademicStep() {
     setNotice('');
-    if (academicStep === 4 && educationSystemDraft === 'academic') setAcademicStep(2);
-    else setAcademicStep(current => Math.max(1, current - 1));
+    setAcademicStep(current => Math.max(1, current - 1));
   }
 
   async function saveAcademicProfile() {
@@ -422,7 +421,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
           }}>تعديل البيانات الأكاديمية</button>
         </> : <>
           <p className="settings-lead">اختر النظام الدراسي أولاً. بعد ذلك ستظهر خيارات الصف، ثم التخصص في المسار المهني والتقني، وأخيراً الشعبة.</p>
-          <div className="academic-step-indicator"><span>الخطوة {academicStep} من 4</span><b>{academicStep === 1 ? 'اختيار النظام' : academicStep === 2 ? 'اختيار الصف' : academicStep === 3 ? 'اختيار التخصص' : 'اختيار الشعبة'}</b></div>
+          <div className="academic-step-indicator"><span>الخطوة {academicStep} من {educationSystemDraft === 'academic' ? 3 : 4}</span><b>{academicStep === 1 ? 'اختيار النظام' : academicStep === 2 ? 'اختيار الصف' : academicStep === 3 ? (educationSystemDraft === 'academic' ? 'اختيار الشعبة' : 'اختيار التخصص') : 'اختيار الشعبة'}</b></div>
           {academicStep === 1 && <div className="academic-system-options">
             {EDUCATION_SYSTEM_OPTIONS.map(option => <button type="button" key={option.value} className={educationSystemDraft === option.value ? 'academic-system-option is-selected' : 'academic-system-option'} onClick={() => {
               setEducationSystemDraft(option.value);
@@ -444,7 +443,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
               {(educationSystemDraft === 'academic' ? ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS).map(option => <option key={option.value} value={option.value}>{getGradeLabel(option.value)}</option>)}
             </select>
           </label>}
-          {academicStep === 3 && <div className="academic-specialization-fields">
+          {academicStep === 3 && educationSystemDraft === 'vocational_technical' && <div className="academic-specialization-fields">
             <label className="settings-field">التخصص المهني أو التقني
               <select value={specializationDraft} onChange={event => setSpecializationDraft(event.target.value)}>
                 <option value="">اختر التخصص</option>
@@ -456,7 +455,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
               <input maxLength={80} value={customSpecializationDraft} onChange={event => setCustomSpecializationDraft(event.target.value)} placeholder="اسم التخصص كما تعتمده المدرسة" />
             </label>}
           </div>}
-          {academicStep === 4 && <div className="academic-specialization-fields">
+          {(academicStep === 4 || (academicStep === 3 && educationSystemDraft === 'academic')) && <div className="academic-specialization-fields">
             <label className="settings-field">الشعبة
               <select value={sectionDraft} onChange={event => setSectionDraft(event.target.value)}>
                 <option value="">اختر الشعبة</option>
@@ -470,7 +469,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
           </div>}
           <div className="academic-wizard-actions">
             {academicStep > 1 && <button type="button" className="outline-btn" onClick={previousAcademicStep}>السابق</button>}
-            {academicStep < 4
+            {academicStep < (educationSystemDraft === 'academic' ? 3 : 4)
               ? <button type="button" className="primary-btn" onClick={continueAcademicSetup}>متابعة <span>←</span></button>
               : <button type="button" className="primary-btn" onClick={() => void saveAcademicProfile()} disabled={saving || !academicDocumentExists}>{saving ? 'جارٍ الحفظ…' : 'حفظ الملف الأكاديمي'}</button>}
           </div>
