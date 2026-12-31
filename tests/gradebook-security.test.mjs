@@ -39,7 +39,7 @@ test('legacy BTEC business labels normalize without replacing student records', 
 });
 
 test('grade subjects are read from the live school directory, not a static subject list', () => {
-  assert.match(adminGrades, /schoolDirectory\.subjects\.filter\(subject =>/);
+  assert.match(adminGrades, /schoolDirectory\.subjects\.filter\(isSharedCoreSubject\)/);
   assert.match(adminGrades, /subject: selectedSubject\.name/);
   assert.doesNotMatch(adminGrades, /const subjects = \[/);
   assert.match(adminTeachers, /educationSystem: subjectSystem/);
