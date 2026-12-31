@@ -154,9 +154,11 @@ test('students can read and update only the validated private student data docum
     updatedAt: serverTimestamp(),
     profileName: 'Student A',
     birthDate: '2010-02-20',
+    phoneNumber: '+962 7X XXX XXXX',
     profileUpdatedAt: serverTimestamp(),
   }, { merge: true }));
 
+  await assertFails(setDoc(ownData, { phoneNumber: 'x'.repeat(26) }, { merge: true }));
   await assertFails(setDoc(ownData, { role: 'admin' }, { merge: true }));
   await assertFails(setDoc(doc(studentA, 'users/student-a/private/extraSecrets'), {
     apiKey: 'not-allowed',
