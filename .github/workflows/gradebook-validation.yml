@@ -1,0 +1,54 @@
+name: Validate EduTrack gradebook changes
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/App.tsx'
+      - 'src/academic-profile.ts'
+      - 'src/school-directory.ts'
+      - 'src/components/AdminGrades.tsx'
+      - 'src/components/AdminTeachers.tsx'
+      - 'src/components/SettingsCenter.tsx'
+      - 'src/components/admin-grades.css'
+      - 'src/components/admin-teachers.css'
+      - 'firestore.rules'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/gradebook-validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gradebook-validation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Tests and production bundle build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run regression and security tests
+        run: npm test
+
+      - name: Type-check and build GitHub Pages bundle
+        env:
+          VITE_BUILD_VERSION: ${{ github.sha }}
+          VITE_SUPABASE_URL: https://rrryzffoarcplzoczgqo.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_ecG4q7khpj5-nl2Lq7SWpg_Se-I8DHX
+        run: npm run build
