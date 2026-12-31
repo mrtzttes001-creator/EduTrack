@@ -615,6 +615,8 @@ export default function AdminGrades({ adminUid }: { adminUid: string }) {
             {systemFilter && <label>الصف
               <select value={gradeFilter} onChange={event => {
                 setGradeFilter(event.target.value);
+                setSectionFilter('');
+                setSpecializationFilter('');
                 setSubjectFilter('');
                 setSelectedUid('');
               }}>
