@@ -94,8 +94,8 @@ service cloud.firestore {
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.email == resource.data.email
           && request.resource.data.role == resource.data.role
-          && request.resource.data.username == resource.data.username
-          && request.resource.data.publicId == resource.data.publicId
+          && (!('username' in resource.data) || request.resource.data.username == resource.data.username)
+          && (!('publicId' in resource.data) || request.resource.data.publicId == resource.data.publicId)
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly([
               'name', 'updatedAt', 'updatedBy',
