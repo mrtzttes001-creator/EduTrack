@@ -209,7 +209,9 @@ export default function AdminAcademicStructure({ adminUid, emailVerified }: { ad
         setError('جلسة Firebase لا تطابق حساب مدير الحسابات المعتمد. سجّل الخروج ثم ادخل بحساب الإدارة الصحيح.');
       } else if (message === 'MANAGER_EMAIL_NOT_VERIFIED') {
         setError('بريد حساب الإدارة غير موثّق. أكمل التوثيق ثم أعد تسجيل الدخول.');
-      } else if (message === 'DIRECTORY_VERIFY_FAILED') {
+      } else if (message === 'DIRECTORY_SYNC_TIMEOUT') {
+        setError('انتهت مهلة الحفظ دون تأكيد من Firebase. تحقق من الاتصال ثم أعد المحاولة.');
+      } else if (message === 'DIRECTORY_VERIFY_TIMEOUT' || message === 'DIRECTORY_VERIFY_FAILED') {
         setError('وصل طلب الحفظ لكن تعذّر التحقق من النسخة الموجودة على الخادم. لم يتم عرض العملية كنجاح.');
       } else if (code === 'permission-denied') {
         setError('رفضت قواعد Firestore النشر. تأكد من أن حساب الإدارة الموثّق هو المستخدم الحالي.');
