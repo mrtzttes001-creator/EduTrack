@@ -1082,7 +1082,9 @@ export default function Library({ userId, educationSystem, gradeLevel, initialSu
           </div>
           <div className="library-subject-grid">
             {subjects.map((subject, index) => {
-              const count = books.filter(book => book.subject === subject.name).length;
+              const count = books.filter(book => book.subject === subject.name
+                && (book.source !== 'shared' || (book.sharedEducationSystem === educationSystem
+                  && (book.sharedGrade === gradeLevel || (gradeLevel === '11' && book.sharedGrade === 'الحادي عشر'))))).length;
               const sharedCount = sharedBooks.filter(book => book.subject === subject.name).length;
               return (
                 <article className="library-subject-card" key={subject.name}>
