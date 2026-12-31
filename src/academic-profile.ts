@@ -40,12 +40,27 @@ export const BTEC_GRADE_OPTIONS = ACADEMIC_GRADE_OPTIONS.filter(
   option => ['10', '11', '12'].includes(option.value),
 );
 
+// The current school implementation offers only these two BTEC pathways.
+// Normalize the previous "الأعمال" label so existing student profiles keep working.
 export const BTEC_SPECIALIZATION_OPTIONS = [
-  'الهندسة',
+  'إدارة الأعمال',
   'تكنولوجيا المعلومات',
-  'الأعمال',
-  'الشعر والجمال',
 ] as const;
+
+export function normalizeBtecSpecialization(value?: string): string {
+  const clean = (value || '').trim();
+  if (['الأعمال', 'إدارة الأعمال', 'إدارة الاعمال', 'ادارة الأعمال', 'ادارة الاعمال'].includes(clean)) {
+    return 'إدارة الأعمال';
+  }
+  if (['تكنولوجيا المعلومات', 'تقنية المعلومات'].includes(clean)) {
+    return 'تكنولوجيا المعلومات';
+  }
+  return clean;
+}
+
+export function isBusinessBtecSpecialization(value?: string): boolean {
+  return normalizeBtecSpecialization(value) === 'إدارة الأعمال';
+}
 
 export const ACADEMIC_SECTION_OPTIONS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'] as const;
 
@@ -59,13 +74,16 @@ export function getGradeLabel(value?: string): string {
 }
 
 export function isAcademicProfileComplete(profile: AcademicProfile | null | undefined): boolean {
-  if (!profile?.educationSystem || !profile.gradeLevel || !profile.section?.trim()) return false;
+  if (!profile?.educationSystem || !profile.gradeLevel) return false;
 
   if (profile.educationSystem === 'academic') {
-    return ACADEMIC_GRADE_OPTIONS.some(option => option.value === profile.gradeLevel);
+    return ACADEMIC_GRADE_OPTIONS.some(option => option.value === profile.gradeLevel)
+      && Boolean(profile.section?.trim());
   }
 
   return profile.educationSystem === 'vocational_technical'
     && BTEC_GRADE_OPTIONS.some(option => option.value === profile.gradeLevel)
-    && Boolean(profile.specialization?.trim());
+    && BTEC_SPECIALIZATION_OPTIONS.includes(
+      normalizeBtecSpecialization(profile.specialization) as typeof BTEC_SPECIALIZATION_OPTIONS[number],
+    );
 }
