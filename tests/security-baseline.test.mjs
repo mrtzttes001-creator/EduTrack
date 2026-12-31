@@ -144,10 +144,14 @@ test("shared school library is manager-controlled and private by default", () =>
   assert.ok(sharedLibraryFunction.includes('const ADMIN_EMAIL = "hsamalsmwr0@gmail.com"'));
   assert.ok(sharedLibraryFunction.includes("function isAdmin(user: VerifiedUser)"));
   assert.ok(sharedLibraryFunction.includes('action === "student-list" || action === "admin-list"'));
-  assert.ok(sharedLibraryFunction.includes('.eq("education_system", educationSystem).in("grade", matchingGrades)'));
-  assert.ok(sharedLibraryFunction.includes('const educationSystem = body.educationSystem === undefined ? "academic" : body.educationSystem'));
-  assert.ok(sharedLibraryFunction.includes('const grade = body.grade === undefined ? "11" : cleanText(body.grade, 2)'));
+  assert.ok(sharedLibraryFunction.includes('async function getStudentLibraryTarget('));
+  assert.ok(sharedLibraryFunction.includes('Authorization: "Bearer " + user.idToken'));
+  assert.ok(sharedLibraryFunction.includes('.eq("education_system", target.educationSystem)'));
+  assert.ok(sharedLibraryFunction.includes('const matchingGrades = [target.grade]'));
   assert.ok(sharedLibraryFunction.includes('matchingGrades.push("الحادي عشر")'));
+  assert.ok(sharedLibraryFunction.includes('book.education_system !== target.educationSystem'));
+  assert.ok(sharedLibraryFunction.includes('!gradeMatches'));
+  assert.ok(sharedLibraryFunction.includes('isLibrarySubjectAllowed(target.educationSystem, target.grade, book.subject)'));
   assert.ok(sharedLibraryFunction.includes('action === "create-shared-upload-url"'));
   assert.ok(sharedLibraryFunction.includes('action === "publish-shared-book"'));
   assert.ok(sharedLibraryFunction.includes('action === "update-shared-book"'));
@@ -212,16 +216,20 @@ test("students can edit only their own private files, not official shared books"
     "shared book reading progress must not be written into a student's private library");
 });
 
-test("official book subjects and grades are selected from a fixed allowlist", () => {
-  assert.ok(adminSharedLibrary.includes("const LIBRARY_SUBJECTS = ['اللغة العربية', 'التربية الإسلامية', 'تاريخ الأردن', 'اللغة الإنجليزية']"));
-  assert.ok(adminSharedLibrary.includes("LIBRARY_SUBJECTS.map(subject => <option"));
-  assert.ok(sharedLibraryApi.includes("if (!LIBRARY_SUBJECTS.has(subject)) throw new Error(\"INVALID_BOOK_SUBJECT\")"));
-  assert.ok(sharedLibraryApi.includes('const academicGrades = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]'));
+test("official book subjects and grades are selected from the exact student target", () => {
+  assert.ok(adminSharedLibrary.includes("SCHOOL_ACADEMIC_GRADE_OPTIONS"));
+  assert.ok(adminSharedLibrary.includes("getLibrarySubjectNames(draft.educationSystem, draft.grade)"));
+  assert.ok(adminSharedLibrary.includes("isLibrarySubjectAllowed(draft.educationSystem, draft.grade, draft.subject)"));
+  assert.equal(adminSharedLibrary.includes('value="جميع الصفوف"'), false);
+  assert.ok(sharedLibraryApi.includes('const academicGrades = ["7", "8", "9", "10", "11", "12"]'));
   assert.ok(sharedLibraryApi.includes('const vocationalGrades = ["10", "11", "12"]'));
-  assert.ok(sharedLibraryApi.includes('if (grade !== "جميع الصفوف" && !validGrades.includes(grade) && !legacyAcademicGrade) throw new Error("INVALID_BOOK_GRADE")'));
+  assert.ok(sharedLibraryApi.includes('if (!validGrades.includes(normalizedGrade)) throw new Error("INVALID_BOOK_GRADE")'));
+  assert.ok(sharedLibraryApi.includes('isLibrarySubjectAllowed(educationSystem, normalizedGrade, subject)'));
+  assert.ok(sharedLibraryApi.includes('const matchingGrades = [target.grade]'));
+  assert.equal(sharedLibraryApi.includes('const matchingGrades = [target.grade, "جميع الصفوف"]'), false);
   assert.ok(adminSharedLibrary.includes("teacherId: book.teacher_id ||"));
   assert.ok(adminSharedLibrary.includes("availableTeachers.map(teacher => <option"));
-  assert.ok(sharedLibraryApi.includes("if ((requireTeacher && (!teacherId || !teacherName))"));
+  assert.ok(sharedLibraryApi.includes("if (Boolean(teacherId) !== Boolean(teacherName))"));
   assert.ok(sharedLibraryApi.includes("teacher_id: teacherId"));
   assert.ok(sharedLibraryTargetingMigration.includes("add column if not exists education_system"));
   assert.ok(sharedLibraryTargetingMigration.includes("add column if not exists teacher_id"));

@@ -6,6 +6,7 @@ import * as pdfjsLib from 'pdfjs-dist';
 import './library-redesign.css';
 import type { SmartSearchEntry } from '../smart-search';
 import HoldToConfirmButton from './HoldToConfirmButton';
+import { getLibrarySubjectNames, isLibrarySubjectAllowed, isValidLibraryTarget } from '../library-catalog';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
@@ -26,14 +27,9 @@ type LocalBook = {
   storageProvider?: 'supabase' | 'firebase';
   ownerUid?: string;
   source?: 'shared';
+  sharedEducationSystem?: 'academic' | 'vocational_technical';
+  sharedGrade?: string;
 };
-
-const subjects = [
-  { name: 'اللغة العربية', icon: 'ع', art: 'arabic', description: 'لغة الهوية والبيان والإبداع' },
-  { name: 'التربية الإسلامية', icon: 'إس', art: 'islamic', description: 'قيم وإيمان ومعرفة لحياة أفضل' },
-  { name: 'تاريخ الأردن', icon: 'ت', art: 'history', description: 'رحلة في تاريخ وطننا العريق' },
-  { name: 'اللغة الإنجليزية', icon: 'EN', art: 'english', description: 'مهارات لغوية تفتح آفاقاً جديدة' },
-];
 
 
 function createBookCoverHueMap(items: Array<{ id: string }>): Record<string, number> {
@@ -583,6 +579,13 @@ function PdfReader({
 }
 
 export default function Library({ userId, educationSystem, gradeLevel, initialSubject = null, onSearchIndexChange }: { userId: string; educationSystem: 'academic' | 'vocational_technical'; gradeLevel: string; initialSubject?: string | null; onSearchIndexChange?: (entries: SmartSearchEntry[]) => void }) {
+  const validTarget = isValidLibraryTarget(educationSystem, gradeLevel);
+  const subjects = getLibrarySubjectNames(educationSystem, gradeLevel).map((name, index) => ({
+    name,
+    icon: name.includes('رياضيات') ? '∑' : name.includes('لغة') ? 'EN' : name.slice(0, 2),
+    art: (['arabic', 'islamic', 'history', 'english'] as const)[index % 4],
+    description: 'كتب وملفات الصف ' + gradeLevel + ' في ' + name,
+  }));
   const [books, setBooks] = useState<LocalBook[]>([]);
   const [sharedBooks, setSharedBooks] = useState<SharedBook[]>([]);
   const [sharedBooksLoading, setSharedBooksLoading] = useState(true);
@@ -605,16 +608,24 @@ export default function Library({ userId, educationSystem, gradeLevel, initialSu
 
   useEffect(() => {
     setSelectedSubject(initialSubject && subjects.some(subject => subject.name === initialSubject) ? initialSubject : null);
-  }, [initialSubject]);
+  }, [initialSubject, educationSystem, gradeLevel]);
 
   useEffect(() => {
     let active = true;
     setSharedBooksLoading(true);
     setSharedBooksError('');
+    if (!validTarget) {
+      setSharedBooks([]);
+      setSharedBooksLoading(false);
+      return () => { active = false; };
+    }
     void callSharedLibraryApi('student-list', undefined, false, { educationSystem, grade: gradeLevel }).then(result => {
       if (!active) return;
       const rows = Array.isArray(result.books) ? result.books as SharedBook[] : [];
-      setSharedBooks(rows.filter(book => book && book.published === true));
+      setSharedBooks(rows.filter(book => book && book.published === true
+        && book.education_system === educationSystem
+        && (book.grade === gradeLevel || (gradeLevel === '11' && book.grade === 'الحادي عشر'))
+        && isLibrarySubjectAllowed(educationSystem, gradeLevel, book.subject)));
       setSharedBooksError('');
     }).catch(error => {
       console.error('[EduTrack] Shared school library could not be loaded:', error);
@@ -996,6 +1007,8 @@ export default function Library({ userId, educationSystem, gradeLevel, initialSu
         blob,
         savedAt: Date.now(),
         source: 'shared',
+        sharedEducationSystem: book.education_system,
+        sharedGrade: book.grade,
       };
       await saveLocalBook(localCopy);
       await refreshBooks();
@@ -1008,7 +1021,9 @@ export default function Library({ userId, educationSystem, gradeLevel, initialSu
 
   const selectedSubjectDetails = subjects.find(subject => subject.name === selectedSubject) || null;
   const selectedSharedBooks = selectedSubject ? sharedBooks.filter(book => book.subject === selectedSubject) : [];
-  const selectedPersonalBooks = selectedSubject ? books.filter(book => book.subject === selectedSubject) : [];
+  const selectedPersonalBooks = selectedSubject ? books.filter(book => book.subject === selectedSubject
+    && (book.source !== 'shared' || (book.sharedEducationSystem === educationSystem
+      && (book.sharedGrade === gradeLevel || (gradeLevel === '11' && book.sharedGrade === 'الحادي عشر'))))) : [];
   const bookCoverHueById = createBookCoverHueMap([...selectedSharedBooks, ...selectedPersonalBooks]);
 
   useEffect(() => {
@@ -1057,7 +1072,9 @@ export default function Library({ userId, educationSystem, gradeLevel, initialSu
         </span>
       </header>
 
-      {!selectedSubject && (
+      {!validTarget && <p className="library-message" role="status">أكمل تحديد النظام الدراسي والصف من ملفك الأكاديمي حتى تظهر الكتب المخصصة لك.</p>}
+
+      {validTarget && !selectedSubject && (
         <section className="library-discover">
           <div className="library-section-heading">
             <div><span className="section-kicker">اختر مادة دراسية</span><h2>تصفّح حسب المادة</h2></div>
@@ -1065,7 +1082,9 @@ export default function Library({ userId, educationSystem, gradeLevel, initialSu
           </div>
           <div className="library-subject-grid">
             {subjects.map((subject, index) => {
-              const count = books.filter(book => book.subject === subject.name).length;
+              const count = books.filter(book => book.subject === subject.name
+                && (book.source !== 'shared' || (book.sharedEducationSystem === educationSystem
+                  && (book.sharedGrade === gradeLevel || (gradeLevel === '11' && book.sharedGrade === 'الحادي عشر'))))).length;
               const sharedCount = sharedBooks.filter(book => book.subject === subject.name).length;
               return (
                 <article className="library-subject-card" key={subject.name}>
@@ -1073,7 +1092,7 @@ export default function Library({ userId, educationSystem, gradeLevel, initialSu
                     <span className="library-subject-index">{String(index + 1).padStart(2, '0')}</span>
                     <span className="library-subject-emblem" aria-hidden="true">{subject.icon}</span>
                     <div className="library-subject-copy">
-                      <small>EDUTRACK · GRADE 11</small>
+                      <small>EDUTRACK · {educationSystem === 'academic' ? 'أكاديمي' : 'BTEC'} · الصف {gradeLevel}</small>
                       <strong>{subject.name}</strong>
                       <p>{subject.description}</p>
                     </div>
@@ -1091,7 +1110,7 @@ export default function Library({ userId, educationSystem, gradeLevel, initialSu
         </section>
       )}
 
-      {selectedSubject && selectedSubjectDetails && (
+      {validTarget && selectedSubject && selectedSubjectDetails && (
         <section className="library-selected-section">
           <header className={'library-selected-hero library-subject-visual--' + selectedSubjectDetails.art}>
             <span className="library-subject-emblem" aria-hidden="true">{selectedSubjectDetails.icon}</span>

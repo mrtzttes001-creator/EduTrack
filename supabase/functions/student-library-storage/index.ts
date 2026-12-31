@@ -20,7 +20,7 @@ const FIREBASE_JWKS = createRemoteJWKSet(
   new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"),
 );
 
-type VerifiedUser = { uid: string; email: string };
+type VerifiedUser = { uid: string; email: string; idToken: string };
 
 function corsHeaders(origin: string | null): Headers {
   const headers = new Headers({
@@ -112,7 +112,44 @@ async function verifyFirebaseUser(request: Request): Promise<VerifiedUser> {
   ) {
     throw new Error("VERIFIED_USER_REQUIRED");
   }
-  return { uid: claims.sub, email: claims.email.trim().toLowerCase() };
+  return { uid: claims.sub, email: claims.email.trim().toLowerCase(), idToken: token };
+}
+
+async function getStudentLibraryTarget(
+  user: VerifiedUser,
+): Promise<{ educationSystem: "academic" | "vocational_technical"; grade: string }> {
+  const profileUrl = "https://firestore.googleapis.com/v1/projects/"
+    + FIREBASE_PROJECT_ID
+    + "/databases/(default)/documents/studentProfiles/"
+    + encodeURIComponent(user.uid);
+  const response = await fetch(profileUrl, {
+    headers: { Authorization: "Bearer " + user.idToken },
+    cache: "no-store",
+  });
+  if (response.status === 404) throw new Error("STUDENT_PROFILE_REQUIRED");
+  if (!response.ok) {
+    console.error("Could not read the authenticated student's own academic profile.", response.status);
+    throw new Error("STUDENT_PROFILE_LOOKUP_FAILED");
+  }
+
+  const profile = await response.json() as {
+    fields?: {
+      educationSystem?: { stringValue?: unknown };
+      gradeLevel?: { stringValue?: unknown };
+    };
+  };
+  const educationSystem = profile.fields?.educationSystem?.stringValue;
+  const grade = profile.fields?.gradeLevel?.stringValue;
+  const academicGrades = ["7", "8", "9", "10", "11", "12"];
+  const vocationalGrades = ["10", "11", "12"];
+
+  if (educationSystem === "academic" && typeof grade === "string" && academicGrades.includes(grade)) {
+    return { educationSystem, grade };
+  }
+  if (educationSystem === "vocational_technical" && typeof grade === "string" && vocationalGrades.includes(grade)) {
+    return { educationSystem, grade };
+  }
+  throw new Error("STUDENT_PROFILE_INCOMPLETE");
 }
 
 async function readBoundedJson(request: Request, maxBytes = 4096): Promise<Record<string, unknown> | null> {
@@ -157,29 +194,48 @@ function validateBookId(value: unknown): string {
   return value;
 }
 
-const LIBRARY_SUBJECTS = new Set([
-  "اللغة العربية",
+const BTEC_LIBRARY_SUBJECTS = new Set([
   "التربية الإسلامية",
-  "تاريخ الأردن",
+  "اللغة العربية",
   "اللغة الإنجليزية",
+  "اللغة الإنجليزية الوظيفية",
+  "الحاسوب",
+  "تاريخ الأردن",
 ]);
 
-function metadata(body: Record<string, unknown>, requireTeacher = false) {
+const ACADEMIC_LIBRARY_SUBJECTS: Record<string, readonly string[]> = {
+  "7": ["التربية الإسلامية", "اللغة العربية", "الدراسات الاجتماعية", "الرياضيات", "العلوم", "اللغة الإنجليزية", "المهارات الرقمية", "الثقافة المالية", "التربية المهنية", "التربية الفنية والموسيقية والمسرحية", "التربية الرياضية"],
+  "8": ["التربية الإسلامية", "اللغة العربية", "الدراسات الاجتماعية", "الرياضيات", "العلوم", "اللغة الإنجليزية", "المهارات الرقمية", "الثقافة المالية", "التربية المهنية", "التربية الفنية والموسيقية والمسرحية", "التربية الرياضية"],
+  "9": ["التربية الإسلامية", "اللغة العربية", "اللغة الإنجليزية", "الرياضيات", "العلوم الحياتية", "الفيزياء", "الكيمياء", "علوم الأرض والبيئة", "التاريخ", "الجغرافيا", "التربية الوطنية والمدنية", "المهارات الرقمية", "الثقافة المالية", "التربية المهنية", "التربية الرياضية"],
+  "10": ["التربية الإسلامية", "اللغة العربية", "اللغة الإنجليزية", "الرياضيات", "العلوم الحياتية", "الفيزياء", "الكيمياء", "علوم الأرض والبيئة", "التاريخ", "الجغرافيا", "التربية الوطنية والمدنية", "المهارات الرقمية", "الثقافة المالية", "التربية المهنية", "التربية الفنية والموسيقية والمسرحية", "التربية الرياضية"],
+  "11": ["التربية الإسلامية", "اللغة العربية", "اللغة الإنجليزية", "الرياضيات", "الفيزياء", "الكيمياء", "العلوم الحياتية", "علوم الأرض والبيئة", "تاريخ الأردن", "الثقافة المالية"],
+  "12": ["التربية الإسلامية", "اللغة العربية - الأدب", "اللغة العربية - النحو والصرف وموسيقا الشعر", "اللغة الإنجليزية", "الرياضيات", "رياضيات الأعمال", "الفيزياء", "الكيمياء", "العلوم الحياتية", "علوم الأرض والبيئة", "الجغرافيا", "التاريخ", "الفلسفة", "علوم النفس والاجتماع", "المهارات الرقمية", "الثقافة المالية"],
+};
+
+function isLibrarySubjectAllowed(educationSystem: string, grade: string, subject: string): boolean {
+  if (educationSystem === "vocational_technical") {
+    return ["10", "11", "12"].includes(grade) && BTEC_LIBRARY_SUBJECTS.has(subject);
+  }
+  return (ACADEMIC_LIBRARY_SUBJECTS[grade] || []).includes(subject);
+}
+
+function metadata(body: Record<string, unknown>, _requireTeacher = false) {
   const id = validateBookId(body.bookId);
   const title = cleanText(body.title, 180);
   const subject = cleanText(body.subject, 80);
-  if (!LIBRARY_SUBJECTS.has(subject)) throw new Error("INVALID_BOOK_SUBJECT");
   const educationSystem = body.educationSystem === undefined ? "academic" : body.educationSystem;
   if (educationSystem !== "academic" && educationSystem !== "vocational_technical") throw new Error("INVALID_BOOK_EDUCATION_SYSTEM");
   const grade = cleanText(body.grade, 40);
-  const academicGrades = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+  const academicGrades = ["7", "8", "9", "10", "11", "12"];
   const vocationalGrades = ["10", "11", "12"];
   const validGrades = educationSystem === "academic" ? academicGrades : vocationalGrades;
   const legacyAcademicGrade = educationSystem === "academic" && grade === "الحادي عشر";
-  if (grade !== "جميع الصفوف" && !validGrades.includes(grade) && !legacyAcademicGrade) throw new Error("INVALID_BOOK_GRADE");
+  const normalizedGrade = legacyAcademicGrade ? "11" : grade;
+  if (!validGrades.includes(normalizedGrade)) throw new Error("INVALID_BOOK_GRADE");
+  if (!isLibrarySubjectAllowed(educationSystem, normalizedGrade, subject)) throw new Error("INVALID_BOOK_SUBJECT");
   const teacherId = cleanText(body.teacherId ?? "", 128, false);
   const teacherName = cleanText(body.teacherName ?? "", 100, false);
-  if ((requireTeacher && (!teacherId || !teacherName)) || Boolean(teacherId) !== Boolean(teacherName)) throw new Error("INVALID_BOOK_TEACHER");
+  if (Boolean(teacherId) !== Boolean(teacherName)) throw new Error("INVALID_BOOK_TEACHER");
   const description = cleanText(body.description ?? "", 500, false);
   return { id, title, subject, grade, description, education_system: educationSystem, teacher_id: teacherId, teacher_name: teacherName, storage_path: "shared/" + id + ".pdf" };
 }
@@ -237,23 +293,31 @@ Deno.serve(async (request: Request) => {
       let query = supabase.from("shared_library_books").select(
         "id,title,subject,grade,description,education_system,teacher_id,teacher_name,file_size,published,created_at,updated_at",
       );
+      let studentEducationSystem: string | null = null;
+      let studentGrade: string | null = null;
       if (action === "student-list") {
-        // Keep older mobile clients working during OTA rollout: their previous filter was Grade 11 academic.
-        const educationSystem = body.educationSystem === undefined ? "academic" : body.educationSystem;
-        const grade = body.grade === undefined ? "11" : cleanText(body.grade, 2);
-        const validGrades = educationSystem === "academic" ? ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-          : educationSystem === "vocational_technical" ? ["10", "11", "12"] : [];
-        if (!validGrades.includes(grade)) return respond(400, { error: "INVALID_STUDENT_ACADEMIC_FILTER" }, origin);
-        const matchingGrades = [grade, "جميع الصفوف"];
-        if (educationSystem === "academic" && grade === "11") matchingGrades.push("الحادي عشر");
-        query = query.eq("published", true).eq("education_system", educationSystem).in("grade", matchingGrades);
+        // The server derives the target from this authenticated user's Firestore
+        // profile. Client-supplied filters are never trusted for book visibility.
+        const target = await getStudentLibraryTarget(user);
+        studentEducationSystem = target.educationSystem;
+        studentGrade = target.grade;
+        const matchingGrades = [target.grade];
+        if (target.educationSystem === "academic" && target.grade === "11") matchingGrades.push("الحادي عشر");
+        query = query.eq("published", true)
+          .eq("education_system", target.educationSystem)
+          .in("grade", matchingGrades);
       }
       const { data, error } = await query.order("subject", { ascending: true }).order("title", { ascending: true });
       if (error) {
         console.error("Shared-library listing failed.", error.message);
         return respond(503, { error: "LIBRARY_LIST_FAILED" }, origin);
       }
-      return respond(200, { books: data || [] }, origin);
+      const visibleBooks = (data || []).filter(book => action === "admin-list"
+        || (studentEducationSystem !== null && studentGrade !== null
+          && book.education_system === studentEducationSystem
+          && (book.grade === studentGrade || (studentEducationSystem === "academic" && studentGrade === "11" && book.grade === "الحادي عشر"))
+          && isLibrarySubjectAllowed(studentEducationSystem, studentGrade, book.subject)));
+      return respond(200, { books: visibleBooks }, origin);
     }
 
     if (action === "create-shared-upload-url") {
@@ -327,9 +391,22 @@ Deno.serve(async (request: Request) => {
     if (action === "download-shared-book" || action === "create-shared-download-url") {
       const bookId = validateBookId(body.bookId);
       const { data: book, error: lookupError } = await supabase
-        .from("shared_library_books").select("id,title,published,storage_path").eq("id", bookId).maybeSingle();
+        .from("shared_library_books")
+        .select("id,title,published,storage_path,education_system,grade,subject")
+        .eq("id", bookId)
+        .maybeSingle();
       if (lookupError || !book || (!book.published && !isAdmin(user))) {
         return respond(404, { error: "BOOK_NOT_AVAILABLE" }, origin);
+      }
+      if (!isAdmin(user)) {
+        const target = await getStudentLibraryTarget(user);
+        const gradeMatches = book.grade === target.grade
+          || (target.educationSystem === "academic" && target.grade === "11" && book.grade === "الحادي عشر");
+        if (book.education_system !== target.educationSystem
+          || !gradeMatches
+          || !isLibrarySubjectAllowed(target.educationSystem, target.grade, book.subject)) {
+          return respond(404, { error: "BOOK_NOT_AVAILABLE" }, origin);
+        }
       }
       const filename = book.title.toLowerCase().endsWith(".pdf") ? book.title : book.title + ".pdf";
       const { data, error } = await storage.createSignedUrl(book.storage_path, 1800);
@@ -373,6 +450,8 @@ Deno.serve(async (request: Request) => {
     const message = error instanceof Error ? error.message : "UNKNOWN_ERROR";
     const status = message === "AUTH_REQUIRED" ? 401
       : message === "VERIFIED_USER_REQUIRED" ? 403
+      : message === "STUDENT_PROFILE_REQUIRED" || message === "STUDENT_PROFILE_INCOMPLETE" ? 409
+      : message === "STUDENT_PROFILE_LOOKUP_FAILED" ? 503
       : message.startsWith("INVALID_BOOK_") ? 400
       : 401;
     return respond(status, { error: status === 401 ? "AUTHENTICATION_FAILED" : message }, origin);
