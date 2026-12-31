@@ -585,16 +585,6 @@ export default function App({ user }: { user: User }) {
     return () => unsubscribe();
   }, [user.uid, user.email, user.displayName, isAdmin]);
 
-  useEffect(() => {
-    if (requiresAcademicProfile && page !== 'settings') {
-      navigateTo('settings');
-      return;
-    }
-    if (!isAdmin && academicProfile?.educationSystem !== 'vocational_technical' && page === 'btec') {
-      navigateTo('dashboard');
-    }
-  }, [requiresAcademicProfile, page, user.uid, isAdmin, academicProfile?.educationSystem]);
-
   // Students have read-only access to their own grade documents.
   useEffect(() => {
     if (isAdmin) return;
@@ -733,6 +723,25 @@ export default function App({ user }: { user: User }) {
     return <main className="auth-loading-screen" dir="rtl" role="status" aria-live="polite">
       <section className="auth-loading-card"><b>EduTrack</b><h1>جارٍ تحميل ملفك الأكاديمي</h1><p>نجهّز النظام والصف المناسبين لحسابك…</p></section>
     </main>;
+  }
+
+  if (requiresAcademicProfile) {
+    return <Suspense fallback={<main className="auth-loading-screen" dir="rtl"><section className="auth-loading-card">جارٍ تجهيز الملف الأكاديمي…</section></main>}>
+      <SettingsCenter
+        user={user}
+        isAdmin={false}
+        accountName={studentName}
+        requireAcademicProfile
+        updateAvailable={updateAvailable}
+        onOpenUpdates={() => {}}
+        onOpenAccountSwitcher={() => {}}
+        onAddAccount={() => {}}
+      />
+    </Suspense>;
+  }
+
+  if (!isAdmin && academicProfile?.educationSystem !== 'vocational_technical' && page === 'btec') {
+    setPage('dashboard');
   }
 
   return (
