@@ -74,7 +74,6 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
 
   const [sectionDraft, setSectionDraft] = useState('');
   const [customSectionDraft, setCustomSectionDraft] = useState('');
-  const [schoolIdDraft, setSchoolIdDraft] = useState('');
   const [schoolDirectory, setSchoolDirectory] = useState<SchoolDirectory>(DEFAULT_SCHOOL_DIRECTORY);
   useEffect(() => {
     let active = true;
@@ -219,7 +218,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
         setNotice('اختر أحد تخصصي BTEC المعتمدين.');
         return;
       }
-      setAcademicStep(4);
+      return;
     }
   }
 
@@ -264,7 +263,6 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
         gradeLevel: gradeLevelDraft,
         specialization: educationSystemDraft === 'vocational_technical' ? specialization : '',
         section,
-        schoolId: schoolIdDraft,
         academicProfileUpdatedAt: serverTimestamp(),
       });
       setAcademicProfile({
@@ -272,7 +270,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
         gradeLevel: gradeLevelDraft,
         specialization: educationSystemDraft === 'vocational_technical' ? specialization : '',
         section,
-        schoolId: schoolIdDraft || undefined,
+        schoolId: academicProfile?.schoolId,
       });
       setAcademicEditing(false);
       setNotice('تم حفظ بياناتك الأكاديمية. ستظهر لك أقسام المنصة المناسبة لنظامك وتخصصك.');
@@ -420,7 +418,6 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
             <div><span>النظام الدراسي</span><b>{getEducationSystemLabel(academicProfile?.educationSystem)}</b></div>
             <div><span>الصف</span><b>{getGradeLabel(academicProfile?.gradeLevel)}</b></div>
             {academicProfile?.educationSystem === 'vocational_technical' && <div><span>التخصص</span><b>{academicProfile.specialization}</b></div>}
-            {academicProfile?.schoolId && <div><span>المدرسة</span><b>{schoolDirectory.schools.find(school => school.id === academicProfile.schoolId)?.name || 'مدرسة مسجلة سابقاً'}</b></div>}
             {academicProfile?.educationSystem === 'academic' && <div><span>الشعبة</span><b>{academicProfile.section || '—'}</b></div>}
           </div>
           <button type="button" className="primary-btn settings-save" onClick={() => {
@@ -433,14 +430,13 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
             const sectionValue = academicProfile?.section || '';
             setSectionDraft(schoolDirectory.sections.includes(sectionValue) ? sectionValue : sectionValue ? 'other' : '');
             setCustomSectionDraft(schoolDirectory.sections.includes(sectionValue) ? '' : sectionValue);
-            setSchoolIdDraft(academicProfile?.schoolId || '');
             setAcademicStep(1);
             setAcademicEditing(true);
             setNotice('');
           }}>تعديل البيانات الأكاديمية</button>
         </> : <>
           <p className="settings-lead">اختر النظام والصف. يحتاج المسار الأكاديمي إلى شعبة، أما BTEC فيعتمد على التخصص ولا يستخدم الشعب.</p>
-          <div className="academic-step-indicator"><span>الخطوة {academicStep} من {educationSystemDraft === 'academic' ? 3 : 4}</span><b>{academicStep === 1 ? 'اختيار النظام' : academicStep === 2 ? 'اختيار الصف' : academicStep === 3 ? (educationSystemDraft === 'academic' ? 'اختيار الشعبة' : 'اختيار التخصص') : 'المدرسة (اختياري)'}</b></div>
+          <div className="academic-step-indicator"><span>الخطوة {academicStep} من 3</span><b>{academicStep === 1 ? 'اختيار النظام' : academicStep === 2 ? 'اختيار الصف' : (educationSystemDraft === 'academic' ? 'اختيار الشعبة' : 'اختيار التخصص')}</b></div>
           {academicStep === 1 && <div className="academic-system-options">
             {EDUCATION_SYSTEM_OPTIONS.map(option => <button type="button" key={option.value} className={educationSystemDraft === option.value ? 'academic-system-option is-selected' : 'academic-system-option'} onClick={() => {
               setEducationSystemDraft(option.value);
@@ -461,22 +457,13 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
               {(educationSystemDraft === 'academic' ? SCHOOL_ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS).map(option => <option key={option.value} value={option.value}>{getGradeLabel(option.value)}</option>)}
             </select>
           </label>}
-          {academicStep === 3 && educationSystemDraft === 'vocational_technical' && <div className="academic-specialization-fields">
-            <label className="settings-field">التخصص المهني أو التقني
+          {academicStep === 3 && <div className="academic-specialization-fields">
+            {educationSystemDraft === 'vocational_technical' ? <label className="settings-field">التخصص المهني أو التقني
               <select value={specializationDraft} onChange={event => setSpecializationDraft(event.target.value)}>
                 <option value="">اختر التخصص</option>
                 {BTEC_SPECIALIZATION_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
               </select>
-            </label>
-          </div>}
-          {(academicStep === 4 || (academicStep === 3 && educationSystemDraft === 'academic')) && <div className="academic-specialization-fields">
-            {schoolDirectory.schools.some(school => school.active) && <label className="settings-field">المدرسة (اختياري)
-              <select value={schoolIdDraft} onChange={event => setSchoolIdDraft(event.target.value)}>
-                <option value="">لم أحدد مدرسة الآن</option>
-                {schoolDirectory.schools.filter(school => school.active || school.id === schoolIdDraft).map(school => <option key={school.id} value={school.id}>{school.name}{school.governorate ? ` · ${school.governorate}` : ''}{!school.active ? ' · غير نشطة' : ''}</option>)}
-              </select>
-            </label>}
-            {educationSystemDraft === 'academic' ? <>
+            </label> : <>
               <label className="settings-field">الشعبة الأكاديمية
                 <select value={sectionDraft} onChange={event => setSectionDraft(event.target.value)}>
                   <option value="">اختر الشعبة</option>
@@ -487,11 +474,11 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
               {sectionDraft === 'other' && <label className="settings-field">اكتب اسم الشعبة
                 <input maxLength={30} value={customSectionDraft} onChange={event => setCustomSectionDraft(event.target.value)} placeholder="مثال: أ أو ب" />
               </label>}
-            </> : <p className="settings-notice">لا توجد شعب في نظام BTEC. سيتم حفظ التخصص دون شعبة.</p>}
+            </>}
           </div>}
           <div className="academic-wizard-actions">
             {academicStep > 1 && <button type="button" className="outline-btn" onClick={previousAcademicStep}>السابق</button>}
-            {academicStep < (educationSystemDraft === 'academic' ? 3 : 4)
+            {academicStep < 3
               ? <button type="button" className="primary-btn" onClick={continueAcademicSetup}>متابعة <span>←</span></button>
               : <button type="button" className="primary-btn" onClick={() => void saveAcademicProfile()} disabled={saving || !academicDocumentExists}>{saving ? 'جارٍ الحفظ…' : 'حفظ الملف الأكاديمي'}</button>}
           </div>
