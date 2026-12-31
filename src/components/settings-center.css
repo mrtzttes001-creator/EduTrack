@@ -269,3 +269,23 @@
  .settings-page .update-permission-actions,.settings-page .update-notification-actions{display:grid;grid-template-columns:1fr}
  .settings-page .update-permission-actions button,.settings-page .update-notification-actions button{width:100%}
 }
+
+
+/* Academic identity wizard */
+.academic-profile-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+.academic-profile-summary>div{display:grid;gap:7px;padding:14px;border:1px solid #cfe8eb;border-radius:14px;background:#f2fbfc}
+.academic-profile-summary span{font-size:11px;color:#55717a}
+.academic-profile-summary b{font-size:14px;color:#183c49}
+.academic-step-indicator{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin:16px 0;border:1px solid #cce8ec;border-radius:12px;background:#eef9fb;color:#456a73;font-size:12px}
+.academic-step-indicator b{color:#087e91}
+.academic-system-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.academic-system-option{position:relative;display:grid;gap:9px;align-content:start;min-height:145px;padding:18px;border:1px solid #d2e5e9;border-radius:16px;background:#f8fcfd;color:#183c49;text-align:right;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+.academic-system-option:hover{border-color:#65b9c7;transform:translateY(-2px)}
+.academic-system-option.is-selected{border-color:#1699ad;background:#e9f8fa;box-shadow:0 0 0 2px #1699ad20}
+.academic-system-option strong{font-size:15px}
+.academic-system-option small{font-size:11px;color:#58737b;line-height:1.8}
+.academic-system-option-mark{display:grid;place-items:center;width:25px;height:25px;border:1px solid #b9d7dc;border-radius:50%;color:#087e91;font-weight:800}
+.academic-wizard-actions{display:flex;justify-content:flex-start;gap:9px;flex-wrap:wrap;margin-top:20px}
+.academic-wizard-actions .primary-btn,.academic-wizard-actions .outline-btn{min-width:130px}
+.academic-specialization-fields{display:grid;gap:12px;margin-top:15px}
+@media(max-width:600px){.academic-system-options,.academic-profile-summary{grid-template-columns:1fr}.academic-system-option{min-height:unset}}
