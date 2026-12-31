@@ -71,3 +71,5 @@
 .admin-academic-save{justify-self:start;min-width:180px}
 .admin-student-copy small+small{direction:rtl;text-align:right;color:#64919a;line-height:1.6;white-space:normal}
 @media(max-width:650px){.admin-academic-filters,.admin-academic-editor-grid{grid-template-columns:1fr}.admin-academic-save{width:100%}}
+
+.selected-grade-subject{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 14px;border:1px solid #c8e0e4;border-radius:10px;background:#f3fbfc;color:#54717a;font-size:11px}.selected-grade-subject strong{color:#174453;font-size:13px;overflow-wrap:anywhere}
