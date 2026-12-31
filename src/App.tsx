@@ -151,6 +151,7 @@ export default function App({ user }: { user: User }) {
     try { return Boolean(localStorage.getItem('edutrack:update-available')); } catch { return false; }
   });
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [profileOpenRequest, setProfileOpenRequest] = useState(0);
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
   const [switchingAccount, setSwitchingAccount] = useState(false);
   const [schoolDirectory, setSchoolDirectory] = useState<SchoolDirectory>(DEFAULT_SCHOOL_DIRECTORY);
@@ -478,6 +479,14 @@ export default function App({ user }: { user: User }) {
     return () => document.removeEventListener('pointerdown', handleOutsideSearchClick);
   }, []);
 
+  useEffect(() => {
+    if (isAdmin) return;
+    return onSnapshot(doc(db, 'users', user.uid, 'private', 'studentData'), snapshot => {
+      const preferredName = snapshot.data()?.profileName;
+      if (typeof preferredName === 'string' && preferredName.trim()) setStudentName(preferredName.trim());
+    }, error => console.warn('EduTrack private display name listener failed:', error));
+  }, [user.uid, isAdmin]);
+
   // A profile is created once for every student account. The account manager
   // can then assign or correct the student's display name.
   useEffect(() => {
@@ -679,6 +688,15 @@ export default function App({ user }: { user: User }) {
 
   function go(next: Page) {
     navigateTo(next, next === 'library' ? { librarySubject: null } : undefined);
+  }
+
+  function openProfile() {
+    if (isAdmin) {
+      go('settings');
+      return;
+    }
+    setProfileOpenRequest(request => request + 1);
+    go('settings');
   }
 
   function goBack() {
@@ -929,7 +947,7 @@ export default function App({ user }: { user: User }) {
             )}
           </div>
 
-          <div className="topbar-right"><span className="live-dot" /><span className="account-email">{isAdmin ? 'مدير الحسابات' : studentName || 'اسم الطالب'}</span><span className="sync-label">{syncStatus}</span><div className="avatar">{(isAdmin ? 'م' : studentName || user.email || 'ط').slice(0, 1).toUpperCase()}</div></div>
+          <div className="topbar-right"><span className="live-dot" /><span className="account-email">{isAdmin ? 'مدير الحسابات' : studentName || 'اسم الطالب'}</span><span className="sync-label">{syncStatus}</span><button className="avatar avatar-profile-trigger" type="button" onClick={openProfile} aria-label="فتح الملف الشخصي" title="الملف الشخصي">{(isAdmin ? 'م' : studentName || user.email || 'ط').slice(0, 1).toUpperCase()}</button></div>
         </header>
 
         <Suspense fallback={<div className="page-loading" role="status">جارٍ تحميل القسم…</div>}>
@@ -1097,7 +1115,7 @@ export default function App({ user }: { user: User }) {
 
         {page === 'updates' && <section className="page-content"><UpdateCenter isAdmin={isAdmin} /></section>}
 
-        {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} requireAcademicProfile={requiresAcademicProfile} updateAvailable={updateAvailable} onOpenUpdates={() => go('updates')} onOpenAccountSwitcher={() => void openAccountMenu()} onAddAccount={() => void addAnotherAccount()} />}
+        {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} requireAcademicProfile={requiresAcademicProfile} updateAvailable={updateAvailable} profileOpenRequest={profileOpenRequest} onOpenUpdates={() => go('updates')} onOpenAccountSwitcher={() => void openAccountMenu()} onAddAccount={() => void addAnotherAccount()} />}
 
         {page === 'library' && <Library key={user.uid} userId={user.uid} educationSystem={academicProfile?.educationSystem === 'vocational_technical' ? 'vocational_technical' : 'academic'} gradeLevel={academicProfile?.gradeLevel || ''} initialSubject={librarySubject} onSearchIndexChange={setLibrarySearchEntries} />}
           </div>

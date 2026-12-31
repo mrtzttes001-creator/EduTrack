@@ -75,6 +75,11 @@ const firebaseConfig = JSON.parse(readFileSync("firebase.json", "utf8"));
 const pagesWorkflow = readFileSync(".github/workflows/deploy-pages.yml", "utf8");
 const androidBuildWorkflow = readFileSync(".github/workflows/android-apk.yml", "utf8");
 const androidReleaseWorkflow = readFileSync(".github/workflows/android-release.yml", "utf8");
+const alarmInstaller = readFileSync("scripts/install_android_study_alarm.py", "utf8");
+const appSource = readFileSync("src/App.tsx", "utf8");
+const settingsSource = readFileSync("src/components/SettingsCenter.tsx", "utf8");
+const firestoreRules = readFileSync("firestore.rules", "utf8");
+
 
 test("feedback uses Supabase only and has no Firebase callable fallback", () => {
   assert.ok(feedbackClient.includes("/functions/v1/feedback"));
@@ -453,4 +458,30 @@ test("admin student identity metadata is displayed in separate responsive rows",
   assert.ok(adminGradesSource.includes('اسم المستخدم'));
   assert.ok(adminGradesSource.includes('المعرّف الفريد'));
   assert.ok(adminGradesSource.includes('admin-student-meta-value is-ltr'));
+});
+
+
+test("topbar avatar opens the editable student profile", () => {
+  assert.ok(appSource.includes("avatar-profile-trigger"));
+  assert.ok(appSource.includes("onClick={openProfile}"));
+  assert.ok(appSource.includes("profileOpenRequest={profileOpenRequest}"));
+  assert.ok(settingsSource.includes("profileOpenRequest > 0"));
+  assert.ok(settingsSource.includes("phoneNumber: cleanPhone"));
+  assert.ok(settingsSource.includes("verifyBeforeUpdateEmail(user, nextEmail)"));
+  assert.ok(settingsSource.includes("getGradeLabel(academicProfile.gradeLevel)"));
+  assert.ok(firestoreRules.includes("'phoneNumber'"));
+});
+
+
+test("Android alarms use one sound source and a compact full-screen layout in both APK pipelines", () => {
+  assert.ok(androidBuildWorkflow.includes("python3 scripts/install_android_study_alarm.py"));
+  assert.ok(androidReleaseWorkflow.includes("python3 scripts/install_android_study_alarm.py"));
+  assert.ok(alarmInstaller.includes('edutrack_alarm_v2_'), "new silent channel IDs must avoid previously-created audible channels");
+  assert.ok(alarmInstaller.includes("ch.setSound(null, null)"), "the full-screen activity must be the only alarm sound source");
+  assert.ok(alarmInstaller.includes(".setDefaults(0).setSound(null)"), "pre-Android 8 notifications must not add another sound");
+  assert.equal(alarmInstaller.includes("ch.setSound(resolveSound(c,soundUri)"), false);
+  assert.ok(alarmInstaller.includes("ringtone.play()"), "the full-screen alarm activity keeps its looping ringtone");
+  assert.ok(alarmInstaller.includes("screenHeightDp<=820"), "the alarm layout must adapt to compact screens");
+  assert.ok(alarmInstaller.includes("Gravity.CENTER_HORIZONTAL|Gravity.TOP"), "alarm content must remain scrollable from the top");
+  assert.ok(alarmInstaller.includes("b.setPadding(12,5,12,5)"), "alarm buttons must leave enough room for Arabic text");
 });

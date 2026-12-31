@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { verifyBeforeUpdateEmail } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import { StudentFeedbackPanel } from './FeedbackCenter';
 import { db } from '../firebase';
@@ -37,6 +38,7 @@ type Props = {
   onOpenAccountSwitcher: () => void;
   onAddAccount: () => void;
   requireAcademicProfile: boolean;
+  profileOpenRequest?: number;
 };
 
 type Section = 'menu' | 'profile' | 'academic' | 'about' | 'terms' | 'safety' | 'updates' | 'feedback';
@@ -53,10 +55,13 @@ function ageFromBirthDate(value: string): number | null {
   return age >= 0 ? age : null;
 }
 
-export default function SettingsCenter({ user, isAdmin, accountName, updateAvailable, onOpenUpdates, onOpenAccountSwitcher, onAddAccount, requireAcademicProfile }: Props) {
+export default function SettingsCenter({ user, isAdmin, accountName, updateAvailable, onOpenUpdates, onOpenAccountSwitcher, onAddAccount, requireAcademicProfile, profileOpenRequest = 0 }: Props) {
   const [section, setSection] = useState<Section>(() => requireAcademicProfile ? 'academic' : 'menu');
   const [profileName, setProfileName] = useState('');
   const [birthDate, setBirthDate] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [emailDraft, setEmailDraft] = useState(user.email || '');
+  const [emailVerificationBusy, setEmailVerificationBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
@@ -111,6 +116,10 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
       setAcademicStep(1);
     }
   }, [requireAcademicProfile]);
+
+  useEffect(() => {
+    if (profileOpenRequest > 0 && !requireAcademicProfile) setSection('profile');
+  }, [profileOpenRequest, requireAcademicProfile]);
 
   useEffect(() => {
     if (isAdmin) return;
@@ -180,6 +189,8 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
       const data = snapshot.data() || {};
       setProfileName(typeof data.profileName === 'string' ? data.profileName : '');
       setBirthDate(typeof data.birthDate === 'string' ? data.birthDate : '');
+      setPhoneNumber(typeof data.phoneNumber === 'string' ? data.phoneNumber : '');
+      setEmailDraft(user.email || '');
       setLoading(false);
     }, error => {
       console.error('EduTrack profile settings read failed:', error);
@@ -284,7 +295,11 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
   async function saveProfile() {
     if (isAdmin) return;
     const cleanName = profileName.trim();
+    const cleanPhone = phoneNumber.trim();
     if (cleanName.length > 80) { setNotice('الاسم يجب ألا يتجاوز 80 حرفاً.'); return; }
+    if (cleanPhone && !/^[+0-9 ()-]{7,25}$/.test(cleanPhone)) {
+      setNotice('رقم الهاتف غير صالح. استخدم الأرقام مع رمز الدولة عند الحاجة.'); return;
+    }
     if (birthDate && (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || birthDate > today || age === null)) {
       setNotice('تاريخ الميلاد غير صالح.'); return;
     }
@@ -294,6 +309,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
       await setDoc(doc(db, 'users', user.uid, 'private', 'studentData'), {
         profileName: cleanName,
         birthDate,
+        phoneNumber: cleanPhone,
         profileUpdatedAt: serverTimestamp(),
       }, { merge: true });
       setNotice('تم حفظ بيانات الملف الشخصي.');
@@ -301,6 +317,32 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
       console.error('EduTrack profile settings save failed:', error);
       setNotice('تعذّر حفظ البيانات. تحقق من الاتصال ثم حاول مجدداً.');
     } finally { setSaving(false); }
+  }
+
+  async function requestEmailChange() {
+    const nextEmail = emailDraft.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+      setNotice('أدخل بريداً إلكترونياً صحيحاً.'); return;
+    }
+    if (nextEmail === (user.email || '').trim().toLowerCase()) {
+      setNotice('هذا هو البريد الإلكتروني الحالي للحساب.'); return;
+    }
+    setEmailVerificationBusy(true);
+    setNotice('');
+    try {
+      await verifyBeforeUpdateEmail(user, nextEmail);
+      setNotice('أرسلنا رابط تأكيد إلى البريد الجديد. سيبقى بريد الحساب الحالي كما هو حتى تفتح الرابط وتؤكد التغيير.');
+    } catch (error) {
+      console.error('EduTrack email change verification failed:', error);
+      const code = (error as { code?: string }).code || '';
+      setNotice(code === 'auth/requires-recent-login'
+        ? 'لأمان الحساب، سجّل الخروج ثم ادخل مجدداً قبل تغيير البريد الإلكتروني.'
+        : code === 'auth/email-already-in-use'
+          ? 'هذا البريد مرتبط بحساب آخر.'
+          : 'تعذّر إرسال رابط تأكيد البريد. تحقق من الاتصال وصحة البريد ثم حاول مجدداً.');
+    } finally {
+      setEmailVerificationBusy(false);
+    }
   }
 
   async function saveNotificationSettings() {
@@ -486,16 +528,31 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
       </>}
       {section === 'profile' && !isAdmin && <>
         <span className="section-kicker">PERSONAL PROFILE</span><h2>الملف الشخصي</h2>
-        <p className="settings-lead">هذه البيانات اختيارية، ويمكنك تعديلها بنفسك. لا تؤثر في صلاحياتك أو سجلك الدراسي.</p>
-        {loading ? <p>جارٍ تحميل بياناتك…</p> : <>
+        <p className="settings-lead">بياناتك الشخصية والدراسية في مكان واحد. يمكنك تعديل بيانات التواصل، ويحتاج تغيير البريد الإلكتروني إلى تأكيده من صندوق الوارد.</p>
+        {loading || academicLoading ? <p>جارٍ تحميل بياناتك…</p> : <>
+          <div className="academic-profile-summary profile-academic-summary">
+            <div><span>الاسم الظاهر</span><b>{profileName.trim() || accountName || 'لم يحدد بعد'}</b></div>
+            <div><span>العمر</span><b>{age === null ? 'لم يحدد بعد' : `${age} سنة`}</b></div>
+            <div><span>الصف</span><b>{academicProfile?.gradeLevel ? getGradeLabel(academicProfile.gradeLevel) : 'لم يحدد بعد'}</b></div>
+            <div><span>الشعبة</span><b>{academicProfile?.educationSystem === 'academic' ? academicProfile.section || 'لم تحدد بعد' : academicProfile?.specialization || 'غير مطبق'}</b></div>
+          </div>
           <label className="settings-field">الاسم
             <input value={profileName} maxLength={80} onChange={e => setProfileName(e.target.value)} placeholder={accountName || 'اكتب الاسم الذي تفضّل ظهوره'} />
           </label>
           <label className="settings-field">تاريخ الميلاد
             <input type="date" value={birthDate} max={today} onChange={e => setBirthDate(e.target.value)} />
           </label>
+          <label className="settings-field">رقم الهاتف
+            <input type="tel" inputMode="tel" autoComplete="tel" value={phoneNumber} maxLength={25} onChange={e => setPhoneNumber(e.target.value)} placeholder="+962 7X XXX XXXX" />
+          </label>
           <div className="age-display"><span>العمر الحالي</span><strong>{age === null ? '—' : `${age} سنة`}</strong><small>{birthDate ? 'يُحسب تلقائياً من تاريخ الميلاد' : 'أدخل تاريخ الميلاد لاحتساب العمر'}</small></div>
-          <button className="primary-btn settings-save" onClick={() => void saveProfile()} disabled={saving}>{saving ? 'جارٍ الحفظ…' : 'حفظ التغييرات'}</button>
+          <label className="settings-field">البريد الإلكتروني
+            <input type="email" inputMode="email" autoComplete="email" value={emailDraft} onChange={e => setEmailDraft(e.target.value)} />
+          </label>
+          <button className="outline-btn profile-email-verify" type="button" onClick={() => void requestEmailChange()} disabled={emailVerificationBusy || !emailDraft.trim()}>
+            {emailVerificationBusy ? 'جارٍ إرسال رابط التأكيد…' : 'تأكيد تغيير البريد الإلكتروني'}
+          </button>
+          <button className="primary-btn settings-save" onClick={() => void saveProfile()} disabled={saving}>{saving ? 'جارٍ الحفظ…' : 'حفظ البيانات الشخصية'}</button>
         </>}
       </>}
       {section === 'feedback' && <>

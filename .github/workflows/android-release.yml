@@ -113,6 +113,9 @@ jobs:
               f.write(manifest)
           PY
 
+      - name: Install native full-screen alarm components
+        run: python3 scripts/install_android_study_alarm.py
+
       - name: Install persistent Android update checker
         run: python3 scripts/install_android_update_checker.py
 
