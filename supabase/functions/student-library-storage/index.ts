@@ -263,6 +263,9 @@ Deno.serve(async (request: Request) => {
         // the student's profile target. Never include the all-grades wildcard.
         const educationSystem = body.educationSystem === undefined ? "academic" : body.educationSystem;
         const grade = body.grade === undefined ? "11" : cleanText(body.grade, 2);
+        if (educationSystem !== "academic" && educationSystem !== "vocational_technical") {
+          return respond(400, { error: "INVALID_STUDENT_ACADEMIC_FILTER" }, origin);
+        }
         const validGrades = educationSystem === "academic" ? ["7", "8", "9", "10", "11", "12"]
           : educationSystem === "vocational_technical" ? ["10", "11", "12"] : [];
         if (!validGrades.includes(grade)) return respond(400, { error: "INVALID_STUDENT_ACADEMIC_FILTER" }, origin);
