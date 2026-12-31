@@ -289,3 +289,8 @@
 .academic-wizard-actions .primary-btn,.academic-wizard-actions .outline-btn{min-width:130px}
 .academic-specialization-fields{display:grid;gap:12px;margin-top:15px}
 @media(max-width:600px){.academic-system-options,.academic-profile-summary{grid-template-columns:1fr}.academic-system-option{min-height:unset}}
+
+
+.academic-onboarding-shell{min-height:100vh;padding:clamp(12px,3vw,30px);background:#eaf6f8;color:#183c49}
+.academic-onboarding-shell .settings-page{width:100%;max-width:900px;margin-inline:auto;padding:0}
+.academic-onboarding-shell .settings-page>.page-intro{background:#f2fbfc;border-color:#cfe8eb;box-shadow:0 7px 22px rgba(18,76,87,.06)}
