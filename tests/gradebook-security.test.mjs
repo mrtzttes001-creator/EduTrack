@@ -25,7 +25,7 @@ test('BTEC does not require or expose a section while the academic system still 
   assert.match(academicProfile, /profile\.educationSystem === 'academic'[\s\S]*?Boolean\(profile\.section\?\.trim\(\)\)/);
   assert.match(academicProfile, /profile\.educationSystem === 'vocational_technical'[\s\S]*?BTEC_SPECIALIZATION_OPTIONS\.includes/);
   assert.match(settingsCenter, /const section = educationSystemDraft === 'academic'[\s\S]*?: '';/);
-  assert.match(settingsCenter, /educationSystemDraft === 'academic' \? <>[\s\S]*?الشعبة الأكاديمية/);
+  assert.match(settingsCenter, /academicStep === 3 && <div className="academic-specialization-fields">[\s\S]*?الشعبة الأكاديمية/);
   assert.match(adminGrades, /educationSystemDraft === 'academic' \? cleanSection : ''/);
   assert.match(adminGrades, /educationSystemDraft === 'academic' && <label>الشعبة الأكاديمية/);
 });
