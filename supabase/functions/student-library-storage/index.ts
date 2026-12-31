@@ -238,8 +238,9 @@ Deno.serve(async (request: Request) => {
         "id,title,subject,grade,description,education_system,teacher_id,teacher_name,file_size,published,created_at,updated_at",
       );
       if (action === "student-list") {
-        const educationSystem = body.educationSystem;
-        const grade = cleanText(body.grade, 2);
+        // Keep older mobile clients working during OTA rollout: their previous filter was Grade 11 academic.
+        const educationSystem = body.educationSystem === undefined ? "academic" : body.educationSystem;
+        const grade = body.grade === undefined ? "11" : cleanText(body.grade, 2);
         const validGrades = educationSystem === "academic" ? ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
           : educationSystem === "vocational_technical" ? ["10", "11", "12"] : [];
         if (!validGrades.includes(grade)) return respond(400, { error: "INVALID_STUDENT_ACADEMIC_FILTER" }, origin);
