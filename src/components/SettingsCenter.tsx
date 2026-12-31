@@ -6,9 +6,7 @@ import { StudentFeedbackPanel } from './FeedbackCenter';
 import { db } from '../firebase';
 import {
   ACADEMIC_GRADE_OPTIONS,
-  ACADEMIC_SECTION_OPTIONS,
   BTEC_GRADE_OPTIONS,
-  BTEC_SPECIALIZATION_OPTIONS,
   EDUCATION_SYSTEM_OPTIONS,
   getEducationSystemLabel,
   getGradeLabel,
@@ -463,7 +461,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
             <label className="settings-field">التخصص المهني أو التقني
               <select value={specializationDraft} onChange={event => setSpecializationDraft(event.target.value)}>
                 <option value="">اختر التخصص</option>
-                {(schoolDirectory.specializations.length ? schoolDirectory.specializations : BTEC_SPECIALIZATION_OPTIONS).map(option => <option key={option} value={option}>{option}</option>)}
+                {schoolDirectory.specializations.map(option => <option key={option} value={option}>{option}</option>)}
                 <option value="other">تخصص آخر</option>
               </select>
             </label>
@@ -481,7 +479,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
             <label className="settings-field">الشعبة
               <select value={sectionDraft} onChange={event => setSectionDraft(event.target.value)}>
                 <option value="">اختر الشعبة</option>
-                {(schoolDirectory.sections.length ? schoolDirectory.sections : ACADEMIC_SECTION_OPTIONS).map(option => <option key={option} value={option}>الشعبة {option}</option>)}
+                {schoolDirectory.sections.map(option => <option key={option} value={option}>الشعبة {option}</option>)}
                 <option value="other">شعبة أخرى</option>
               </select>
             </label>
