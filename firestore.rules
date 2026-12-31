@@ -101,7 +101,8 @@ service cloud.firestore {
             ])
           && validAcademicProfile(request.resource.data)
           && (
-            request.resource.data.educationSystem != 'vocational_technical'
+            !('educationSystem' in request.resource.data)
+            || request.resource.data.educationSystem != 'vocational_technical'
             || request.resource.data.specialization in [
               'إدارة الأعمال', 'تكنولوجيا المعلومات', 'الأعمال',
               'إدارة الاعمال', 'ادارة الأعمال', 'ادارة الاعمال'
@@ -185,7 +186,8 @@ service cloud.firestore {
           ])
           && validAcademicProfile(request.resource.data)
           && (
-            request.resource.data.educationSystem != 'vocational_technical'
+            !('educationSystem' in request.resource.data)
+            || request.resource.data.educationSystem != 'vocational_technical'
             || request.resource.data.specialization in [
               'إدارة الأعمال', 'تكنولوجيا المعلومات', 'الأعمال',
               'إدارة الاعمال', 'ادارة الأعمال', 'ادارة الاعمال'
