@@ -15,9 +15,11 @@
 @keyframes et-tab-arrive { from { translate: 0 2px; } to { translate: 0 0; } }
 
 /* Expand the existing smart search without changing its existing keyboard behaviour. */
-@media (max-width: 680px) {
-  .smart-search-input-wrap { display: block !important; opacity: 0; visibility: hidden; transform: translateY(-5px) scale(.985); transition: opacity 180ms ease, transform 220ms cubic-bezier(.2,.8,.2,1), visibility 180ms ease; }
-  .smart-search.is-open .smart-search-input-wrap { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+@media (max-width: 760px) {
+  /* Keep the closed search wrapper out of the flex layout so it cannot push
+     the trigger out of its intended topbar position. */
+  .smart-search-input-wrap { display:none; opacity:0; visibility:hidden; transform:translateY(-5px) scale(.985); }
+  .smart-search.is-open .smart-search-input-wrap { display:block; opacity:1; visibility:visible; transform:translateY(0) scale(1); transition:opacity 180ms ease, transform 220ms cubic-bezier(.2,.8,.2,1), visibility 180ms ease; }
 }
 .smart-search { transition: width 220ms cubic-bezier(.2,.8,.2,1), flex-basis 220ms ease; }
 .smart-search-field { transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-radius 220ms ease; }
