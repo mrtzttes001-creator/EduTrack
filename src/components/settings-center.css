@@ -294,3 +294,21 @@
 .academic-onboarding-shell{min-height:100vh;padding:clamp(12px,3vw,30px);background:#eaf6f8;color:#183c49}
 .academic-onboarding-shell .settings-page{width:100%;max-width:900px;margin-inline:auto;padding:0}
 .academic-onboarding-shell .settings-page>.page-intro{background:#f2fbfc;border-color:#cfe8eb;box-shadow:0 7px 22px rgba(18,76,87,.06)}
+
+
+.profile-academic-summary {
+  margin: 12px 0 20px;
+}
+.profile-academic-summary > div {
+  min-height: 76px;
+  align-content: center;
+}
+.profile-email-verify {
+  width: 100%;
+  margin: 0 0 13px;
+}
+.settings-page .profile-email-verify {
+  border-color: #9BC9D2;
+  background: #EAF7F9;
+  color: #15566A;
+}
