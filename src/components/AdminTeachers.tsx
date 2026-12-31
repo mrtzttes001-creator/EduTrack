@@ -203,7 +203,7 @@ export default function AdminTeachers({ adminUid, emailVerified }: { adminUid: s
         throw new Error('DIRECTORY_SERVER_VERIFICATION_FAILED');
       }
 
-      setDirectory({ subjects: cleanSubjects, teachers: cleanTeachers });
+      setDirectory(current => ({ ...current, subjects: cleanSubjects, teachers: cleanTeachers }));
       setNotice('تم نشر دليل المعلمين والمواد على الخادم بنجاح. بدأت مزامنته تلقائياً لدى الطلاب.');
     } catch (reason) {
       console.error('EduTrack school directory publish failed:', reason);

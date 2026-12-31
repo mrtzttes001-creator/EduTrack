@@ -30,6 +30,7 @@ const Library = lazy(() => import('./components/Library'));
 const SettingsCenter = lazy(() => import('./components/SettingsCenter'));
 const AlarmCenter = lazy(() => import('./components/AlarmCenter'));
 const AdminGrades = lazy(() => import('./components/AdminGrades'));
+const AdminAcademicStructure = lazy(() => import('./components/AdminAcademicStructure'));
 const AdminTeachers = lazy(() => import('./components/AdminTeachers'));
 const AdminBusinessUnits = lazy(() => import('./components/AdminLearningManager').then(module => ({ default: module.AdminBusinessUnits })));
 const AdminFinalExams = lazy(() => import('./components/AdminLearningManager').then(module => ({ default: module.AdminFinalExams })));
@@ -49,7 +50,7 @@ const UpdateCheckNative = registerPlugin<{
   consumePendingNotificationRoute(): Promise<{ route: string }>;
 }>('UpdateCheckNative');
 
-type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'focus' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'admin-teachers' | 'admin-library' | 'settings' | 'feedback';
+type Page = 'dashboard' | 'timetable' | 'btec' | 'grades' | 'performance' | 'focus' | 'teachers' | 'library' | 'alarm' | 'updates' | 'final-exams' | 'admin' | 'admin-units' | 'admin-exams' | 'admin-teachers' | 'admin-library' | 'admin-academic' | 'settings' | 'feedback';
 type Grade = { id: string; subject: string; title: string; date: string; mark: number; total: number; note: string; type: string };
 
 const ADMIN_EMAIL = 'hsamalsmwr0@gmail.com';
@@ -110,6 +111,7 @@ function Icon({ name }: { name: string }) {
     book: 'M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22zM4 4.5V22',
     chart: 'M4 19V5M4 19h17M8 15l3-4 3 2 5-7',
     users: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M23 11h-6',
+    school: 'M3 21h18M5 21V8l7-5 7 5v13M9 21v-7h6v7M8 10h.01M16 10h.01',
     award: 'm12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
     bookOpen: 'M3 5.5A2.5 2.5 0 0 1 5.5 3H12v17H5.5A2.5 2.5 0 0 0 3 22zM21 5.5A2.5 2.5 0 0 0 18.5 3H12v17h6.5a2.5 2.5 0 0 1 2.5 2z',
     refresh: 'M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3',
@@ -182,6 +184,7 @@ export default function App({ user }: { user: User }) {
     if (isAdmin) {
       entries.push(
         { id: 'admin-students', page: 'admin', title: 'إدارة الطلاب والعلامات', description: 'إدارة حسابات الطلاب وسجلات العلامات والتقييمات.', keywords: ['الطلاب', 'الطالب', 'علامات', 'درجات', 'نتائج', 'إدارة الحسابات'] },
+        { id: 'admin-academic', page: 'admin-academic', title: 'إدارة المدارس والمسارات', description: 'إضافة المدارس وتحديث تخصصات BTEC والشعب المتاحة للطلاب.', keywords: ['المدارس', 'مدرسة', 'المحافظات', 'التخصصات', 'الشعب', 'الهيكل الأكاديمي', 'المسارات'] },
         { id: 'admin-units', page: 'admin-units', title: 'إدارة وحدات الأعمال', description: 'إضافة وحدات وتمارين ومسارات الأعمال ونشرها للطلاب.', keywords: ['BTEC', 'وحدات', 'استكشاف الأعمال', 'تمويل الأعمال', 'تمارين', 'واجبات', 'مهام'] },
         { id: 'admin-exams', page: 'admin-exams', title: 'إدارة الامتحانات النهائية', description: 'إدارة محتوى الامتحانات النهائية ونشره.', keywords: ['امتحانات', 'امتحان', 'اختبارات', 'نهائي', 'اختبار'] },
         { id: 'admin-teachers', page: 'admin-teachers', title: 'إدارة المعلمين والمواد', description: 'تحديث أسماء المعلمين والمواد الدراسية.', keywords: ['معلمون', 'معلمين', 'مدرسون', 'مواد', 'دليل المعلمين'] },
@@ -359,15 +362,15 @@ export default function App({ user }: { user: User }) {
       if (snapshot.exists()) setSchoolDirectory(normalizeSchoolDirectory(snapshot.data()));
       else {
         setSchoolDirectory(DEFAULT_SCHOOL_DIRECTORY);
-        setSchoolDirectoryError('لم يتم نشر دليل المعلمين بعد. اطلب من المدير حفظ التغييرات ونشر قواعد Firestore.');
+        setSchoolDirectoryError('لم يتم نشر دليل المدارس والمواد والخيارات الأكاديمية بعد. اطلب من المدير حفظ الدليل من لوحة الإدارة.');
       }
     }, error => {
       console.warn('EduTrack school directory listener failed:', error);
       setSchoolDirectory(DEFAULT_SCHOOL_DIRECTORY);
       const code = (error as { code?: string }).code || '';
       setSchoolDirectoryError(code === 'permission-denied'
-        ? 'تعذّر تحميل قائمة المعلمين بسبب صلاحيات قاعدة البيانات. يجب نشر قواعد Firestore المحدّثة على مشروع edutrack-13bae.'
-        : 'تعذّر تحديث قائمة المعلمين. تحقق من الاتصال بالإنترنت ثم أعد فتح الصفحة.');
+        ? 'تعذّر تحميل الدليل الأكاديمي بسبب صلاحيات قاعدة البيانات. تحقق من قواعد Firestore في مشروع edutrack-13bae.'
+        : 'تعذّر تحديث الدليل الأكاديمي. تحقق من الاتصال بالإنترنت ثم أعد فتح الصفحة.');
     });
   }, [user.uid]);
 
@@ -707,10 +710,11 @@ export default function App({ user }: { user: User }) {
       : item);
   const visibleNav = isAdmin ? [
     { id: 'admin' as Page, label: 'الطلاب والعلامات', short: '01' },
-    { id: 'admin-units' as Page, label: 'إدارة وحدات الأعمال', short: '02' },
-    { id: 'admin-exams' as Page, label: 'الامتحانات النهائية', short: '03' },
-    { id: 'admin-teachers' as Page, label: 'المعلمون والمواد', short: '04' },
-    { id: 'admin-library' as Page, label: 'إدارة المكتبة', short: '05' },
+    { id: 'admin-academic' as Page, label: 'المدارس والمسارات', short: '02' },
+    { id: 'admin-units' as Page, label: 'إدارة وحدات الأعمال', short: '03' },
+    { id: 'admin-exams' as Page, label: 'الامتحانات النهائية', short: '04' },
+    { id: 'admin-teachers' as Page, label: 'المعلمون والمواد', short: '05' },
+    { id: 'admin-library' as Page, label: 'إدارة المكتبة', short: '06' },
   ] : studentNav;
   const getPageTitle = (route: Page) =>
     visibleNav.find(item => item.id === route)?.label
@@ -720,6 +724,7 @@ export default function App({ user }: { user: User }) {
   const previousPageTitle = previousPage ? getPageTitle(previousPage) : 'رجوع';
   const mobileNav = isAdmin ? [
     { id: 'admin' as Page, label: 'الطلاب', icon: 'users' },
+    { id: 'admin-academic' as Page, label: 'المدارس', icon: 'school' },
     { id: 'admin-units' as Page, label: 'الوحدات', icon: 'bookOpen' },
     { id: 'admin-exams' as Page, label: 'الامتحانات', icon: 'calendar' },
     { id: 'admin-teachers' as Page, label: 'المعلمون', icon: 'users' },
@@ -926,6 +931,7 @@ export default function App({ user }: { user: User }) {
         <Suspense fallback={<div className="page-loading" role="status">جارٍ تحميل القسم…</div>}>
           <div className="route-content" key={user.uid + ':' + page} data-current-route={page}>
         {isAdmin && page === 'admin' && <AdminGrades adminUid={user.uid} />}
+        {isAdmin && page === 'admin-academic' && <AdminAcademicStructure adminUid={user.uid} emailVerified={user.emailVerified} />}
         {isAdmin && page === 'admin' && <section className="page-content"><AdminFeedbackCenter /></section>}
         {isAdmin && page === 'admin-units' && <AdminBusinessUnits adminUid={user.uid} />}
         {isAdmin && page === 'admin-exams' && <AdminFinalExams adminUid={user.uid} />}
