@@ -17,7 +17,7 @@ import {
 import type { SavedAccount } from './firebase';
 import { DEFAULT_SCHOOL_DIRECTORY, resolveSubjectName, normalizeSchoolDirectory } from './school-directory';
 import type { SchoolDirectory } from './school-directory';
-import { isAcademicProfileComplete } from './academic-profile';
+import { isAcademicProfileComplete, isBusinessBtecSpecialization, normalizeBtecSpecialization } from './academic-profile';
 import type { AcademicProfile } from './academic-profile';
 const DayInfoPanel = lazy(() => import('./components/DayInfoPanel'));
 import DashboardOverview from './components/DashboardOverview';
@@ -160,7 +160,7 @@ export default function App({ user }: { user: User }) {
   const totalScoreLabel = gradeTotals.total > 0 ? `${formatScore(gradeTotals.mark)} / ${formatScore(gradeTotals.total)}` : '—';
   const hasBusinessWorkspace = isAdmin || (
     academicProfile?.educationSystem === 'vocational_technical'
-    && academicProfile.specialization === 'الأعمال'
+    && isBusinessBtecSpecialization(academicProfile.specialization)
   );
   const hasLoadedAcademicProfile = isAdmin || (academicProfileLoaded && academicProfileUid === user.uid);
   const requiresAcademicProfile = !isAdmin && hasLoadedAcademicProfile && !isAcademicProfileComplete(academicProfile);
@@ -210,7 +210,7 @@ export default function App({ user }: { user: User }) {
         entries.push({
           id: 'btec',
           page: 'btec',
-          title: academicProfile.specialization === 'الأعمال' ? 'مسار الأعمال BTEC' : 'المواد المهنية والتقنية',
+          title: isBusinessBtecSpecialization(academicProfile.specialization) ? 'مسار الأعمال BTEC' : 'المواد المهنية والتقنية',
           description: academicProfile.specialization ? `المحتوى المرتبط بتخصص ${academicProfile.specialization}.` : 'المواد والوحدات المهنية والتقنية.',
           keywords: ['BTEC', 'المهني', 'التقني', 'تخصص', academicProfile.specialization || ''],
         });
@@ -500,7 +500,9 @@ export default function App({ user }: { user: User }) {
             ? profile.educationSystem
             : '',
           gradeLevel: typeof profile.gradeLevel === 'string' ? profile.gradeLevel : '',
-          specialization: typeof profile.specialization === 'string' ? profile.specialization : '',
+          specialization: typeof profile.specialization === 'string'
+            ? normalizeBtecSpecialization(profile.specialization)
+            : '',
           section: typeof profile.section === 'string' ? profile.section : '',
           schoolId: typeof profile.schoolId === 'string' ? profile.schoolId : undefined,
         });
@@ -709,7 +711,7 @@ export default function App({ user }: { user: User }) {
   }, [page]);
   const studentNav = nav
     .filter(item => item.id !== 'btec' || academicProfile?.educationSystem === 'vocational_technical')
-    .map(item => item.id === 'btec' && academicProfile?.specialization !== 'الأعمال'
+    .map(item => item.id === 'btec' && !isBusinessBtecSpecialization(academicProfile?.specialization)
       ? { ...item, label: 'المواد المهنية والتقنية' }
       : item);
   const visibleNav = isAdmin ? [
@@ -990,7 +992,7 @@ export default function App({ user }: { user: User }) {
             <div className="home-hero-bottomline"><span>EDUTRACK / LEARNING SPACE</span><span>مساحة دراسية تجمع يومك</span></div>
           </section>
           <DashboardOverview
-            showBusinessShortcut={academicProfile?.educationSystem === 'vocational_technical' && academicProfile.specialization === 'الأعمال'}
+            showBusinessShortcut={academicProfile?.educationSystem === 'vocational_technical' && isBusinessBtecSpecialization(academicProfile.specialization)}
             activeDays={timetableForDisplay.filter(day => day.lessons.length > 0).length}
             subjectNames={[...new Set(timetableForDisplay.flatMap(day => day.lessons))].sort((a, b) => a.localeCompare(b, 'ar'))}
             gradeCount={grades.length}
@@ -1011,14 +1013,14 @@ export default function App({ user }: { user: User }) {
           
         </section>}
 
-        {!isAdmin && academicProfile?.educationSystem === 'vocational_technical' && page === 'btec' && academicProfile.specialization !== 'الأعمال' && <section className="page-content">
+        {!isAdmin && academicProfile?.educationSystem === 'vocational_technical' && page === 'btec' && !isBusinessBtecSpecialization(academicProfile.specialization) && <section className="page-content">
           <div className="page-intro"><span className="section-kicker">BTEC · VOCATIONAL & TECHNICAL</span><h1>{academicProfile.specialization || 'المسار المهني والتقني'}</h1></div>
           <div className="content-card">
             <h3>مساحة التخصص</h3>
             <p>تم ربط حسابك بتخصص {academicProfile.specialization || 'المسار المهني والتقني'}. ستظهر هنا الوحدات والمواد والموارد المرتبطة بتخصصك بعد نشرها من الإدارة.</p>
           </div>
         </section>}
-        {!isAdmin && academicProfile?.educationSystem === 'vocational_technical' && academicProfile.specialization === 'الأعمال' && page === 'btec' && <section className="page-content">
+        {!isAdmin && academicProfile?.educationSystem === 'vocational_technical' && isBusinessBtecSpecialization(academicProfile.specialization) && page === 'btec' && <section className="page-content">
           <div className="page-intro"><span className="section-kicker">BTEC · BUSINESS PATHWAY</span><h1>مسار الأعمال</h1></div>
           <StudentBusinessUnits userId={user.uid} />
           <div className="content-card criteria-card">

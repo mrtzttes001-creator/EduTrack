@@ -696,7 +696,7 @@ test('students can save only their own valid academic pathway profile', async ()
   }, { merge: true }));
 });
 
-test('BTEC students can select only grades ten through twelve and need a specialization', async () => {
+test('BTEC students can select grades ten through twelve without creating sections', async () => {
   const student = studentDb();
   const profile = doc(student, 'studentProfiles/student-a');
 
@@ -704,7 +704,21 @@ test('BTEC students can select only grades ten through twelve and need a special
     educationSystem: 'vocational_technical',
     gradeLevel: '11',
     specialization: 'تكنولوجيا المعلومات',
+    academicProfileUpdatedAt: serverTimestamp(),
+  }, { merge: true }));
+
+  await assertFails(setDoc(profile, {
     section: 'ب',
+    academicProfileUpdatedAt: serverTimestamp(),
+  }, { merge: true }));
+
+  await assertFails(setDoc(profile, {
+    specialization: 'الهندسة',
+    academicProfileUpdatedAt: serverTimestamp(),
+  }, { merge: true }));
+
+  await assertFails(setDoc(profile, {
+    gradeLevel: '9',
     academicProfileUpdatedAt: serverTimestamp(),
   }, { merge: true }));
 });
@@ -714,8 +728,7 @@ test('only the verified account manager can assign academic profiles to any stud
   await assertSucceeds(setDoc(doc(manager, 'studentProfiles/student-b'), {
     educationSystem: 'vocational_technical',
     gradeLevel: '12',
-    specialization: 'الهندسة',
-    section: 'أ',
+    specialization: 'إدارة الأعمال',
     academicProfileUpdatedAt: serverTimestamp(),
     academicProfileUpdatedBy: 'manager-uid',
     updatedAt: serverTimestamp(),

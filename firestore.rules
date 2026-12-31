@@ -62,9 +62,6 @@ service cloud.firestore {
             && 'specialization' in data
             && data.specialization is string
             && data.specialization.size() > 0
-            && 'section' in data
-            && data.section is string
-            && data.section.size() > 0
           ));
     }
 
@@ -103,6 +100,29 @@ service cloud.firestore {
               'academicProfileUpdatedAt', 'academicProfileUpdatedBy', 'schoolId'
             ])
           && validAcademicProfile(request.resource.data)
+          && (
+            !('educationSystem' in request.resource.data)
+            || request.resource.data.educationSystem != 'vocational_technical'
+            || request.resource.data.specialization in [
+              'إدارة الأعمال', 'تكنولوجيا المعلومات', 'الأعمال',
+              'إدارة الاعمال', 'ادارة الأعمال', 'ادارة الاعمال'
+            ]
+            || ('specialization' in resource.data
+              && request.resource.data.specialization == resource.data.specialization)
+          )
+          && (
+            !('educationSystem' in request.resource.data)
+            || request.resource.data.educationSystem != 'academic'
+            || request.resource.data.gradeLevel in ['7', '8', '9', '10', '11', '12']
+            || ('gradeLevel' in resource.data && request.resource.data.gradeLevel == resource.data.gradeLevel)
+          )
+          && (
+            !('educationSystem' in request.resource.data)
+            || request.resource.data.educationSystem != 'vocational_technical'
+            || !('section' in request.resource.data)
+            || request.resource.data.section == ''
+            || ('section' in resource.data && request.resource.data.section == resource.data.section)
+          )
           && request.resource.data.updatedAt is timestamp
           && request.resource.data.updatedBy == request.auth.uid
           && (!('academicProfileUpdatedBy' in request.resource.data) || request.resource.data.academicProfileUpdatedBy == request.auth.uid)
@@ -165,6 +185,29 @@ service cloud.firestore {
             'academicProfileUpdatedAt', 'schoolId'
           ])
           && validAcademicProfile(request.resource.data)
+          && (
+            !('educationSystem' in request.resource.data)
+            || request.resource.data.educationSystem != 'vocational_technical'
+            || request.resource.data.specialization in [
+              'إدارة الأعمال', 'تكنولوجيا المعلومات', 'الأعمال',
+              'إدارة الاعمال', 'ادارة الأعمال', 'ادارة الاعمال'
+            ]
+            || ('specialization' in resource.data
+              && request.resource.data.specialization == resource.data.specialization)
+          )
+          && (
+            !('educationSystem' in request.resource.data)
+            || request.resource.data.educationSystem != 'academic'
+            || request.resource.data.gradeLevel in ['7', '8', '9', '10', '11', '12']
+            || ('gradeLevel' in resource.data && request.resource.data.gradeLevel == resource.data.gradeLevel)
+          )
+          && (
+            !('educationSystem' in request.resource.data)
+            || request.resource.data.educationSystem != 'vocational_technical'
+            || !('section' in request.resource.data)
+            || request.resource.data.section == ''
+            || ('section' in resource.data && request.resource.data.section == resource.data.section)
+          )
         );
 
       allow delete: if false;

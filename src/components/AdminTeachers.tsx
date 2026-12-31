@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { doc, getDocFromServer, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
+import { BTEC_SPECIALIZATION_OPTIONS, normalizeBtecSpecialization } from '../academic-profile';
 import { DEFAULT_SCHOOL_DIRECTORY, normalizeSchoolDirectory } from '../school-directory';
-import type { SchoolDirectory } from '../school-directory';
+import type { SchoolDirectory, SchoolSubject } from '../school-directory';
 import './admin-teachers.css';
 
 function newId(prefix: string) {
@@ -28,6 +29,8 @@ export default function AdminTeachers({ adminUid, emailVerified }: { adminUid: s
   const [teacherName, setTeacherName] = useState('');
   const [teacherSubject, setTeacherSubject] = useState('');
   const [subjectName, setSubjectName] = useState('');
+  const [subjectSystem, setSubjectSystem] = useState<'academic' | 'vocational_technical'>('academic');
+  const [subjectSpecialization, setSubjectSpecialization] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -102,9 +105,18 @@ export default function AdminTeachers({ adminUid, emailVerified }: { adminUid: s
     setNotice('أُضيف المعلم إلى القائمة. اضغط «حفظ ونشر التغييرات» لإرساله إلى Firebase.');
   }
 
+  function updateSubjectClassification(id: string, patch: Partial<SchoolSubject>) {
+    setDirectory(current => ({
+      ...current,
+      subjects: current.subjects.map(subject => subject.id === id ? { ...subject, ...patch } : subject),
+    }));
+    setNotice('');
+  }
+
   function addSubject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const cleanName = subjectName.trim();
+    const cleanSpecialization = normalizeBtecSpecialization(subjectSpecialization);
     if (cleanName.length < 2 || cleanName.length > 100) {
       setError('أدخل اسم المادة بين حرفين و100 حرف.');
       return;
@@ -113,19 +125,48 @@ export default function AdminTeachers({ adminUid, emailVerified }: { adminUid: s
       setError('هذه المادة موجودة بالفعل.');
       return;
     }
+    if (subjectSystem === 'vocational_technical' && !BTEC_SPECIALIZATION_OPTIONS.includes(
+      cleanSpecialization as typeof BTEC_SPECIALIZATION_OPTIONS[number],
+    )) {
+      setError('اختر تخصص BTEC المرتبط بالمادة.');
+      return;
+    }
     const id = newId('subject');
-    setDirectory(current => ({ ...current, subjects: [...current.subjects, { id, name: cleanName }] }));
+    setDirectory(current => ({
+      ...current,
+      subjects: [...current.subjects, {
+        id,
+        name: cleanName,
+        educationSystem: subjectSystem,
+        specialization: subjectSystem === 'vocational_technical' ? cleanSpecialization : '',
+      }],
+    }));
     setSubjectName('');
+    setSubjectSpecialization('');
     setError('');
-    setNotice('أُضيفت المادة. يمكنك ربطها بمعلم ثم حفظ التغييرات.');
+    setNotice('أُضيفت المادة إلى المسودة. احفظ التغييرات لنشر تصنيفها وربطها بالمعلمين.');
   }
 
   async function saveDirectory() {
     if (saving) return;
-    const cleanSubjects = directory.subjects.map(subject => ({ ...subject, name: subject.name.trim() }));
+    const cleanSubjects = directory.subjects.map(subject => ({
+      ...subject,
+      name: subject.name.trim(),
+      educationSystem: subject.educationSystem === 'vocational_technical' ? 'vocational_technical' as const : 'academic' as const,
+      specialization: subject.educationSystem === 'vocational_technical'
+        ? normalizeBtecSpecialization(subject.specialization)
+        : '',
+    }));
     const cleanTeachers = directory.teachers.map(teacher => ({ ...teacher, name: teacher.name.trim() }));
     if (cleanSubjects.some(subject => subject.name.length < 2)) {
       setError('أكمل أسماء المواد أو احذف المادة الفارغة.');
+      return;
+    }
+    if (cleanSubjects.some(subject => subject.educationSystem === 'vocational_technical'
+      && !BTEC_SPECIALIZATION_OPTIONS.includes(
+        subject.specialization as typeof BTEC_SPECIALIZATION_OPTIONS[number],
+      ))) {
+      setError('توجد مادة BTEC لم يُحدد تخصصها. اختر إدارة الأعمال أو تكنولوجيا المعلومات.');
       return;
     }
     if (cleanTeachers.some(teacher => teacher.name.length < 2)) {
@@ -197,7 +238,10 @@ export default function AdminTeachers({ adminUid, emailVerified }: { adminUid: s
       const matchesSubjects = published.subjects.length === cleanSubjects.length
         && published.subjects.every((subject, index) => {
           const expected = cleanSubjects[index];
-          return subject.id === expected.id && subject.name === expected.name;
+          return subject.id === expected.id
+            && subject.name === expected.name
+            && subject.educationSystem === expected.educationSystem
+            && subject.specialization === expected.specialization;
         });
       if (!matchesTeachers || !matchesSubjects) {
         throw new Error('DIRECTORY_SERVER_VERIFICATION_FAILED');
@@ -246,7 +290,7 @@ export default function AdminTeachers({ adminUid, emailVerified }: { adminUid: s
   return <section className="page-content admin-content-page admin-teachers-page">
     <div className="page-intro"><span className="section-kicker">SCHOOL DIRECTORY · MANAGEMENT</span>
       <h1>إدارة المعلمين والمواد</h1>
-      <p>عدّل أسماء المعلمين والمواد، وأضف سجلات جديدة. تظهر التغييرات لدى الطلاب بعد تأكيد وصولها إلى الخادم.</p>
+      <p>نظّم دليل المعلمين والمواد وصنّف كل مادة حسب النظام الدراسي والتخصص. هذا الدليل لا ينشئ حسابات للمعلمين ولا يمنح صلاحيات إدخال العلامات.</p>
     </div>
     <div className="ac-overview ac-overview-two">
       <div><span>المعلمون</span><b>{directory.teachers.length}</b></div>
@@ -282,12 +326,38 @@ export default function AdminTeachers({ adminUid, emailVerified }: { adminUid: s
         <div className="at-subject-list">
           {directory.subjects.map(subject => <div className="at-subject-row" key={subject.id}>
             <input aria-label="اسم المادة" maxLength={100} value={subject.name} onChange={event => updateSubject(subject.id, event.target.value)} />
+            <select aria-label={`النظام الدراسي لمادة ${subject.name}`} value={subject.educationSystem || 'academic'} onChange={event => {
+              const educationSystem = event.target.value as 'academic' | 'vocational_technical';
+              updateSubjectClassification(subject.id, {
+                educationSystem,
+                specialization: educationSystem === 'vocational_technical' ? 'إدارة الأعمال' : '',
+              });
+            }}>
+              <option value="academic">أكاديمي</option>
+              <option value="vocational_technical">BTEC</option>
+            </select>
+            {subject.educationSystem === 'vocational_technical' && <select aria-label={`تخصص مادة ${subject.name}`} value={normalizeBtecSpecialization(subject.specialization)} onChange={event => updateSubjectClassification(subject.id, { specialization: event.target.value })}>
+              <option value="">اختر التخصص</option>
+              {BTEC_SPECIALIZATION_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
+            </select>}
             <small>{directory.teachers.filter(teacher => teacher.subjectId === subject.id).length} معلم</small>
             <button className="delete-btn" type="button" onClick={() => removeSubject(subject.id)}>حذف</button>
           </div>)}
         </div>
         <form className="at-add-subject" onSubmit={addSubject}>
           <label>اسم المادة الجديدة<input required minLength={2} maxLength={100} value={subjectName} onChange={event => setSubjectName(event.target.value)} placeholder="اكتب اسم المادة" /></label>
+          <label>النظام الدراسي<select value={subjectSystem} onChange={event => {
+            const next = event.target.value as 'academic' | 'vocational_technical';
+            setSubjectSystem(next);
+            setSubjectSpecialization(next === 'vocational_technical' ? 'إدارة الأعمال' : '');
+          }}>
+            <option value="academic">المسار الأكاديمي</option>
+            <option value="vocational_technical">BTEC</option>
+          </select></label>
+          {subjectSystem === 'vocational_technical' && <label>تخصص المادة<select required value={subjectSpecialization} onChange={event => setSubjectSpecialization(event.target.value)}>
+            <option value="">اختر التخصص</option>
+            {BTEC_SPECIALIZATION_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
+          </select></label>}
           <button className="outline-btn" type="submit">＋ إضافة مادة</button>
         </form>
       </div>
