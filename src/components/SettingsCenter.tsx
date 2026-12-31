@@ -24,6 +24,8 @@ import {
   sendUpdateNotificationTest,
 } from '../update-background';
 import type { UpdateBackgroundPreferences } from '../update-background';
+import { DEFAULT_SCHOOL_DIRECTORY, normalizeSchoolDirectory } from '../school-directory';
+import type { SchoolDirectory } from '../school-directory';
 import './settings-center.css';
 
 type Props = {
@@ -72,6 +74,8 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
   const [customSpecializationDraft, setCustomSpecializationDraft] = useState('');
   const [sectionDraft, setSectionDraft] = useState('');
   const [customSectionDraft, setCustomSectionDraft] = useState('');
+  const [schoolIdDraft, setSchoolIdDraft] = useState('');
+  const [schoolDirectory, setSchoolDirectory] = useState<SchoolDirectory>(DEFAULT_SCHOOL_DIRECTORY);
   useEffect(() => {
     let active = true;
     let appStateListener: { remove: () => Promise<void> } | undefined;
@@ -110,6 +114,17 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
   }, [requireAcademicProfile]);
 
   useEffect(() => {
+    if (isAdmin) return;
+    return onSnapshot(doc(db, 'schoolDirectory', 'main'), snapshot => {
+      if (snapshot.exists()) setSchoolDirectory(normalizeSchoolDirectory(snapshot.data()));
+      else setSchoolDirectory(DEFAULT_SCHOOL_DIRECTORY);
+    }, error => {
+      console.warn('EduTrack student school directory read failed:', error);
+      setSchoolDirectory(DEFAULT_SCHOOL_DIRECTORY);
+    });
+  }, [isAdmin, user.uid]);
+
+  useEffect(() => {
     if (isAdmin) {
       setAcademicLoading(false);
       return;
@@ -135,18 +150,15 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
       setAcademicLoading(false);
       setEducationSystemDraft(educationSystem);
       setGradeLevelDraft(nextProfile.gradeLevel || '');
-      setSpecializationDraft(BTEC_SPECIALIZATION_OPTIONS.includes(storedSpecialization as typeof BTEC_SPECIALIZATION_OPTIONS[number])
+      setSpecializationDraft(schoolDirectory.specializations.includes(storedSpecialization)
         ? storedSpecialization
         : storedSpecialization ? 'other' : '');
-      setCustomSpecializationDraft(BTEC_SPECIALIZATION_OPTIONS.includes(storedSpecialization as typeof BTEC_SPECIALIZATION_OPTIONS[number])
+      setCustomSpecializationDraft(schoolDirectory.specializations.includes(storedSpecialization)
         ? ''
         : storedSpecialization);
-      setSectionDraft(ACADEMIC_SECTION_OPTIONS.includes(storedSection as typeof ACADEMIC_SECTION_OPTIONS[number])
-        ? storedSection
-        : storedSection ? 'other' : '');
-      setCustomSectionDraft(ACADEMIC_SECTION_OPTIONS.includes(storedSection as typeof ACADEMIC_SECTION_OPTIONS[number])
-        ? ''
-        : storedSection);
+      setSectionDraft(schoolDirectory.sections.includes(storedSection) ? storedSection : storedSection ? 'other' : '');
+      setCustomSectionDraft(schoolDirectory.sections.includes(storedSection) ? '' : storedSection);
+      setSchoolIdDraft(typeof data.schoolId === 'string' ? data.schoolId : '');
 
       if (isAcademicProfileComplete(nextProfile)) {
         setAcademicEditing(false);
@@ -159,7 +171,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
       setAcademicLoading(false);
       setNotice('تعذّر تحميل الملف الأكاديمي. تحقق من الاتصال والصلاحيات.');
     });
-  }, [user.uid, isAdmin]);
+  }, [user.uid, isAdmin, schoolDirectory.sections, schoolDirectory.specializations]);
 
   const age = useMemo(() => ageFromBirthDate(birthDate), [birthDate]);
   const currentDate = new Date();
@@ -252,6 +264,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
         gradeLevel: gradeLevelDraft,
         specialization: educationSystemDraft === 'vocational_technical' ? specialization : '',
         section,
+        schoolId: schoolIdDraft,
         academicProfileUpdatedAt: serverTimestamp(),
       });
       setAcademicProfile({
@@ -259,6 +272,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
         gradeLevel: gradeLevelDraft,
         specialization: educationSystemDraft === 'vocational_technical' ? specialization : '',
         section,
+        schoolId: schoolIdDraft || undefined,
       });
       setAcademicEditing(false);
       setNotice('تم حفظ بياناتك الأكاديمية. ستظهر لك أقسام المنصة المناسبة لنظامك وتخصصك.');
@@ -404,17 +418,19 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
             <div><span>النظام الدراسي</span><b>{getEducationSystemLabel(academicProfile?.educationSystem)}</b></div>
             <div><span>الصف</span><b>{getGradeLabel(academicProfile?.gradeLevel)}</b></div>
             {academicProfile?.educationSystem === 'vocational_technical' && <div><span>التخصص</span><b>{academicProfile.specialization}</b></div>}
+            {academicProfile?.schoolId && <div><span>المدرسة</span><b>{schoolDirectory.schools.find(school => school.id === academicProfile.schoolId)?.name || 'مدرسة مسجلة سابقاً'}</b></div>}
             <div><span>الشعبة</span><b>{academicProfile?.section || '—'}</b></div>
           </div>
           <button type="button" className="primary-btn settings-save" onClick={() => {
             setEducationSystemDraft(academicProfile?.educationSystem || '');
             setGradeLevelDraft(academicProfile?.gradeLevel || '');
             const specialization = academicProfile?.specialization || '';
-            setSpecializationDraft(BTEC_SPECIALIZATION_OPTIONS.includes(specialization as typeof BTEC_SPECIALIZATION_OPTIONS[number]) ? specialization : specialization ? 'other' : '');
-            setCustomSpecializationDraft(BTEC_SPECIALIZATION_OPTIONS.includes(specialization as typeof BTEC_SPECIALIZATION_OPTIONS[number]) ? '' : specialization);
+            setSpecializationDraft(schoolDirectory.specializations.includes(specialization) ? specialization : specialization ? 'other' : '');
+            setCustomSpecializationDraft(schoolDirectory.specializations.includes(specialization) ? '' : specialization);
             const sectionValue = academicProfile?.section || '';
-            setSectionDraft(ACADEMIC_SECTION_OPTIONS.includes(sectionValue as typeof ACADEMIC_SECTION_OPTIONS[number]) ? sectionValue : sectionValue ? 'other' : '');
-            setCustomSectionDraft(ACADEMIC_SECTION_OPTIONS.includes(sectionValue as typeof ACADEMIC_SECTION_OPTIONS[number]) ? '' : sectionValue);
+            setSectionDraft(schoolDirectory.sections.includes(sectionValue) ? sectionValue : sectionValue ? 'other' : '');
+            setCustomSectionDraft(schoolDirectory.sections.includes(sectionValue) ? '' : sectionValue);
+            setSchoolIdDraft(academicProfile?.schoolId || '');
             setAcademicStep(1);
             setAcademicEditing(true);
             setNotice('');
@@ -447,7 +463,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
             <label className="settings-field">التخصص المهني أو التقني
               <select value={specializationDraft} onChange={event => setSpecializationDraft(event.target.value)}>
                 <option value="">اختر التخصص</option>
-                {BTEC_SPECIALIZATION_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
+                {(schoolDirectory.specializations.length ? schoolDirectory.specializations : BTEC_SPECIALIZATION_OPTIONS).map(option => <option key={option} value={option}>{option}</option>)}
                 <option value="other">تخصص آخر</option>
               </select>
             </label>
@@ -456,10 +472,16 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
             </label>}
           </div>}
           {(academicStep === 4 || (academicStep === 3 && educationSystemDraft === 'academic')) && <div className="academic-specialization-fields">
+            {schoolDirectory.schools.some(school => school.active) && <label className="settings-field">المدرسة (اختياري)
+              <select value={schoolIdDraft} onChange={event => setSchoolIdDraft(event.target.value)}>
+                <option value="">لم أحدد مدرسة الآن</option>
+                {schoolDirectory.schools.filter(school => school.active || school.id === schoolIdDraft).map(school => <option key={school.id} value={school.id}>{school.name}{school.governorate ? ` · ${school.governorate}` : ''}{!school.active ? ' · غير نشطة' : ''}</option>)}
+              </select>
+            </label>}
             <label className="settings-field">الشعبة
               <select value={sectionDraft} onChange={event => setSectionDraft(event.target.value)}>
                 <option value="">اختر الشعبة</option>
-                {ACADEMIC_SECTION_OPTIONS.map(option => <option key={option} value={option}>الشعبة {option}</option>)}
+                {(schoolDirectory.sections.length ? schoolDirectory.sections : ACADEMIC_SECTION_OPTIONS).map(option => <option key={option} value={option}>الشعبة {option}</option>)}
                 <option value="other">شعبة أخرى</option>
               </select>
             </label>
