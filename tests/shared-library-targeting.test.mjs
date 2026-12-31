@@ -31,8 +31,16 @@ test('academic library catalog covers only grades 7 through 12 with grade-specif
   assert.ok(academicSubjectsFor('9').includes('الفيزياء'));
   assert.ok(academicSubjectsFor('9').includes('الكيمياء'));
   assert.ok(academicSubjectsFor('10').includes('علوم الأرض والبيئة'));
+  assert.ok(academicSubjectsFor('7').includes('التربية المهنية'));
+  assert.ok(academicSubjectsFor('8').includes('التربية الفنية والموسيقية والمسرحية'));
   assert.ok(academicSubjectsFor('11').includes('العلوم الحياتية'));
+  assert.ok(academicSubjectsFor('11').includes('تاريخ الأردن'));
+  assert.equal(academicSubjectsFor('11').includes('التاريخ'), false);
   assert.ok(academicSubjectsFor('12').includes('رياضيات الأعمال'));
+  assert.ok(academicSubjectsFor('12').includes('المهارات الرقمية'));
+  assert.ok(academicSubjectsFor('12').includes('اللغة العربية - الأدب'));
+  assert.ok(academicSubjectsFor('12').includes('اللغة العربية - النحو والصرف وموسيقا الشعر'));
+  assert.equal(academicSubjectsFor('12').includes('تاريخ الأردن'), false);
 });
 
 test('BTEC library has exactly the six shared subjects and no academic science subjects', () => {
@@ -88,3 +96,15 @@ test('the app does not assume every student is Grade 11 and search uses the corr
   assert.match(app, /gradeLevel=\{academicProfile\?\.gradeLevel \|\| ''\}/);
   assert.match(app, /getLibrarySubjectNames\([\s\S]*?academicProfile\?\.gradeLevel \|\| ''/);
 });
+
+test('server and client academic subject catalogs stay identical for every academic grade', () => {
+  const edgeCatalog = storage.match(/const ACADEMIC_LIBRARY_SUBJECTS: Record<string, readonly string\[\]> = \{([\s\S]*?)\n\};/);
+  assert.ok(edgeCatalog, 'server academic catalog must exist');
+  for (const grade of ['7', '8', '9', '10', '11', '12']) {
+    const serverEntry = edgeCatalog[1].match(new RegExp(`"${grade}": \\[([\\s\\S]*?)\\]`));
+    assert.ok(serverEntry, `server grade ${grade} catalog must exist`);
+    const serverSubjects = [...serverEntry[1].matchAll(/"([^"]+)"/g)].map(match => match[1]);
+    assert.deepEqual(serverSubjects, academicSubjectsFor(grade), `grade ${grade} server/client catalog`);
+  }
+});
+
