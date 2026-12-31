@@ -7,6 +7,7 @@ type Props = {
   gradeCount: number;
   onNavigate: (destination: Destination) => void;
   onOpenLibrarySubject: (subject: string) => void;
+  showBusinessShortcut: boolean;
 };
 
 const iconPaths: Record<string, string> = {
@@ -38,7 +39,7 @@ const categories: {
   { id: 'business', title: 'مسار الأعمال', description: 'وحدات BTEC والمهام التقييمية', tone: 'olive', symbol: 'business', action: 'استكشاف المسار', destination: 'btec' },
 ];
 
-export default function DashboardOverview({ activeDays, subjectNames, gradeCount, onNavigate, onOpenLibrarySubject }: Props) {
+export default function DashboardOverview({ activeDays, subjectNames, gradeCount, onNavigate, onOpenLibrarySubject, showBusinessShortcut }: Props) {
   const metrics = [
     { label: 'أيام دراسية', value: activeDays, detail: 'ضمن جدولك الأسبوعي', icon: 'calendar' },
     { label: 'مواد دراسية', value: subjectNames.length, detail: 'مواد موجودة في جدولك', icon: 'book' },
@@ -71,7 +72,7 @@ export default function DashboardOverview({ activeDays, subjectNames, gradeCount
           <p>انتقل مباشرة إلى المادة أو الخدمة التي تحتاجها.</p>
         </div>
         <div className="dashboard-shortcut-grid">
-          {categories.map((item, index) => (
+          {categories.filter(item => item.id !== 'business' || showBusinessShortcut).map((item, index) => (
             <button
               type="button"
               className={`dashboard-shortcut${item.id === "business" ? " dashboard-shortcut--wide" : ""}`}

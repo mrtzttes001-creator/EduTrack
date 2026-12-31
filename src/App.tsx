@@ -17,6 +17,8 @@ import {
 import type { SavedAccount } from './firebase';
 import { DEFAULT_SCHOOL_DIRECTORY, resolveSubjectName, normalizeSchoolDirectory } from './school-directory';
 import type { SchoolDirectory } from './school-directory';
+import { isAcademicProfileComplete } from './academic-profile';
+import type { AcademicProfile } from './academic-profile';
 const DayInfoPanel = lazy(() => import('./components/DayInfoPanel'));
 import DashboardOverview from './components/DashboardOverview';
 import { AdminFeedbackCenter } from './components/FeedbackCenter';
@@ -135,6 +137,9 @@ export default function App({ user }: { user: User }) {
   const [grades, setGrades] = useState<Grade[]>([]);
   const [gradesError, setGradesError] = useState('');
   const [studentName, setStudentName] = useState(user.displayName || '');
+  const [academicProfile, setAcademicProfile] = useState<AcademicProfile | null>(null);
+  const [academicProfileLoaded, setAcademicProfileLoaded] = useState(isAdmin);
+  const [academicProfileUid, setAcademicProfileUid] = useState(isAdmin ? user.uid : '');
   const [syncStatus, setSyncStatus] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(() => {
@@ -149,9 +154,18 @@ export default function App({ user }: { user: User }) {
 
   const gradeTotals = useMemo(() => sumGradeScores(grades), [grades]);
   const totalScoreLabel = gradeTotals.total > 0 ? `${formatScore(gradeTotals.mark)} / ${formatScore(gradeTotals.total)}` : '—';
+  const hasBusinessWorkspace = isAdmin || (
+    academicProfile?.educationSystem === 'vocational_technical'
+    && academicProfile.specialization === 'الأعمال'
+  );
+  const hasLoadedAcademicProfile = isAdmin || (academicProfileLoaded && academicProfileUid === user.uid);
+  const requiresAcademicProfile = !isAdmin && hasLoadedAcademicProfile && !isAcademicProfileComplete(academicProfile);
   const timetableForDisplay = useMemo(() => timetable.map(day => ({
-    ...day, lessons: day.lessons.map(lesson => resolveSubjectName(lesson, schoolDirectory.subjects)),
-  })), [schoolDirectory.subjects]);
+    ...day,
+    lessons: day.lessons
+      .filter(lesson => hasBusinessWorkspace || !['استكشاف الأعمال', 'تمويل الأعمال'].includes(lesson))
+      .map(lesson => resolveSubjectName(lesson, schoolDirectory.subjects)),
+  })), [schoolDirectory.subjects, hasBusinessWorkspace]);
   const alarmSubjectsForUser = useMemo(() => [...new Set([
     ...timetableForDisplay.flatMap(day => day.lessons),
     resolveSubjectName('مذاكرة عامة', schoolDirectory.subjects),
@@ -177,7 +191,6 @@ export default function App({ user }: { user: User }) {
       entries.push(
         { id: 'dashboard', page: 'dashboard', title: 'الرئيسية', description: 'الملخص الدراسي والاختصارات والمعلومات اليومية.', keywords: ['لوحة الطالب', 'الصفحة الرئيسية', 'ملخص', 'الرئيسية'] },
         { id: 'timetable', page: 'timetable', title: 'الجدول المدرسي', description: 'أيام الأسبوع والحصص والمواد الدراسية.', keywords: ['جدول', 'الجدول الدراسي', 'الحصص', 'دوام', 'مواعيد', 'متى', 'غدا', 'بكرة', 'درس'] },
-        { id: 'btec', page: 'btec', title: 'مسار الأعمال BTEC', description: 'استكشاف الأعمال وتمويل الأعمال والوحدات والتمارين.', keywords: ['BTEC', 'الأعمال', 'استكشاف الأعمال', 'تمويل الأعمال', 'وحدات', 'تمارين', 'واجبات', 'مهام'] },
         { id: 'grades', page: 'grades', title: 'سجل العلامات', description: 'عرض العلامات والنتائج التي نشرتها إدارة المنصة.', keywords: ['علامات', 'علاماتي', 'درجات', 'نتيجة', 'نتائجي', 'معدل', 'سجل الدرجات'] },
         { id: 'performance', page: 'performance', title: 'التقرير الدراسي', description: 'متابعة الأداء والتقدم والنتائج الدراسية.', keywords: ['التقرير', 'الأداء', 'مستواي', 'تقدمي', 'التقدم', 'إنجاز', 'تحليل'] },
         { id: 'focus', page: 'focus', title: 'وضع التركيز', description: 'تنظيم جلسات المذاكرة ووقت الدراسة.', keywords: ['تركيز', 'مذاكرة', 'دراسة', 'مؤقت', 'جلسة', 'تنظيم الوقت', 'بومودورو'] },
@@ -187,6 +200,16 @@ export default function App({ user }: { user: User }) {
         { id: 'final-exams', page: 'final-exams', title: 'الامتحانات النهائية', description: 'الوصول إلى محتوى الامتحانات والاختبارات النهائية.', keywords: ['امتحان', 'امتحانات', 'اختبار', 'اختبارات', 'نهائي', 'النهائي'] },
         { id: 'feedback', page: 'settings', title: 'التقييم والملاحظات', description: 'إرسال تقييم أو ملاحظة إلى إدارة المنصة من الإعدادات.', keywords: ['شكوى', 'مشكلة', 'عطل', 'لا يعمل', 'بطيء', 'اقتراح', 'تقييم', 'ملاحظة'] },
       );
+
+      if (academicProfile?.educationSystem === 'vocational_technical') {
+        entries.push({
+          id: 'btec',
+          page: 'btec',
+          title: academicProfile.specialization === 'الأعمال' ? 'مسار الأعمال BTEC' : 'المواد المهنية والتقنية',
+          description: academicProfile.specialization ? `المحتوى المرتبط بتخصص ${academicProfile.specialization}.` : 'المواد والوحدات المهنية والتقنية.',
+          keywords: ['BTEC', 'المهني', 'التقني', 'تخصص', academicProfile.specialization || ''],
+        });
+      }
 
       const librarySubjects = [
         { name: 'اللغة العربية', aliases: ['عربي', 'العربي', 'كتاب العربي', 'اللغة العربية'] },
@@ -245,7 +268,7 @@ export default function App({ user }: { user: User }) {
     });
 
     return entries;
-  }, [isAdmin, schoolDirectory, timetableForDisplay, grades, librarySearchEntries]);
+  }, [isAdmin, academicProfile?.educationSystem, academicProfile?.specialization, schoolDirectory, timetableForDisplay, grades, librarySearchEntries]);
 
   const smartSearchResults = useMemo(
     () => searchEduTrack(searchQuery, smartSearchEntries, 7),
@@ -464,6 +487,17 @@ export default function App({ user }: { user: User }) {
 
       if (snapshot.exists()) {
         const profile = snapshot.data();
+        setAcademicProfileUid(user.uid);
+        setAcademicProfile({
+          educationSystem: profile.educationSystem === 'academic' || profile.educationSystem === 'vocational_technical'
+            ? profile.educationSystem
+            : '',
+          gradeLevel: typeof profile.gradeLevel === 'string' ? profile.gradeLevel : '',
+          specialization: typeof profile.specialization === 'string' ? profile.specialization : '',
+          section: typeof profile.section === 'string' ? profile.section : '',
+          schoolId: typeof profile.schoolId === 'string' ? profile.schoolId : undefined,
+        });
+        setAcademicProfileLoaded(true);
         const storedName = typeof profile.name === 'string' ? profile.name.trim() : '';
         const isPlaceholderName = !storedName || storedName === 'غير محدد' || storedName === 'اسم غير محدد';
         const resolvedName = !isPlaceholderName ? storedName : (fallbackName || storedName);
@@ -522,6 +556,9 @@ export default function App({ user }: { user: User }) {
       // A cache miss is not proof that the account has no profile.
       // Wait for the server-confirmed snapshot before creating one.
       if (!serverConfirmed) return;
+      setAcademicProfile(null);
+      setAcademicProfileUid(user.uid);
+      setAcademicProfileLoaded(true);
 
       const username = pendingUsername || legacyUsername;
       const batch = writeBatch(db);
@@ -547,6 +584,9 @@ export default function App({ user }: { user: User }) {
     }, error => {
       console.error('EduTrack student profile listener failed:', error);
       setSyncStatus('تعذّر تحميل اسم الطالب · تحقق من قواعد Firestore');
+      setAcademicProfile(null);
+      setAcademicProfileUid(user.uid);
+      setAcademicProfileLoaded(true);
     });
     return () => unsubscribe();
   }, [user.uid, user.email, user.displayName, isAdmin]);
@@ -650,19 +690,30 @@ export default function App({ user }: { user: User }) {
     }
   }
 
+  useEffect(() => {
+    if (!isAdmin && academicProfile?.educationSystem !== 'vocational_technical' && page === 'btec') {
+      navigateTo('dashboard');
+    }
+  }, [isAdmin, academicProfile?.educationSystem, page]);
+
   // Reset the page scroll after the new route has replaced the previous view.
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [page]);
+  const studentNav = nav
+    .filter(item => item.id !== 'btec' || academicProfile?.educationSystem === 'vocational_technical')
+    .map(item => item.id === 'btec' && academicProfile?.specialization !== 'الأعمال'
+      ? { ...item, label: 'المواد المهنية والتقنية' }
+      : item);
   const visibleNav = isAdmin ? [
     { id: 'admin' as Page, label: 'الطلاب والعلامات', short: '01' },
     { id: 'admin-units' as Page, label: 'إدارة وحدات الأعمال', short: '02' },
     { id: 'admin-exams' as Page, label: 'الامتحانات النهائية', short: '03' },
     { id: 'admin-teachers' as Page, label: 'المعلمون والمواد', short: '04' },
     { id: 'admin-library' as Page, label: 'إدارة المكتبة', short: '05' },
-  ] : nav;
+  ] : studentNav;
   const getPageTitle = (route: Page) =>
-    (isAdmin ? visibleNav.find(item => item.id === route)?.label : nav.find(item => item.id === route)?.label)
+    visibleNav.find(item => item.id === route)?.label
     || (route === 'settings' ? 'الإعدادات' : route === 'updates' ? 'التحديثات' : route === 'alarm' ? 'التنبيهات' : route === 'focus' ? 'التركيز' : route === 'performance' ? 'التقرير' : 'الرئيسية');
   const title = getPageTitle(page);
   const previousPage = pageHistory.length > 1 ? pageHistory[pageHistory.length - 2] : null;
@@ -680,6 +731,29 @@ export default function App({ user }: { user: User }) {
     { id: 'focus' as Page, label: 'التركيز', icon: 'focus' },
     { id: 'performance' as Page, label: 'التقرير', icon: 'chart' },
   ];
+  if (!isAdmin && !hasLoadedAcademicProfile) {
+    return <main className="auth-loading-screen" dir="rtl" role="status" aria-live="polite">
+      <section className="auth-loading-card"><b>EduTrack</b><h1>جارٍ تحميل ملفك الأكاديمي</h1><p>نجهّز النظام والصف المناسبين لحسابك…</p></section>
+    </main>;
+  }
+
+  if (requiresAcademicProfile) {
+    return <div className="academic-onboarding-shell" dir="rtl">
+      <Suspense fallback={<main className="auth-loading-screen" role="status"><section className="auth-loading-card">جارٍ تجهيز الملف الأكاديمي…</section></main>}>
+        <SettingsCenter
+          user={user}
+          isAdmin={false}
+          accountName={studentName}
+          requireAcademicProfile
+          updateAvailable={updateAvailable}
+          onOpenUpdates={() => {}}
+          onOpenAccountSwitcher={() => {}}
+          onAddAccount={() => {}}
+        />
+      </Suspense>
+    </div>;
+  }
+
   return (
     <div className={isAdmin ? "app-shell admin-shell" : "app-shell"} dir="rtl">
       <aside id="edutrack-sidebar" className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`} aria-label="القائمة الجانبية">
@@ -907,6 +981,7 @@ export default function App({ user }: { user: User }) {
             <div className="home-hero-bottomline"><span>EDUTRACK / LEARNING SPACE</span><span>مساحة دراسية تجمع يومك</span></div>
           </section>
           <DashboardOverview
+            showBusinessShortcut={academicProfile?.educationSystem === 'vocational_technical' && academicProfile.specialization === 'الأعمال'}
             activeDays={timetableForDisplay.filter(day => day.lessons.length > 0).length}
             subjectNames={[...new Set(timetableForDisplay.flatMap(day => day.lessons))].sort((a, b) => a.localeCompare(b, 'ar'))}
             gradeCount={grades.length}
@@ -927,7 +1002,14 @@ export default function App({ user }: { user: User }) {
           
         </section>}
 
-        {page === 'btec' && <section className="page-content">
+        {!isAdmin && academicProfile?.educationSystem === 'vocational_technical' && page === 'btec' && academicProfile.specialization !== 'الأعمال' && <section className="page-content">
+          <div className="page-intro"><span className="section-kicker">BTEC · VOCATIONAL & TECHNICAL</span><h1>{academicProfile.specialization || 'المسار المهني والتقني'}</h1></div>
+          <div className="content-card">
+            <h3>مساحة التخصص</h3>
+            <p>تم ربط حسابك بتخصص {academicProfile.specialization || 'المسار المهني والتقني'}. ستظهر هنا الوحدات والمواد والموارد المرتبطة بتخصصك بعد نشرها من الإدارة.</p>
+          </div>
+        </section>}
+        {!isAdmin && academicProfile?.educationSystem === 'vocational_technical' && academicProfile.specialization === 'الأعمال' && page === 'btec' && <section className="page-content">
           <div className="page-intro"><span className="section-kicker">BTEC · BUSINESS PATHWAY</span><h1>مسار الأعمال</h1></div>
           <StudentBusinessUnits userId={user.uid} />
           <div className="content-card criteria-card">
@@ -1005,7 +1087,7 @@ export default function App({ user }: { user: User }) {
 
         {page === 'updates' && <section className="page-content"><UpdateCenter isAdmin={isAdmin} /></section>}
 
-        {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} updateAvailable={updateAvailable} onOpenUpdates={() => go('updates')} onOpenAccountSwitcher={() => void openAccountMenu()} onAddAccount={() => void addAnotherAccount()} />}
+        {page === 'settings' && <SettingsCenter user={user} isAdmin={isAdmin} accountName={studentName} requireAcademicProfile={requiresAcademicProfile} updateAvailable={updateAvailable} onOpenUpdates={() => go('updates')} onOpenAccountSwitcher={() => void openAccountMenu()} onAddAccount={() => void addAnotherAccount()} />}
 
         {page === 'library' && <Library key={user.uid} userId={user.uid} initialSubject={librarySubject} onSearchIndexChange={setLibrarySearchEntries} />}
           </div>

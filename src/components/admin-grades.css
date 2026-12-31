@@ -57,3 +57,17 @@
 .grade-readonly-status{color:#8fc5aa;font-size:10px}
 @media(max-width:900px){.admin-grades-layout{grid-template-columns:1fr}.admin-roster{position:static}.admin-student-list{max-height:300px}}
 @media(max-width:650px){.admin-overview{grid-template-columns:1fr}.admin-student-meta-row{grid-template-columns:1fr;gap:3px;padding:9px 10px}.admin-student-meta-value.is-ltr{text-align:left}.admin-name-editor{grid-template-columns:1fr}.admin-name-editor .primary-btn{width:100%}.admin-form-grid{grid-template-columns:1fr}.admin-form-wide{grid-column:auto}.admin-grade-row{grid-template-columns:minmax(0,1fr) auto}.admin-grade-actions{grid-column:1/-1;justify-content:flex-start}.admin-section-heading h2{font-size:16px}}
+
+
+/* Academic placement controls in the account manager */
+.admin-academic-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 16px;padding:12px;border:1px solid #d5e9eb;border-radius:13px;background:#f3fbfc}
+.admin-academic-filters label,.admin-academic-editor label{display:grid;gap:6px;color:#54717a;font-size:10px;font-weight:700}
+.admin-academic-filters select,.admin-academic-editor select,.admin-academic-editor input{width:100%;min-width:0;padding:10px;border:1px solid #c8e0e4;border-radius:9px;background:#fff;color:#1e4652;font:inherit;font-size:11px;outline:none}
+.admin-academic-filters select:focus,.admin-academic-editor select:focus,.admin-academic-editor input:focus{border-color:#28a1b2;box-shadow:0 0 0 3px #28a1b21c}
+.admin-filter-reset{grid-column:1/-1;justify-self:start;border:0;background:transparent;color:#087f91;font-size:10px;font-weight:800;cursor:pointer}
+.admin-academic-editor{display:grid;gap:13px;margin-top:17px;padding:16px;border:1px solid #cce4e8;border-radius:14px;background:#f2fafb}
+.admin-academic-editor h3{margin:5px 0 0;color:#174453;font-size:14px}
+.admin-academic-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.admin-academic-save{justify-self:start;min-width:180px}
+.admin-student-copy small+small{direction:rtl;text-align:right;color:#64919a;line-height:1.6;white-space:normal}
+@media(max-width:650px){.admin-academic-filters,.admin-academic-editor-grid{grid-template-columns:1fr}.admin-academic-save{width:100%}}

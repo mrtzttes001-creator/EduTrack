@@ -1,9 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
-import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { StudentFeedbackPanel } from './FeedbackCenter';
 import { db } from '../firebase';
+import {
+  ACADEMIC_GRADE_OPTIONS,
+  ACADEMIC_SECTION_OPTIONS,
+  BTEC_GRADE_OPTIONS,
+  BTEC_SPECIALIZATION_OPTIONS,
+  EDUCATION_SYSTEM_OPTIONS,
+  getEducationSystemLabel,
+  getGradeLabel,
+  isAcademicProfileComplete,
+} from '../academic-profile';
+import type { AcademicProfile, EducationSystem } from '../academic-profile';
 import {
   getUpdateBackgroundPreferences,
   getUpdateNotificationPermission,
@@ -23,9 +34,10 @@ type Props = {
   onOpenUpdates: () => void;
   onOpenAccountSwitcher: () => void;
   onAddAccount: () => void;
+  requireAcademicProfile: boolean;
 };
 
-type Section = 'menu' | 'profile' | 'about' | 'terms' | 'safety' | 'updates' | 'feedback';
+type Section = 'menu' | 'profile' | 'academic' | 'about' | 'terms' | 'safety' | 'updates' | 'feedback';
 
 function ageFromBirthDate(value: string): number | null {
   if (!value) return null;
@@ -39,8 +51,8 @@ function ageFromBirthDate(value: string): number | null {
   return age >= 0 ? age : null;
 }
 
-export default function SettingsCenter({ user, isAdmin, accountName, updateAvailable, onOpenUpdates, onOpenAccountSwitcher, onAddAccount }: Props) {
-  const [section, setSection] = useState<Section>('menu');
+export default function SettingsCenter({ user, isAdmin, accountName, updateAvailable, onOpenUpdates, onOpenAccountSwitcher, onAddAccount, requireAcademicProfile }: Props) {
+  const [section, setSection] = useState<Section>(() => requireAcademicProfile ? 'academic' : 'menu');
   const [profileName, setProfileName] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [loading, setLoading] = useState(true);
@@ -49,6 +61,17 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
   const [updatePreferences, setUpdatePreferences] = useState<UpdateBackgroundPreferences>(() => getUpdateBackgroundPreferences());
   const [notificationPermission, setNotificationPermission] = useState('unknown');
   const [notificationBusy, setNotificationBusy] = useState(false);
+  const [academicProfile, setAcademicProfile] = useState<AcademicProfile | null>(null);
+  const [academicDocumentExists, setAcademicDocumentExists] = useState(false);
+  const [academicLoading, setAcademicLoading] = useState(true);
+  const [academicEditing, setAcademicEditing] = useState(requireAcademicProfile);
+  const [academicStep, setAcademicStep] = useState(1);
+  const [educationSystemDraft, setEducationSystemDraft] = useState<EducationSystem | ''>('');
+  const [gradeLevelDraft, setGradeLevelDraft] = useState('');
+  const [specializationDraft, setSpecializationDraft] = useState('');
+  const [customSpecializationDraft, setCustomSpecializationDraft] = useState('');
+  const [sectionDraft, setSectionDraft] = useState('');
+  const [customSectionDraft, setCustomSectionDraft] = useState('');
   useEffect(() => {
     let active = true;
     let appStateListener: { remove: () => Promise<void> } | undefined;
@@ -78,6 +101,66 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
     };
   }, []);
 
+  useEffect(() => {
+    if (requireAcademicProfile) {
+      setSection('academic');
+      setAcademicEditing(true);
+      setAcademicStep(1);
+    }
+  }, [requireAcademicProfile]);
+
+  useEffect(() => {
+    if (isAdmin) {
+      setAcademicLoading(false);
+      return;
+    }
+
+    return onSnapshot(doc(db, 'studentProfiles', user.uid), snapshot => {
+      const data = snapshot.data() || {};
+      const educationSystem = data.educationSystem === 'academic' || data.educationSystem === 'vocational_technical'
+        ? data.educationSystem as EducationSystem
+        : '';
+      const storedSpecialization = typeof data.specialization === 'string' ? data.specialization : '';
+      const storedSection = typeof data.section === 'string' ? data.section : '';
+      const nextProfile: AcademicProfile = {
+        educationSystem,
+        gradeLevel: typeof data.gradeLevel === 'string' ? data.gradeLevel : '',
+        specialization: storedSpecialization,
+        section: storedSection,
+        schoolId: typeof data.schoolId === 'string' ? data.schoolId : undefined,
+      };
+
+      setAcademicProfile(nextProfile);
+      setAcademicDocumentExists(snapshot.exists());
+      setAcademicLoading(false);
+      setEducationSystemDraft(educationSystem);
+      setGradeLevelDraft(nextProfile.gradeLevel || '');
+      setSpecializationDraft(BTEC_SPECIALIZATION_OPTIONS.includes(storedSpecialization as typeof BTEC_SPECIALIZATION_OPTIONS[number])
+        ? storedSpecialization
+        : storedSpecialization ? 'other' : '');
+      setCustomSpecializationDraft(BTEC_SPECIALIZATION_OPTIONS.includes(storedSpecialization as typeof BTEC_SPECIALIZATION_OPTIONS[number])
+        ? ''
+        : storedSpecialization);
+      setSectionDraft(ACADEMIC_SECTION_OPTIONS.includes(storedSection as typeof ACADEMIC_SECTION_OPTIONS[number])
+        ? storedSection
+        : storedSection ? 'other' : '');
+      setCustomSectionDraft(ACADEMIC_SECTION_OPTIONS.includes(storedSection as typeof ACADEMIC_SECTION_OPTIONS[number])
+        ? ''
+        : storedSection);
+
+      if (isAcademicProfileComplete(nextProfile)) {
+        setAcademicEditing(false);
+      } else {
+        setAcademicEditing(true);
+        setAcademicStep(1);
+      }
+    }, error => {
+      console.error('EduTrack academic profile read failed:', error);
+      setAcademicLoading(false);
+      setNotice('تعذّر تحميل الملف الأكاديمي. تحقق من الاتصال والصلاحيات.');
+    });
+  }, [user.uid, isAdmin]);
+
   const age = useMemo(() => ageFromBirthDate(birthDate), [birthDate]);
   const currentDate = new Date();
   const today = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(currentDate.getDate()).padStart(2, '0')}`;
@@ -96,6 +179,96 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
       setLoading(false);
     });
   }, [user.uid, isAdmin]);
+
+  function continueAcademicSetup() {
+    setNotice('');
+    if (academicStep === 1) {
+      if (!educationSystemDraft) {
+        setNotice('اختر النظام الدراسي أولاً للانتقال إلى الخطوة التالية.');
+        return;
+      }
+      setGradeLevelDraft('');
+      setSpecializationDraft('');
+      setCustomSpecializationDraft('');
+      setAcademicStep(2);
+      return;
+    }
+    if (academicStep === 2) {
+      const options = educationSystemDraft === 'academic' ? ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS;
+      if (!options.some(option => option.value === gradeLevelDraft)) {
+        setNotice('اختر الصف الدراسي المتاح في النظام المحدد.');
+        return;
+      }
+      setAcademicStep(3);
+      return;
+    }
+    if (academicStep === 3) {
+      const specialization = specializationDraft === 'other'
+        ? customSpecializationDraft.trim()
+        : specializationDraft;
+      if (!specialization) {
+        setNotice('اختر تخصصاً أو اكتب اسم التخصص الآخر.');
+        return;
+      }
+      setAcademicStep(4);
+    }
+  }
+
+  function previousAcademicStep() {
+    setNotice('');
+    setAcademicStep(current => Math.max(1, current - 1));
+  }
+
+  async function saveAcademicProfile() {
+    if (!academicDocumentExists) {
+      setNotice('يتم تجهيز ملف الطالب. انتظر ظهور سجل الحساب ثم احفظ البيانات الأكاديمية.');
+      return;
+    }
+
+    const section = sectionDraft === 'other' ? customSectionDraft.trim() : sectionDraft;
+    const specialization = specializationDraft === 'other'
+      ? customSpecializationDraft.trim()
+      : specializationDraft;
+    const gradeOptions = educationSystemDraft === 'academic' ? ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS;
+
+    if (!educationSystemDraft || !gradeOptions.some(option => option.value === gradeLevelDraft)) {
+      setNotice('النظام أو الصف الدراسي غير صالح.');
+      return;
+    }
+    if (educationSystemDraft === 'vocational_technical' && !specialization) {
+      setNotice('اختر تخصص المسار المهني والتقني.');
+      return;
+    }
+    if (!section || section.length > 30) {
+      setNotice('حدد الشعبة، وبحد أقصى 30 حرفاً.');
+      return;
+    }
+
+    setSaving(true);
+    setNotice('');
+    try {
+      await updateDoc(doc(db, 'studentProfiles', user.uid), {
+        educationSystem: educationSystemDraft,
+        gradeLevel: gradeLevelDraft,
+        specialization: educationSystemDraft === 'vocational_technical' ? specialization : '',
+        section,
+        academicProfileUpdatedAt: serverTimestamp(),
+      });
+      setAcademicProfile({
+        educationSystem: educationSystemDraft,
+        gradeLevel: gradeLevelDraft,
+        specialization: educationSystemDraft === 'vocational_technical' ? specialization : '',
+        section,
+      });
+      setAcademicEditing(false);
+      setNotice('تم حفظ بياناتك الأكاديمية. ستظهر لك أقسام المنصة المناسبة لنظامك وتخصصك.');
+    } catch (error) {
+      console.error('EduTrack academic profile save failed:', error);
+      setNotice('تعذّر حفظ الملف الأكاديمي. تحقق من الاتصال ثم حاول مجدداً.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function saveProfile() {
     if (isAdmin) return;
@@ -204,6 +377,12 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
   return <section className="page-content settings-page">
     <div className="page-intro"><span className="section-kicker">EDUTRACK · SETTINGS</span><h1>الإعدادات</h1><p>إدارة معلومات حسابك والتعرّف على المنصة وضوابط استخدامها.</p></div>
     {section === 'menu' && <div className="settings-grid">
+      {!isAdmin && <button className="settings-tile settings-tile-academic" type="button" onClick={() => {
+        setSection('academic');
+        setAcademicEditing(!isAcademicProfileComplete(academicProfile));
+        setAcademicStep(1);
+        setNotice('');
+      }}><span className="settings-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v18H6.5A2.5 2.5 0 0 0 4 23V5.5ZM20 5.5A2.5 2.5 0 0 0 17.5 3H12v18h5.5A2.5 2.5 0 0 1 20 23V5.5Z"/></svg></span><b>النظام والملف الأكاديمي</b><small>{isAcademicProfileComplete(academicProfile) ? `${getEducationSystemLabel(academicProfile?.educationSystem)} · ${getGradeLabel(academicProfile?.gradeLevel)} · الشعبة ${academicProfile?.section}` : 'حدد النظام الدراسي والصف والتخصص والشعبة'}</small><i>←</i></button>}
       {!isAdmin && <button className="settings-tile" onClick={() => setSection('profile')}><span className="settings-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-1.5a7 7 0 0 1 14 0V21"/></svg></span><b>الملف الشخصي</b><small>الاسم وتاريخ الميلاد والعمر الحالي</small><i>←</i></button>}
       {!isAdmin && <button className="settings-tile settings-tile-feedback" type="button" onClick={() => setSection('feedback')}><span className="settings-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-6.5z"/></svg></span><b>تقديم الملاحظات</b><small>إرسال اقتراح أو تقييم التجربة أو الإبلاغ عن مشكلة</small><i>←</i></button>}
       <button className="settings-tile" onClick={() => setSection('about')}><span className="settings-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span><b>لمحة عن التطبيق</b><small>تعرف على EduTrack وأقسامه</small><i>←</i></button>
@@ -215,7 +394,88 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
       <button className="settings-tile" type="button" onClick={() => setSection('updates')}><span className="settings-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><b>إعدادات إشعارات التحديثات</b><small>إدارة الإشعارات والفحص التلقائي في الخلفية</small><i>←</i></button>
     </div>}
     {section !== 'menu' && <div className="content-card settings-detail">
-      <button className="settings-back" onClick={back}>→ العودة إلى الإعدادات</button>
+      {!requireAcademicProfile && <button className="settings-back" onClick={back}>→ العودة إلى الإعدادات</button>}
+      {section === 'academic' && !isAdmin && <>
+        <span className="section-kicker">ACADEMIC PROFILE</span>
+        <h2>النظام والملف الأكاديمي</h2>
+        {academicLoading ? <p>جارٍ تحميل بياناتك الأكاديمية…</p> : !academicEditing && isAcademicProfileComplete(academicProfile) ? <>
+          <p className="settings-lead">هذا الملف يحدد المواد والأقسام التعليمية التي تظهر في EduTrack. يمكنك طلب تعديل بياناتك من هذه الصفحة.</p>
+          <div className="academic-profile-summary">
+            <div><span>النظام الدراسي</span><b>{getEducationSystemLabel(academicProfile?.educationSystem)}</b></div>
+            <div><span>الصف</span><b>{getGradeLabel(academicProfile?.gradeLevel)}</b></div>
+            {academicProfile?.educationSystem === 'vocational_technical' && <div><span>التخصص</span><b>{academicProfile.specialization}</b></div>}
+            <div><span>الشعبة</span><b>{academicProfile?.section || '—'}</b></div>
+          </div>
+          <button type="button" className="primary-btn settings-save" onClick={() => {
+            setEducationSystemDraft(academicProfile?.educationSystem || '');
+            setGradeLevelDraft(academicProfile?.gradeLevel || '');
+            const specialization = academicProfile?.specialization || '';
+            setSpecializationDraft(BTEC_SPECIALIZATION_OPTIONS.includes(specialization as typeof BTEC_SPECIALIZATION_OPTIONS[number]) ? specialization : specialization ? 'other' : '');
+            setCustomSpecializationDraft(BTEC_SPECIALIZATION_OPTIONS.includes(specialization as typeof BTEC_SPECIALIZATION_OPTIONS[number]) ? '' : specialization);
+            const sectionValue = academicProfile?.section || '';
+            setSectionDraft(ACADEMIC_SECTION_OPTIONS.includes(sectionValue as typeof ACADEMIC_SECTION_OPTIONS[number]) ? sectionValue : sectionValue ? 'other' : '');
+            setCustomSectionDraft(ACADEMIC_SECTION_OPTIONS.includes(sectionValue as typeof ACADEMIC_SECTION_OPTIONS[number]) ? '' : sectionValue);
+            setAcademicStep(1);
+            setAcademicEditing(true);
+            setNotice('');
+          }}>تعديل البيانات الأكاديمية</button>
+        </> : <>
+          <p className="settings-lead">اختر النظام الدراسي أولاً. بعد ذلك ستظهر خيارات الصف، ثم التخصص في المسار المهني والتقني، وأخيراً الشعبة.</p>
+          <div className="academic-step-indicator"><span>الخطوة {academicStep} من {educationSystemDraft === 'academic' ? 3 : 4}</span><b>{academicStep === 1 ? 'اختيار النظام' : academicStep === 2 ? 'اختيار الصف' : academicStep === 3 ? (educationSystemDraft === 'academic' ? 'اختيار الشعبة' : 'اختيار التخصص') : 'اختيار الشعبة'}</b></div>
+          {academicStep === 1 && <div className="academic-system-options">
+            {EDUCATION_SYSTEM_OPTIONS.map(option => <button type="button" key={option.value} className={educationSystemDraft === option.value ? 'academic-system-option is-selected' : 'academic-system-option'} onClick={() => {
+              setEducationSystemDraft(option.value);
+              setGradeLevelDraft('');
+              setSpecializationDraft('');
+              setCustomSpecializationDraft('');
+              setSectionDraft('');
+              setCustomSectionDraft('');
+              setNotice('');
+            }}>
+              <span className="academic-system-option-mark">{educationSystemDraft === option.value ? '✓' : ''}</span>
+              <strong>{option.label}</strong>
+              <small>{option.description}</small>
+            </button>)}
+          </div>}
+          {academicStep === 2 && <label className="settings-field">الصف الدراسي
+            <select value={gradeLevelDraft} onChange={event => setGradeLevelDraft(event.target.value)}>
+              <option value="">اختر الصف</option>
+              {(educationSystemDraft === 'academic' ? ACADEMIC_GRADE_OPTIONS : BTEC_GRADE_OPTIONS).map(option => <option key={option.value} value={option.value}>{getGradeLabel(option.value)}</option>)}
+            </select>
+          </label>}
+          {academicStep === 3 && educationSystemDraft === 'vocational_technical' && <div className="academic-specialization-fields">
+            <label className="settings-field">التخصص المهني أو التقني
+              <select value={specializationDraft} onChange={event => setSpecializationDraft(event.target.value)}>
+                <option value="">اختر التخصص</option>
+                {BTEC_SPECIALIZATION_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
+                <option value="other">تخصص آخر</option>
+              </select>
+            </label>
+            {specializationDraft === 'other' && <label className="settings-field">اكتب اسم التخصص
+              <input maxLength={80} value={customSpecializationDraft} onChange={event => setCustomSpecializationDraft(event.target.value)} placeholder="اسم التخصص كما تعتمده المدرسة" />
+            </label>}
+          </div>}
+          {(academicStep === 4 || (academicStep === 3 && educationSystemDraft === 'academic')) && <div className="academic-specialization-fields">
+            <label className="settings-field">الشعبة
+              <select value={sectionDraft} onChange={event => setSectionDraft(event.target.value)}>
+                <option value="">اختر الشعبة</option>
+                {ACADEMIC_SECTION_OPTIONS.map(option => <option key={option} value={option}>الشعبة {option}</option>)}
+                <option value="other">شعبة أخرى</option>
+              </select>
+            </label>
+            {sectionDraft === 'other' && <label className="settings-field">اكتب اسم الشعبة
+              <input maxLength={30} value={customSectionDraft} onChange={event => setCustomSectionDraft(event.target.value)} placeholder="مثال: المسار الأول" />
+            </label>}
+          </div>}
+          <div className="academic-wizard-actions">
+            {academicStep > 1 && <button type="button" className="outline-btn" onClick={previousAcademicStep}>السابق</button>}
+            {academicStep < (educationSystemDraft === 'academic' ? 3 : 4)
+              ? <button type="button" className="primary-btn" onClick={continueAcademicSetup}>متابعة <span>←</span></button>
+              : <button type="button" className="primary-btn" onClick={() => void saveAcademicProfile()} disabled={saving || !academicDocumentExists}>{saving ? 'جارٍ الحفظ…' : 'حفظ الملف الأكاديمي'}</button>}
+          </div>
+          {!academicDocumentExists && <p className="settings-notice" role="status">يتم إنشاء سجل الطالب في قاعدة البيانات. سيصبح الحفظ متاحاً بعد اكتمال التجهيز.</p>}
+        </>}
+      </>}
       {section === 'profile' && !isAdmin && <>
         <span className="section-kicker">PERSONAL PROFILE</span><h2>الملف الشخصي</h2>
         <p className="settings-lead">هذه البيانات اختيارية، ويمكنك تعديلها بنفسك. لا تؤثر في صلاحياتك أو سجلك الدراسي.</p>
