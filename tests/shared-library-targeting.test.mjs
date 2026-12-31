@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const read = path => readFileSync(path, 'utf8');
+const catalog = read('src/library-catalog.ts');
+const library = read('src/components/Library.tsx');
+const adminLibrary = read('src/components/AdminSharedLibrary.tsx');
+const app = read('src/App.tsx');
+const storage = read('supabase/functions/student-library-storage/index.ts');
+
+function quotedValues(source) {
+  return [...source.matchAll(/'([^']+)'/g)].map(match => match[1]);
+}
+
+function academicSubjectsFor(grade) {
+  const section = catalog.match(/export const ACADEMIC_LIBRARY_SUBJECTS:[\s\S]*?= \{([\s\S]*?)\n\};/);
+  assert.ok(section, 'academic grade catalog must exist');
+  const gradeEntry = section[1].match(new RegExp(`'${grade}': \\[([\\s\\S]*?)\\]`));
+  assert.ok(gradeEntry, `academic grade ${grade} must have a subject list`);
+  return quotedValues(gradeEntry[1]);
+}
+
+test('academic library catalog covers only grades 7 through 12 with grade-specific subjects', () => {
+  for (const grade of ['7', '8', '9', '10', '11', '12']) {
+    assert.ok(academicSubjectsFor(grade).length >= 8, `grade ${grade} has a useful subject list`);
+  }
+  assert.doesNotMatch(catalog, /'1': \[/);
+  assert.doesNotMatch(catalog, /'2': \[/);
+  assert.doesNotMatch(catalog, /'6': \[/);
+  assert.ok(academicSubjectsFor('9').includes('الفيزياء'));
+  assert.ok(academicSubjectsFor('9').includes('الكيمياء'));
+  assert.ok(academicSubjectsFor('10').includes('علوم الأرض والبيئة'));
+  assert.ok(academicSubjectsFor('11').includes('العلوم الحياتية'));
+  assert.ok(academicSubjectsFor('12').includes('رياضيات الأعمال'));
+});
+
+test('BTEC library has exactly the six shared subjects and no academic science subjects', () => {
+  const btec = catalog.match(/export const BTEC_LIBRARY_SUBJECTS = \[([\s\S]*?)\] as const/);
+  assert.ok(btec, 'BTEC subject catalog must exist');
+  assert.deepEqual(quotedValues(btec[1]), [
+    'التربية الإسلامية',
+    'اللغة العربية',
+    'اللغة الإنجليزية',
+    'اللغة الإنجليزية الوظيفية',
+    'الحاسوب',
+    'تاريخ الأردن',
+  ]);
+  assert.doesNotMatch(btec[1], /الفيزياء|الكيمياء|العلوم الحياتية|الرياضيات/);
+});
+
+test('publishing a shared book requires one exact supported grade and subject', () => {
+  assert.match(adminLibrary, /SCHOOL_ACADEMIC_GRADE_OPTIONS/);
+  assert.match(adminLibrary, /getLibrarySubjectNames\(draft\.educationSystem, draft\.grade\)/);
+  assert.match(adminLibrary, /isLibrarySubjectAllowed\(draft\.educationSystem, draft\.grade, draft\.subject\)/);
+  assert.doesNotMatch(adminLibrary, /value="جميع الصفوف"/);
+  assert.match(storage, /const academicGrades = \["7", "8", "9", "10", "11", "12"\]/);
+  assert.match(storage, /if \(!isLibrarySubjectAllowed\(educationSystem, normalizedGrade, subject\)\)/);
+  assert.match(storage, /if \(!validGrades\.includes\(normalizedGrade\)\)/);
+});
+
+test('student library listing filters by exact system and grade without an all-grades wildcard', () => {
+  assert.match(storage, /const matchingGrades = \[grade\]/);
+  assert.doesNotMatch(storage, /const matchingGrades = \[grade, "جميع الصفوف"\]/);
+  assert.match(storage, /\.eq\("education_system", educationSystem\)\.in\("grade", matchingGrades\)/);
+  assert.match(storage, /book\.education_system === studentEducationSystem/);
+  assert.match(storage, /isLibrarySubjectAllowed\(studentEducationSystem, studentGrade, book\.subject\)/);
+  assert.match(storage, /const validGrades = educationSystem === "academic" \? \["7", "8", "9", "10", "11", "12"\]/);
+});
+
+test('the client independently filters shared books and hides stale offline copies after profile changes', () => {
+  assert.match(library, /book\.education_system === educationSystem/);
+  assert.match(library, /book\.grade === gradeLevel/);
+  assert.match(library, /isLibrarySubjectAllowed\(educationSystem, gradeLevel, book\.subject\)/);
+  assert.match(library, /sharedEducationSystem: book\.education_system/);
+  assert.match(library, /sharedGrade: book\.grade/);
+  assert.match(library, /book\.sharedEducationSystem === educationSystem/);
+  assert.match(library, /book\.sharedGrade === gradeLevel/);
+});
+
+test('the app does not assume every student is Grade 11 and search uses the correct subject catalog', () => {
+  assert.match(app, /gradeLevel=\{academicProfile\?\.gradeLevel \|\| ''\}/);
+  assert.match(app, /getLibrarySubjectNames\([\s\S]*?academicProfile\?\.gradeLevel \|\| ''/);
+});
