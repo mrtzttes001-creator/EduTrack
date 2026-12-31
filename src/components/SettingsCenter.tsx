@@ -169,7 +169,7 @@ export default function SettingsCenter({ user, isAdmin, accountName, updateAvail
       setAcademicLoading(false);
       setNotice('تعذّر تحميل الملف الأكاديمي. تحقق من الاتصال والصلاحيات.');
     });
-  }, [user.uid, isAdmin, schoolDirectory.sections, schoolDirectory.specializations]);
+  }, [user.uid, isAdmin]);
 
   const age = useMemo(() => ageFromBirthDate(birthDate), [birthDate]);
   const currentDate = new Date();
