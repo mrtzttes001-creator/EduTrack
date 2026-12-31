@@ -737,21 +737,19 @@ export default function App({ user }: { user: User }) {
   }
 
   if (requiresAcademicProfile) {
-    return <div className="app-shell" dir="rtl">
-      <main className="main-area">
-        <Suspense fallback={<main className="auth-loading-screen" dir="rtl"><section className="auth-loading-card">جارٍ تجهيز الملف الأكاديمي…</section></main>}>
-          <SettingsCenter
-            user={user}
-            isAdmin={false}
-            accountName={studentName}
-            requireAcademicProfile
-            updateAvailable={updateAvailable}
-            onOpenUpdates={() => {}}
-            onOpenAccountSwitcher={() => {}}
-            onAddAccount={() => {}}
-          />
-        </Suspense>
-      </main>
+    return <div className="academic-onboarding-shell" dir="rtl">
+      <Suspense fallback={<main className="auth-loading-screen" role="status"><section className="auth-loading-card">جارٍ تجهيز الملف الأكاديمي…</section></main>}>
+        <SettingsCenter
+          user={user}
+          isAdmin={false}
+          accountName={studentName}
+          requireAcademicProfile
+          updateAvailable={updateAvailable}
+          onOpenUpdates={() => {}}
+          onOpenAccountSwitcher={() => {}}
+          onAddAccount={() => {}}
+        />
+      </Suspense>
     </div>;
   }
 
