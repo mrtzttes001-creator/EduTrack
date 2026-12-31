@@ -68,17 +68,20 @@ test('publishing a shared book requires one exact supported grade and subject', 
 });
 
 test('student library listing derives its exact grade from the authenticated Firestore profile', () => {
+  const listingBlock = storage.slice(
+    storage.indexOf('if (action === "student-list" || action === "admin-list")'),
+    storage.indexOf('if (action === "delete-shared-book")'),
+  );
   assert.match(storage, /async function getStudentLibraryTarget\(\s*user: VerifiedUser,\s*\)/);
   assert.match(storage, /Authorization: "Bearer " \+ user\.idToken/);
   assert.match(storage, /documents\/studentProfiles\//);
-  assert.match(storage, /const target = await getStudentLibraryTarget\(user\)/);
-  assert.doesNotMatch(storage, /const educationSystem = body\.educationSystem/);
-  assert.doesNotMatch(storage, /const grade = body\.grade/);
-  assert.match(storage, /const matchingGrades = \[target\.grade\]/);
-  assert.doesNotMatch(storage, /const matchingGrades = \[grade, "جميع الصفوف"\]/);
-  assert.match(storage, /\.eq\("education_system", target\.educationSystem\)\s*\.in\("grade", matchingGrades\)/);
-  assert.match(storage, /book\.education_system === studentEducationSystem/);
-  assert.match(storage, /isLibrarySubjectAllowed\(studentEducationSystem, studentGrade, book\.subject\)/);
+  assert.match(listingBlock, /const target = await getStudentLibraryTarget\(user\)/);
+  assert.doesNotMatch(listingBlock, /body\.educationSystem|body\.grade/);
+  assert.match(listingBlock, /const matchingGrades = \[target\.grade\]/);
+  assert.doesNotMatch(listingBlock, /const matchingGrades = \[grade, "جميع الصفوف"\]/);
+  assert.match(listingBlock, /\.eq\("education_system", target\.educationSystem\)\s*\.in\("grade", matchingGrades\)/);
+  assert.match(listingBlock, /book\.education_system === studentEducationSystem/);
+  assert.match(listingBlock, /isLibrarySubjectAllowed\(studentEducationSystem, studentGrade, book\.subject\)/);
   assert.match(storage, /STUDENT_PROFILE_INCOMPLETE/);
 });
 
